@@ -28,6 +28,11 @@ Singleton {
         }
     }
 
+    // Pour essayer depuis les Réglages, même avant que le fichier soit relu.
+    function essayer(nom) {
+        Quickshell.execDetached(["pw-play", "--volume", String(volume), dossier + "/" + nom + ".wav"]);
+    }
+
     // nom : touche, ouverture, notification, capture, alerte
     function jouer(nom) {
         if (!actifs)

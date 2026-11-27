@@ -77,3 +77,9 @@ wtype
 baobab
 deja-dup
 kdeconnect
+# Recherche dans le texte des documents (PDF, Word, LibreOffice…) depuis le hub
+ripgrep-all
+poppler
+# Radio du hub (flux Radio France, Nova…) : mpv, déjà dans les essentiels
+# Envoi de fichiers entre appareils (téléphones, autres PC), sans compte ni Internet
+flatpak:org.localsend.localsend_app

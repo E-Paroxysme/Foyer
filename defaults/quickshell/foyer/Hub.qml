@@ -25,6 +25,7 @@ PanelWindow {
     property var disposition: ({})
     property var resultats: []
     property var fichiers: []
+    property var contenus: []
     property int selection: 0
     property int curseur: -1                // sans recherche : tuiles puis fenêtres
     property int segment: 0                 // disposition « segments » : 0 = tous
@@ -50,6 +51,7 @@ PanelWindow {
     property var sondes: ({ cpu: 0, gpu: 0, mem: 0, temp: null, tempGpu: null, memUtilisee: 0, memTotale: 1 })
     property var meteo: null
     property alias defilement: defileur.contentY
+    property alias texteRecherche: recherche.text
 
     visible: ouvert
     color: "transparent"
@@ -195,10 +197,40 @@ PanelWindow {
             chercheFichiers.lignes = [];
             if (q.length < 3) {
                 hub.fichiers = [];
+                hub.contenus = [];
                 return;
             }
             chercheFichiers.command = ["fd", "-i", "-F", "-t", "f", "--max-results", "4", "--max-depth", "6", q, hub.home];
             chercheFichiers.running = true;
+            delaiContenu.restart();
+        }
+    }
+    // Recherche dans le texte des documents (PDF, Word, LibreOffice…) avec rga :
+    // plus lente, lancée seulement quand la frappe s'arrête.
+    Process {
+        id: chercheContenu
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    hub.contenus = JSON.parse(text);
+                } catch (e) {
+                    hub.contenus = [];
+                }
+                hub.resultats = hub.chercher(recherche.text);
+            }
+        }
+    }
+    Timer {
+        id: delaiContenu
+        interval: 650
+        onTriggered: {
+            const q = recherche.text.trim();
+            chercheContenu.running = false;
+            hub.contenus = [];
+            if (q.length < 3 || /^[=:>!?]/.test(q))
+                return;
+            chercheContenu.command = [hub.home + "/.local/share/foyer/bin/foyer-reglages", "contenu"].concat(q.split(/\s+/));
+            chercheContenu.running = true;
         }
     }
 
@@ -246,7 +278,7 @@ PanelWindow {
             ["accueil", "Réglages", "reglages parametres preferences configuration options"],
             ["wifi", "Wi-Fi", "wifi wi-fi reseau internet connexion sans fil"],
             ["bluetooth", "Bluetooth", "bluetooth casque ecouteurs souris sans fil appairer"],
-            ["son", "Son", "son volume audio haut-parleurs micro micros sortie casque"],
+            ["son", "Son", "sons systeme clic son volume audio haut-parleurs micro micros sortie casque"],
             ["ecrans", "Écrans", "ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation"],
             ["energie", "Énergie", "energie batterie veille verrouillage capot charge economie"],
             ["wifi", "Mode avion", "avion mode avion"],
@@ -257,6 +289,7 @@ PanelWindow {
             ["confidentialite", "Confidentialité", "confidentialite vie privee fichiers recents corbeille presse-papier"],
             ["applications", "Applications", "applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique"],
             ["agendas", "Agendas", "agenda agendas calendrier pronote caldav ical"],
+            ["imprimantes", "Imprimantes", "imprimante imprimer scanner numeriser scan cups"],
             ["systeme", "Système", "systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer"],
             ["compte", "Compte", "compte photo nom mot de passe utilisateur fond d'ecran avatar"],
             ["personnaliser", "Personnaliser le hub", "personnaliser disposition hub en-tete egaliseur blocs"],
@@ -316,6 +349,12 @@ PanelWindow {
         for (const chemin of hub.fichiers) {
             const morceaux = chemin.split("/");
             res.push({ genre: "fichier", groupe: "Fichiers", nom: morceaux[morceaux.length - 1], detail: chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: chemin });
+        }
+
+        for (const c of hub.contenus) {
+            if (hub.fichiers.includes(c.chemin))
+                continue;
+            res.push({ genre: "fichier", groupe: "Dans les documents", nom: c.nom, extrait: c.extrait, detail: c.chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: c.chemin });
         }
 
         res.push({ genre: "web", groupe: "Web", nom: "Rechercher « " + brut + " » sur le web", detail: "DuckDuckGo", icone: "", valeur: "https://duckduckgo.com/?q=" + encodeURIComponent(brut) });
@@ -1022,14 +1061,28 @@ PanelWindow {
                                                 sourceSize.height: 26
                                             }
                                         }
-                                        Text {
-                                            text: res.modelData.nom
-                                            color: Theme.texte
-                                            font.family: Theme.police
-                                            font.pixelSize: 15
-                                            font.weight: Font.Medium
-                                            elide: Text.ElideRight
+                                        ColumnLayout {
                                             Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: res.modelData.nom
+                                                color: Theme.texte
+                                                font.family: Theme.police
+                                                font.pixelSize: 15
+                                                font.weight: Font.Medium
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                            // Passage du document où les mots ont été trouvés
+                                            Text {
+                                                visible: !!res.modelData.extrait
+                                                text: res.modelData.extrait || ""
+                                                color: Theme.discret
+                                                font.family: Theme.police
+                                                font.pixelSize: 11
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
                                         }
                                         Text {
                                             text: res.modelData.detail
@@ -1445,6 +1498,28 @@ PanelWindow {
                             trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"
                             tailleIcone: 16
                             onClic: hub.ouvrirVue("meteo")
+                        }
+                        // Envoi de fichiers entre appareils (LocalSend)
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "ENVOI"
+                            trace: "M4 12l16-8-6 16-3-7zM11 13l9-9"
+                            tailleIcone: 16
+                            onClic: {
+                                hub.ouvert = false;
+                                Quickshell.execDetached(["uwsm", "app", "--", "flatpak", "run", "org.localsend.localsend_app"]);
+                            }
+                        }
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "FENÊTRES"
+                            trace: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"
+                            tailleIcone: 16
+                            onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "fenetres"])
                         }
                     }
 

@@ -13,6 +13,8 @@ sudo ufw default allow outgoing >/dev/null
 for reseau in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
   for proto in tcp udp; do
     sudo ufw allow from "$reseau" to any port 1714:1764 proto "$proto" comment "KDE Connect" >/dev/null 2>&1 || true
+    # LocalSend (envoi de fichiers entre appareils du même réseau)
+    sudo ufw allow from "$reseau" to any port 53317 proto "$proto" comment "LocalSend" >/dev/null 2>&1 || true
   done
 done
 sudo ufw --force enable >/dev/null

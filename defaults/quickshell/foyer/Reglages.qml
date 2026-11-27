@@ -33,6 +33,7 @@ Item {
     property var demarrage: []
     property var instantanes: ({ disponible: false, liste: [] })
     property var stockage: null
+    property var impression: null
     property string saisieWifi: ""        // réseau dont on tape le mot de passe
     property string message: ""
     property bool versLaDroite: true
@@ -45,7 +46,7 @@ Item {
         accueil: "Réglages", compte: "Compte", wifi: "Wi-Fi", bluetooth: "Bluetooth", son: "Son",
         ecrans: "Écrans", energie: "Énergie", entrees: "Souris et clavier", notifications: "Notifications", theme: "Thème",
         accessibilite: "Accessibilité", confidentialite: "Confidentialité", applications: "Applications",
-        agendas: "Agendas", systeme: "Système"
+        agendas: "Agendas", systeme: "Système", imprimantes: "Imprimantes"
     })
     // Icônes au trait (24×24)
     readonly property var icones: ({
@@ -61,6 +62,7 @@ Item {
         confidentialite: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
         applications: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
         agendas: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+        imprimantes: "M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z",
         systeme: "M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
     })
 
@@ -89,6 +91,7 @@ Item {
         if (p === "energie") lireEnergie();
         if (p === "applications") lireDemarrage();
         if (p === "systeme") { lireInstantanes(); lireStockage(); }
+        if (p === "imprimantes") lireImpression();
         if (p === "agendas") lireAgendas();
     }
     // Fait défiler la rubrique jusqu'en bas (clavier : Fin).
@@ -123,6 +126,7 @@ Item {
     function lireDemarrage() { pDemarrage.running = false; pDemarrage.running = true; }
     function lireInstantanes() { pInstantanes.running = false; pInstantanes.running = true; }
     function lireStockage() { pStockage.running = false; pStockage.running = true; }
+    function lireImpression() { pImpression.running = false; pImpression.running = true; }
     function lireAgendas() {
         const d = new Date();
         pAgendas.running = false;
@@ -150,6 +154,7 @@ Item {
     Process { id: pEnergie; command: [reglages.outil, "energie-etat"]; stdout: StdioCollector { onStreamFinished: reglages.energieEtat = reglages.json(text, reglages.energieEtat) } }
     Process { id: pDemarrage; command: [reglages.outil, "demarrage"]; stdout: StdioCollector { onStreamFinished: reglages.demarrage = reglages.json(text, []) } }
     Process { id: pInstantanes; command: [reglages.outil, "instantanes"]; stdout: StdioCollector { onStreamFinished: reglages.instantanes = reglages.json(text, reglages.instantanes) } }
+    Process { id: pImpression; command: [reglages.outil, "imprimantes"]; stdout: StdioCollector { onStreamFinished: reglages.impression = reglages.json(text, reglages.impression) } }
     Process { id: pStockage; command: [reglages.outil, "stockage"]; stdout: StdioCollector { onStreamFinished: reglages.stockage = reglages.json(text, reglages.stockage) } }
     Process { id: pAgendas; stdout: StdioCollector { onStreamFinished: reglages.agendas = (reglages.json(text, {}).agendas || []) } }
     Timer {
@@ -247,6 +252,7 @@ Item {
         case "applications": return "Par défaut, démarrage";
         case "agendas": return "Agendas branchés";
         case "systeme": return "Mises à jour, instantanés";
+        case "imprimantes": return "Imprimantes, scanners";
         }
         return "";
     }
@@ -351,7 +357,7 @@ Item {
                 sourceComponent: reglages.choixImage !== "" ? vueImages : ({
                     accueil: vueAccueil, compte: vueCompte, wifi: vueWifi, bluetooth: vueBt, son: vueSon, ecrans: vueEcrans,
                     energie: vueEnergie, entrees: vueEntrees, notifications: vueNotifications, theme: vueTheme, accessibilite: vueAccessibilite,
-                    confidentialite: vueConfidentialite, applications: vueDefauts, agendas: vueAgendas, systeme: vueSysteme
+                    confidentialite: vueConfidentialite, applications: vueDefauts, agendas: vueAgendas, systeme: vueSysteme, imprimantes: vueImprimantes
                 })[reglages.page] || vueAccueil
                 onLoaded: defile.contentY = 0
             }
@@ -408,7 +414,7 @@ Item {
                 rowSpacing: 10
                 columnSpacing: 10
                 Repeater {
-                    model: ["wifi", "bluetooth", "son", "ecrans", "energie", "entrees", "notifications", "theme", "accessibilite", "confidentialite", "applications", "agendas", "systeme"]
+                    model: ["wifi", "bluetooth", "son", "ecrans", "energie", "entrees", "notifications", "theme", "accessibilite", "confidentialite", "applications", "agendas", "imprimantes", "systeme"]
                     delegate: Rectangle {
                         id: tuile
                         required property var modelData
@@ -899,6 +905,123 @@ Item {
                             valeur: fluxAppli.modelData.audio ? fluxAppli.modelData.audio.volume * 100 : 0
                             onDeplace: v => { if (fluxAppli.modelData.audio) fluxAppli.modelData.audio.volume = v / 100; }
                         }
+                    }
+                }
+            }
+            // Petits sons d'interface (touches, ouverture du hub, notifications)
+            Carte {
+                Layout.fillWidth: true
+                Layout.columnSpan: 2
+                LigneInter {
+                    titre: "Sons du système"
+                    aide: "Petit clic des touches, ouverture du hub, notifications, capture d'écran"
+                    actif: Sons.actifs
+                    onBascule: v => reglages.agir(["sons", v ? "oui" : "non"], () => { if (v) Sons.essayer("notification"); })
+                }
+                RowLayout {
+                    visible: Sons.actifs
+                    Layout.fillWidth: true
+                    spacing: 12
+                    Text { text: "Volume des sons"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13 }
+                    Curseur {
+                        Layout.fillWidth: true
+                        de: 0; a: 100
+                        valeur: Sons.volume * 100
+                        onLache: v => reglages.agir(["sons", "oui", (v / 100).toFixed(2)], () => Sons.essayer("touche"))
+                    }
+                }
+            }
+        }
+    }
+
+    // ===================== Imprimantes et scanners =====================
+    Component {
+        id: vueImprimantes
+        ColumnLayout {
+            id: colImp
+            spacing: 12
+            readonly property var d: reglages.impression || { imprimantes: [], defaut: "", travaux: [], scanners: [], service: true }
+            Carte {
+                Layout.fillWidth: true
+                RowLayout {
+                    Layout.fillWidth: true
+                    Etiquette { texte: "Imprimantes"; Layout.fillWidth: true }
+                    Bouton { texte: "Actualiser"; onClic: reglages.lireImpression() }
+                    Bouton { texte: "+ Ajouter une imprimante"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "system-config-printer"]); reglages.fermer(); } }
+                }
+                Text {
+                    visible: !reglages.impression
+                    text: "Recherche des imprimantes…"
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                }
+                Text {
+                    visible: !!reglages.impression && !colImp.d.service
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: "Le service d'impression (CUPS) n'est pas démarré. « foyer update » l'installe et le lance."
+                    color: Theme.accent; font.family: Theme.police; font.pixelSize: 12
+                }
+                Text {
+                    visible: !!reglages.impression && colImp.d.service && colImp.d.imprimantes.length === 0
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: "Aucune imprimante. Les imprimantes réseau récentes (Wi-Fi, « AirPrint ») apparaissent seules ; sinon, « Ajouter une imprimante »."
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                }
+                Repeater {
+                    model: colImp.d.imprimantes
+                    delegate: RowLayout {
+                        id: imp
+                        required property var modelData
+                        readonly property bool parDefaut: modelData.nom === reglages.impression.defaut
+                        Layout.fillWidth: true
+                        spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text { text: imp.modelData.nom.replace(/_/g, " "); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
+                            Text { text: (imp.parDefaut ? "Par défaut · " : "") + (imp.modelData.etat || "—"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+                        }
+                        Bouton { visible: !imp.parDefaut; texte: "Par défaut"; onClic: reglages.agir(["imprimante", "defaut", imp.modelData.nom], () => reglages.lireImpression()) }
+                        Bouton { texte: "Page de test"; onClic: reglages.agir(["imprimante", "test", imp.modelData.nom], () => reglages.message = "Page de test envoyée.", "Page de test impossible.") }
+                    }
+                }
+            }
+            Carte {
+                Layout.fillWidth: true
+                visible: !!reglages.impression && reglages.impression.travaux.length > 0
+                Etiquette { texte: "En cours d'impression" }
+                Repeater {
+                    model: reglages.impression ? reglages.impression.travaux : []
+                    delegate: Ligne {
+                        required property var modelData
+                        titre: modelData.id
+                        valeur: modelData.proprietaire
+                        bouton: "Annuler"
+                        onAction: reglages.agir(["imprimante", "annuler", modelData.id], () => reglages.lireImpression())
+                    }
+                }
+            }
+            Carte {
+                Layout.fillWidth: true
+                RowLayout {
+                    Layout.fillWidth: true
+                    Etiquette { texte: "Scanners"; Layout.fillWidth: true }
+                    Bouton { texte: "Numériser"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "simple-scan"]); reglages.fermer(); } }
+                }
+                Text {
+                    visible: !!reglages.impression && reglages.impression.scanners.length === 0
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: "Aucun scanner détecté. Branche-le en USB ou allume-le sur le même réseau, puis « Actualiser »."
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                }
+                Repeater {
+                    model: reglages.impression ? reglages.impression.scanners : []
+                    delegate: Ligne {
+                        required property var modelData
+                        titre: modelData.nom
+                        valeur: modelData.id.split(":")[0]
                     }
                 }
             }

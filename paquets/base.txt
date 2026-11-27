@@ -28,6 +28,10 @@ polkit
 cups
 cups-filters
 system-config-printer
+# Scanners (USB et réseau) et numérisation
+sane
+sane-airscan
+simple-scan
 flatpak
 xdg-user-dirs
 

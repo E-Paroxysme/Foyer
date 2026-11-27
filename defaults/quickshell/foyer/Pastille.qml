@@ -75,8 +75,10 @@ PanelWindow {
                 pastille.arrivees = a;
                 if (!pastille.historique)
                     pastille.nonLues++;
-                if (!pastille.silence || Number(n.urgency) === 2)
+                if (!pastille.silence || Number(n.urgency) === 2) {
                     pastille.montrerNotif(n);
+                    Sons.jouer(Number(n.urgency) === 2 ? "alerte" : "notification");
+                }
             }
         }
     }
