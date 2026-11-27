@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Foyer
+Description=Démarrage Foyer, style Atelier (fond clair, barre à segments)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/foyer
+ScriptFile=/usr/share/plymouth/themes/foyer/foyer.script

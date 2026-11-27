@@ -1,0 +1,89 @@
+// Géré par Foyer. Écran de démarrage Plymouth, style Atelier : fond clair, logo
+// FOYER, barre de 12 segments qui s'allument au fil du démarrage. Gère aussi la
+// saisie du mot de passe du disque chiffré (LUKS) et les messages.
+// Désactiver : foyer demarrage texte
+
+Window.SetBackgroundTopColor(0.851, 0.839, 0.812);
+Window.SetBackgroundBottomColor(0.851, 0.839, 0.812);
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
+logo.sprite.SetY(cy - logo.image.GetHeight() - 10);
+
+// --- Barre de progression -------------------------------------------------
+seg_on = Image("segment-allume.png");
+seg_off = Image("segment-eteint.png");
+N = 12;
+ecart = 6;
+largeur_barre = N * seg_on.GetWidth() + (N - 1) * ecart;
+x0 = cx - largeur_barre / 2;
+y_barre = cy + 24;
+for (i = 0; i < N; i++) {
+    segments[i] = Sprite(seg_off);
+    segments[i].SetX(x0 + i * (seg_on.GetWidth() + ecart));
+    segments[i].SetY(y_barre);
+}
+global.allumes = 0;
+
+fun progression(duree, avance) {
+    n = Math.Int(avance * N + 0.5);
+    if (n > N) n = N;
+    if (n != global.allumes) {
+        for (i = 0; i < N; i++) {
+            if (i < n) segments[i].SetImage(seg_on);
+            else segments[i].SetImage(seg_off);
+        }
+        global.allumes = n;
+    }
+}
+Plymouth.SetBootProgressFunction(progression);
+
+// --- Messages et mot de passe ---------------------------------------------
+fun texte(t) {
+    return Image.Text(t, 0.11, 0.11, 0.10, 1, "Sans 13");
+}
+
+fun afficher_mot_de_passe(invite, puces) {
+    global.invite.image = texte(invite);
+    global.invite.sprite = Sprite(global.invite.image);
+    global.invite.sprite.SetX(cx - global.invite.image.GetWidth() / 2);
+    global.invite.sprite.SetY(y_barre + 44);
+    global.invite.sprite.SetOpacity(1);
+    p = "";
+    for (i = 0; i < puces && i < 32; i++) p = p + "● ";
+    if (p == "") p = " ";
+    global.puces.image = Image.Text(p, 1.0, 0.353, 0.122, 1, "Sans 16");
+    global.puces.sprite = Sprite(global.puces.image);
+    global.puces.sprite.SetX(cx - global.puces.image.GetWidth() / 2);
+    global.puces.sprite.SetY(y_barre + 74);
+    global.puces.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(afficher_mot_de_passe);
+
+fun afficher_question(invite, saisie) {
+    afficher_mot_de_passe(invite + " " + saisie, 0);
+}
+Plymouth.SetDisplayQuestionFunction(afficher_question);
+
+fun affichage_normal() {
+    if (global.invite.sprite) global.invite.sprite.SetOpacity(0);
+    if (global.puces.sprite) global.puces.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(affichage_normal);
+
+fun message(t) {
+    global.msg.image = texte(t);
+    global.msg.sprite = Sprite(global.msg.image);
+    global.msg.sprite.SetX(cx - global.msg.image.GetWidth() / 2);
+    global.msg.sprite.SetY(Window.GetY() + Window.GetHeight() - 60);
+}
+Plymouth.SetMessageFunction(message);
+
+fun quitter() {
+    for (i = 0; i < N; i++) segments[i].SetImage(seg_on);
+}
+Plymouth.SetQuitFunction(quitter);

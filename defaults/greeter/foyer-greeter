@@ -1,0 +1,30 @@
+#!/bin/sh
+# Géré par Foyer. Lancé par greetd (utilisateur « greeter ») : écran de connexion
+# Foyer dans le compositeur cage. Si l'écran graphique échoue deux fois de suite
+# (démarrage raté, plantage), on passe sur tuigreet, l'écran de connexion texte,
+# pour ne jamais rester bloqué dehors.
+# Désactiver l'écran graphique : foyer connexion console
+ECHECS=/tmp/foyer-greeter-echecs
+SESSION="uwsm start hyprland-uwsm.desktop"
+
+texte() {
+  exec tuigreet --time --remember --asterisks --greeting "Foyer : écran de connexion de secours" --cmd "$SESSION"
+}
+
+n=$(cat "$ECHECS" 2>/dev/null || echo 0)
+[ "$n" -ge 2 ] && texte
+command -v cage >/dev/null && command -v qs >/dev/null && [ -f /usr/share/foyer/greeter/shell.qml ] || texte
+
+export XKB_DEFAULT_LAYOUT=fr
+export QT_QPA_PLATFORM=wayland
+export LANG=fr_FR.UTF-8
+cage -s -- qs -p /usr/share/foyer/greeter
+code=$?
+# Une session lancée normalement fait quitter le greeter avec le code 0 (cage
+# rend le code de qs) ; tout autre code est compté comme un échec.
+if [ "$code" -ne 0 ]; then
+  echo $((n + 1)) >"$ECHECS"
+else
+  rm -f "$ECHECS"
+fi
+exit "$code"

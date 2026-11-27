@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# Écran de connexion graphique (greetd + greeter Foyer) et écran de démarrage
+# animé (Plymouth). Les deux sont FACULTATIFS : ils touchent au démarrage, donc
+# rien ne change tant qu'on ne les a pas demandés.
+#   foyer connexion graphique | console     (fichier ~/.config/foyer/connexion)
+#   foyer demarrage anime | texte           (fichier ~/.config/foyer/demarrage)
+# Sans choix, ce module ne fait rien.
+set -euo pipefail
+source "$FOYER_DIR/modules/commun.sh"
+
+choix() { sed -n '1p' "$FOYER_CONFIG/foyer/$1" 2>/dev/null | tr -d '[:space:]'; }
+CONNEXION="$(choix connexion)"
+DEMARRAGE="$(choix demarrage)"
+mkdir -p "$FOYER_ETAT"
+
+if [[ -z "$CONNEXION" && -z "$DEMARRAGE" ]]; then
+  info "Écran de connexion et de démarrage : réglages d'origine (rien à faire)"
+  exit 0
+fi
+
+# ============================ Écran de connexion ==============================
+case "$CONNEXION" in
+  graphique)
+    info "Écran de connexion Foyer (greetd), avec écran texte de secours (tuigreet)"
+    pacman_installer greetd greetd-tuigreet cage
+    sudo install -d -m 755 /usr/share/foyer/greeter /usr/share/fonts/foyer
+    sudo install -m 644 "$FOYER_DIR/defaults/greeter/shell.qml" /usr/share/foyer/greeter/shell.qml
+    sudo install -m 755 "$FOYER_DIR/defaults/greeter/foyer-greeter" /usr/local/bin/foyer-greeter
+    # Police des afficheurs, lisible par l'utilisateur « greeter »
+    sudo install -m 644 "$FOYER_DIR"/defaults/polices/*.ttf /usr/share/fonts/foyer/ 2>/dev/null || true
+    sudo fc-cache -q /usr/share/fonts/foyer 2>/dev/null || true
+    # Compte proposé : celui qui installe Foyer (identifiant, puis nom affiché)
+    nom="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"
+    printf '%s\n%s\n' "$USER" "${nom:-$USER}" | sudo tee /usr/share/foyer/greeter/utilisateur >/dev/null
+    ecrire_systeme /etc/greetd/config.toml <<'EOF' || true
+# Géré par Foyer (foyer connexion graphique). Revenir à la console : foyer connexion console
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/local/bin/foyer-greeter"
+user = "greeter"
+EOF
+    if ! systemctl is-enabled --quiet greetd 2>/dev/null; then
+      if sudo systemctl enable greetd >/dev/null 2>&1; then
+        echo greetd >"$FOYER_ETAT/connexion-activee"
+        info "Écran de connexion activé : il apparaîtra au prochain démarrage."
+        info "En cas de souci : Ctrl+Alt+F2, se connecter, puis : foyer connexion console"
+      else
+        avertir "greetd n'a pas pu être activé (un autre gestionnaire de connexion est peut-être déjà en place)."
+      fi
+    fi
+    ;;
+  console)
+    if [[ -f "$FOYER_ETAT/connexion-activee" ]]; then
+      info "Retour à la connexion en console (terminal 1, puis Hyprland)"
+      sudo systemctl disable greetd >/dev/null 2>&1 || true
+      rm -f "$FOYER_ETAT/connexion-activee"
+      info "Pris en compte au prochain démarrage."
+    fi
+    ;;
+  "") ;;
+  *) avertir "Choix inconnu dans ~/.config/foyer/connexion : $CONNEXION (graphique ou console)" ;;
+esac
+
+# ============================ Écran de démarrage ==============================
+# Paramètres du noyau : systemd-boot (entrées et /etc/kernel/cmdline) ou GRUB.
+modifier_parametres() {  # modifier_parametres ajouter|retirer mot
+  local action="$1" mot="$2" f fait=0
+  # La partition EFI est souvent illisible sans sudo (dmask=0077) : liste via sudo.
+  while read -r f; do
+    [[ -n "$f" ]] || continue
+    if [[ "$action" == ajouter ]]; then
+      sudo grep -qE "^options.*(^| )$mot( |$)" "$f" || sudo sed -i -E "s/^(options.*)$/\1 $mot/" "$f"
+    else
+      sudo sed -i -E "/^options/ s/ $mot( |$)/\1/" "$f"
+    fi
+    fait=1
+  done < <(sudo find /boot/loader/entries /efi/loader/entries /boot/efi/loader/entries -maxdepth 1 -name '*.conf' 2>/dev/null)
+  if [[ -f /etc/kernel/cmdline ]]; then
+    if [[ "$action" == ajouter ]]; then
+      grep -qE "(^| )$mot( |$)" /etc/kernel/cmdline || sudo sed -i -E "1 s/$/ $mot/" /etc/kernel/cmdline
+    else
+      sudo sed -i -E "1 s/(^| )$mot( |$)/\2/" /etc/kernel/cmdline
+    fi
+    fait=1
+  fi
+  if [[ -f /etc/default/grub ]] && pacman -Q grub >/dev/null 2>&1; then
+    if [[ "$action" == ajouter ]]; then
+      grep -qE "^GRUB_CMDLINE_LINUX_DEFAULT=\".*\b$mot\b" /etc/default/grub \
+        || sudo sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $mot\"/" /etc/default/grub
+    else
+      sudo sed -i -E "/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/ ?\b$mot\b//" /etc/default/grub
+    fi
+    echo grub >"$FOYER_ETAT/.grub-a-regenerer"
+    fait=1
+  fi
+  [[ "$fait" == 1 ]]
+}
+regenerer() {
+  if [[ -f "$FOYER_ETAT/.grub-a-regenerer" ]]; then
+    sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || avertir "grub-mkconfig a échoué."
+    rm -f "$FOYER_ETAT/.grub-a-regenerer"
+  fi
+  info "Reconstruction de l'image de démarrage (mkinitcpio)…"
+  sudo mkinitcpio -P >/dev/null 2>&1 || avertir "mkinitcpio a signalé une erreur : voir « sudo mkinitcpio -P »."
+}
+
+case "$DEMARRAGE" in
+  anime)
+    if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then
+      # Déjà en place : on met seulement le thème à jour.
+      sudo install -m 644 "$FOYER_DIR"/defaults/plymouth/* /usr/share/plymouth/themes/foyer/ 2>/dev/null || true
+    else
+      if grep -lsq '^HOOKS=' /etc/mkinitcpio.conf.d/*.conf; then
+        avertir "Les « HOOKS » de mkinitcpio sont définis dans /etc/mkinitcpio.conf.d : écran de démarrage non installé, pour ne rien casser."
+      elif ! grep -q '^HOOKS=' /etc/mkinitcpio.conf; then
+        avertir "Ligne HOOKS introuvable dans /etc/mkinitcpio.conf : écran de démarrage non installé."
+      else
+        info "Écran de démarrage Foyer (Plymouth)"
+        pacman_installer plymouth
+        sudo install -d -m 755 /usr/share/plymouth/themes/foyer
+        sudo install -m 644 "$FOYER_DIR"/defaults/plymouth/* /usr/share/plymouth/themes/foyer/
+        sudo cp /etc/mkinitcpio.conf "/etc/mkinitcpio.conf.avant-foyer"
+        if ! grep -qE '^HOOKS=.*\bplymouth\b' /etc/mkinitcpio.conf; then
+          # Juste après udev (ou systemd) : avant « encrypt », pour que la
+          # demande du mot de passe du disque s'affiche dans l'écran animé.
+          if grep -qE '^HOOKS=.*\budev\b' /etc/mkinitcpio.conf; then
+            sudo sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' /etc/mkinitcpio.conf
+          else
+            sudo sed -i -E '/^HOOKS=/ s/\bsystemd\b/systemd plymouth/' /etc/mkinitcpio.conf
+          fi
+        fi
+        if ! grep -qE '^HOOKS=.*\bplymouth\b' /etc/mkinitcpio.conf; then
+          avertir "Impossible de placer Plymouth dans mkinitcpio : abandon."
+          sudo mv -f /etc/mkinitcpio.conf.avant-foyer /etc/mkinitcpio.conf
+        else
+          sudo plymouth-set-default-theme foyer
+          : >"$FOYER_ETAT/demarrage-params"
+          for mot in quiet splash; do
+            if ! grep -qwE "$mot" /proc/cmdline; then
+              echo "$mot" >>"$FOYER_ETAT/demarrage-params"
+            fi
+          done
+          ok=1
+          while read -r mot; do
+            [[ -n "$mot" ]] && { modifier_parametres ajouter "$mot" || ok=0; }
+          done <"$FOYER_ETAT/demarrage-params"
+          [[ "$ok" == 1 ]] || avertir "Chargeur de démarrage non reconnu : ajoute « quiet splash » aux paramètres du noyau à la main."
+          regenerer
+          echo plymouth >"$FOYER_ETAT/demarrage-active"
+          info "Écran de démarrage activé : visible au prochain démarrage."
+        fi
+      fi
+    fi
+    ;;
+  texte)
+    if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then
+      info "Retour au démarrage en texte"
+      sudo sed -i -E '/^HOOKS=/ s/ plymouth\b//' /etc/mkinitcpio.conf
+      while read -r mot; do
+        [[ -n "$mot" ]] && modifier_parametres retirer "$mot" || true
+      done <"$FOYER_ETAT/demarrage-params" 2>/dev/null || true
+      regenerer
+      rm -f "$FOYER_ETAT/demarrage-active" "$FOYER_ETAT/demarrage-params"
+    fi
+    ;;
+  "") ;;
+  *) avertir "Choix inconnu dans ~/.config/foyer/demarrage : $DEMARRAGE (anime ou texte)" ;;
+esac

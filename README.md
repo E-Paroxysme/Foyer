@@ -96,6 +96,10 @@ lance tout seul après la connexion.
 | Super + B | Navigateur (LibreWolf) |
 | Super + E | Fichiers |
 | Super + Q | Fermer la fenêtre |
+| Super + Ctrl + Q | Forcer à quitter la fenêtre (application bloquée) |
+| Ctrl + Alt + Suppr | Verrouiller, se déconnecter, veille, redémarrer, éteindre, gestionnaire de tâches |
+| Ctrl + Maj + Échap | Gestionnaire de tâches (vumètres, applications, « Arrêter ») |
+| Super + W | Toutes les fenêtres en vignettes (Entrée pour y aller, Suppr pour fermer) |
 | Super + F | Fenêtre flottante |
 | Super + L | Verrouiller |
 | Super + V | Historique du presse-papier |
@@ -115,6 +119,30 @@ Réglages › Système : stockage (« Libérer de la place »), sauvegarde sur U
 (Déjà Dup) et liaison avec le téléphone (KDE Connect, réseaux locaux seulement).
 Toutes les applications : clic droit pour désinstaller.
 
+La recherche du hub fouille aussi **dans le texte** des documents (PDF, Word,
+LibreOffice… de Documents, Bureau et Téléchargements), avec ripgrep-all : les
+résultats arrivent sous « Dans les documents », avec le passage trouvé.
+
+### Thème Atelier (rétro clair)
+
+`foyer theme atelier` : fond clair, touches à LED (allumée quand l'application a
+une fenêtre ouverte), lecteur cassette pour toute application qui joue du son
+(Spotify, LibreWolf, mpv… via MPRIS), molette de volume, vumètres CPU / GPU et
+bargraphe de mémoire, animation d'allumage à l'ouverture du hub. Touches du bas :
+
+- **Mixeur** : volume de la sortie, du micro et de chaque application qui joue.
+- **Radio** : FIP, France Inter, France Culture, France Musique, Nova (avec le
+  titre en cours). Ajoute tes stations dans `~/.config/foyer/radios.json`.
+- **Calcul** : calculatrice (clavier accepté ; clic sur l'afficheur pour copier).
+- **Météo** : Open-Meteo, sans compte ; ville réglée dans la vue météo.
+- **Envoi** : LocalSend, pour envoyer des fichiers vers un téléphone ou un autre
+  ordinateur du même réseau (sans compte ni Internet).
+- **Fenêtres** : la vue en vignettes (Super + W).
+
+Clés USB et disques branchés : petite disquette dans la pastille ; clic pour
+éjecter. Sons du système (clic des touches, notifications) : Réglages › Son,
+désactivés par défaut. Imprimantes et scanners : Réglages › Imprimantes.
+
 ## Mettre à jour
 
 ```
@@ -123,14 +151,25 @@ foyer update vie-privee  # un seul module
 foyer modules            # liste des modules
 foyer groupes            # groupes de logiciels optionnels (✔ = installé)
 foyer installer si       # ajoute un groupe plus tard
-foyer theme liste        # thèmes disponibles (braise, ocean, foret, aube, ardoise)
+foyer theme liste        # thèmes disponibles (braise, ocean, foret, aube, ardoise, atelier)
 foyer theme ocean        # choisit un thème
 foyer theme              # réapplique après avoir modifié ~/.config/foyer/theme.json
+foyer connexion graphique  # écran de connexion Foyer (au prochain démarrage)
+foyer connexion console    # revient à la connexion en console
+foyer demarrage anime      # écran de démarrage animé (Plymouth)
+foyer demarrage texte      # revient au démarrage en texte
 foyer version            # version installée
 foyer history            # versions installées sur cet ordinateur
 foyer rollback           # revient à la version précédente de Foyer
 foyer rollback 2d72f49   # revient à une version précise
 ```
+
+Écran de connexion et de démarrage : **facultatifs**, car ils touchent au
+démarrage. L'écran de connexion Foyer (greetd) bascule tout seul sur un écran
+texte (tuigreet) s'il échoue deux fois ; en dernier recours, Ctrl + Alt + F2,
+se connecter, puis `foyer connexion console`. L'écran de démarrage (Plymouth)
+affiche aussi la demande du mot de passe du disque chiffré ; `foyer demarrage
+texte` défait tout (copie de l'ancienne config : `/etc/mkinitcpio.conf.avant-foyer`).
 
 `foyer rollback` (ou la tuile « Version précédente ») remet Foyer et ses fichiers
 de config sur la version d'avant ; tes fichiers de `~/.config/foyer` ne sont pas
