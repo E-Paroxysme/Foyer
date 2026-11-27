@@ -14,6 +14,8 @@ ShellRoot {
 
     property var hub: null
     property var pastille: null
+    property var securite: null
+    property var apercu: null
 
     function creer(fichier, siEchec) {
         const composant = Qt.createComponent(fichier);
@@ -50,6 +52,8 @@ ShellRoot {
                 Quickshell.execDetached(["notify-send", "Foyer", "Le hub principal n'a pas pu démarrer : version de secours. Détails : qs -c foyer"]);
             }
         });
+        creer("Securite.qml", objet => racine.securite = objet);
+        creer("Apercu.qml", objet => racine.apercu = objet);
         creer("Pastille.qml", objet => {
             if (objet) {
                 racine.pastille = objet;
@@ -114,6 +118,30 @@ ShellRoot {
                 racine.hub.ouvert = true;
                 racine.hub.ouvrirPersonnaliser();
             }
+        }
+    }
+
+    // Ctrl+Alt+Suppr, gestionnaire de tâches, vue des fenêtres (Super+W)
+    IpcHandler {
+        target: "systeme"
+
+        function securite(): void {
+            if (racine.hub)
+                racine.hub.ouvert = false;
+            if (racine.securite)
+                racine.securite.montrer("menu");
+        }
+        function taches(): void {
+            if (racine.hub)
+                racine.hub.ouvert = false;
+            if (racine.securite)
+                racine.securite.montrer("taches");
+        }
+        function fenetres(): void {
+            if (racine.hub)
+                racine.hub.ouvert = false;
+            if (racine.apercu)
+                racine.apercu.basculer();
         }
     }
 

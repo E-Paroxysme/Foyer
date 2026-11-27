@@ -108,11 +108,11 @@ Item {
                 clip: true
                 Grid {
                     anchors.centerIn: parent
-                    columns: Math.floor((parent.width - 16) / 11)
-                    rows: Math.floor((parent.height - 16) / 11)
+                    columns: Math.max(1, Math.floor((parent.width - 16) / 11))
+                    rows: Math.max(0, Math.floor((parent.height - 16) / 11))
                     spacing: 7
                     Repeater {
-                        model: parent.columns * parent.rows
+                        model: Math.max(0, parent.columns * parent.rows)
                         delegate: Rectangle {
                             width: 4
                             height: 4

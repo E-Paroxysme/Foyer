@@ -17,6 +17,13 @@ hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fichiers))
 hl.bind("SUPER + Q", hl.dsp.window.close())
+-- Fenêtre bloquée : Super + Ctrl + Q la ferme de force (comme « Forcer à quitter »)
+hl.bind("SUPER + CTRL + Q", hl.dsp.window.kill())
+-- Ctrl + Alt + Suppr : verrouiller, se déconnecter, éteindre, gestionnaire de tâches
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -c foyer ipc call systeme securite"))
+hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs -c foyer ipc call systeme taches"))
+-- Super + W : toutes les fenêtres du bureau en vignettes
+hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c foyer ipc call systeme fenetres"))
 hl.bind("SUPER + F", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))

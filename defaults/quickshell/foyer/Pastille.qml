@@ -385,7 +385,50 @@ PanelWindow {
     function nomsApplis(liste) {
         return liste.map(n => proprietes(n)["application.name"] || n.description || n.name).filter((x, i, t) => x && t.indexOf(x) === i).join(", ");
     }
-    readonly property bool temoins: micros.length > 0 || videos.length > 0 || enregistre || presentation || eveille
+    readonly property bool temoins: micros.length > 0 || videos.length > 0 || enregistre || presentation || eveille || disques.length > 0
+
+    // --- Clés USB et disques externes : témoin disquette, clic = éjecter ----------
+    property var disques: []
+    property string ejection: ""          // disque en cours d'éjection
+    Timer {
+        interval: 3000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: if (!lectureDisques.running) lectureDisques.running = true
+    }
+    Process {
+        id: lectureDisques
+        command: [pastille.reglages, "disques"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const d = JSON.parse(text);
+                    if (JSON.stringify(d) !== JSON.stringify(pastille.disques))
+                        pastille.disques = d;
+                } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: ejecteur
+        property string nom: ""
+        stderr: StdioCollector { id: erreurEjection }
+        onExited: code => {
+            pastille.ejection = "";
+            Quickshell.execDetached(["notify-send", "-i", "media-removable", code === 0 ? "Tu peux retirer « " + ejecteur.nom + " »" : "Éjection impossible",
+                code === 0 ? "Les fichiers sont bien écrits." : (erreurEjection.text.trim() || "Un fichier est peut-être encore ouvert.")]);
+            lectureDisques.running = true;
+        }
+    }
+    function ejecter(d) {
+        if (ejection)
+            return;
+        ejection = d.chemin;
+        ejecteur.nom = d.nom;
+        ejecteur.command = [reglages, "ejecter", d.chemin];
+        ejecteur.running = true;
+    }
 
     // Au repos (rien à montrer), la pastille disparaît. Elle revient pour une
     // notification, un affichage, un témoin, des notifications non lues, ou quand
@@ -556,6 +599,19 @@ PanelWindow {
                     couleur: Theme.bouton
                     sombre: false
                     onClic: pastille.presentationIgnoree = true
+                }
+                Repeater {
+                    model: pastille.disques
+                    delegate: Temoin {
+                        required property var modelData
+                        disquette: true
+                        cliquable: true
+                        libelle: pastille.ejection === modelData.chemin ? "Éjection…" : (modelData.nom.length > 14 ? modelData.nom.slice(0, 13) + "…" : modelData.nom) + "  ⏏"
+                        couleur: Theme.bouton
+                        sombre: false
+                        teinteDisquette: modelData.genre === "cle" ? Theme.accent : Theme.texte
+                        onClic: pastille.ejecter(modelData)
+                    }
                 }
                 Temoin {
                     visible: pastille.eveille && !pastille.presentation
@@ -937,15 +993,29 @@ PanelWindow {
         property string applis
         property bool sombre: true           // texte foncé sur couleur vive
         property bool cliquable: false
+        property bool disquette: false       // clé USB / disque : petite disquette
+        property color teinteDisquette: Theme.accent
         signal clic
-        implicitWidth: texteTemoin.implicitWidth + 18
+        implicitWidth: texteTemoin.implicitWidth + 18 + (disquette ? 16 : 0)
         implicitHeight: 22
         radius: 11
         color: couleur
+        // Disquette : coque, volet métallique, étiquette (orange pour une clé)
+        Item {
+            visible: temoin.disquette
+            x: 8
+            anchors.verticalCenter: parent.verticalCenter
+            width: 13
+            height: 13
+            Rectangle { anchors.fill: parent; radius: 1.5; color: "transparent"; border.width: 1.4; border.color: Theme.texte }
+            Rectangle { x: 3; y: 0; width: 6; height: 4.5; color: "transparent"; border.width: 1.2; border.color: Theme.texte }
+            Rectangle { x: 2.5; y: 7; width: 8; height: 5; color: temoin.teinteDisquette }
+        }
         Text {
             id: texteTemoin
             anchors.centerIn: parent
-            text: "● " + parent.libelle
+            anchors.horizontalCenterOffset: temoin.disquette ? 8 : 0
+            text: (temoin.disquette ? "" : "● ") + parent.libelle
             color: temoin.sombre ? "#1a1210" : Theme.texte
             font.pixelSize: 11
             font.weight: Font.Bold
