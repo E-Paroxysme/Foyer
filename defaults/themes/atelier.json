@@ -1,0 +1,65 @@
+{
+  "description": "Atelier : rétro clair, façon appareil des années 70 — touches à LED, cassette, vumètres à aiguille, afficheurs jaunes.",
+  "mode": "clair",
+  "style": "retro",
+  "couleurs": {
+    "accent": "#ff5a1f",
+    "accentClair": "#d9480f",
+    "accentFonce": "#c2410c",
+    "texte": "#1c1c1a",
+    "panneau": "#eeece7",
+    "fondTerminal": "#f4f2ee",
+    "succes": "#3f8a3a",
+    "danger": "#d63a1c"
+  },
+  "transparence": {
+    "panneau": 0.98,
+    "panneauEco": 1,
+    "carte": 0.045,
+    "carteChoisie": 0.09,
+    "trait": 0.16,
+    "discret": 0.62,
+    "terminal": 0.98
+  },
+  "police": {
+    "interface": "Geist",
+    "mono": "GeistMono Nerd Font",
+    "afficheur": "VT323"
+  },
+  "arrondis": {
+    "panneau": 22,
+    "carte": 14,
+    "ligne": 10,
+    "fenetre": 10
+  },
+  "retro": {
+    "description": "Matières de l'Atelier : coque, modules, touches, afficheur jaune, cadrans crème.",
+    "fond": "#d9d6cf",
+    "coque": "#eeece7",
+    "module": "#f4f2ee",
+    "moduleBord": "#d3cec4",
+    "creux": "#e2dfd8",
+    "toucheHaut": "#fbfaf7",
+    "toucheBas": "#efede8",
+    "toucheBord": "#c4bfb5",
+    "toucheOmbre": "#b9b4aa",
+    "toucheSombre": "#2b2a28",
+    "encre": "#1c1c1a",
+    "etiquette": "#6b6760",
+    "ledEteinte": "#cfcac0",
+    "afficheur": "#f2b705",
+    "encreAfficheur": "#2e2000",
+    "cadran": "#f6efd9",
+    "cadranBas": "#efe6cc",
+    "zoneRouge": "#e23d1e",
+    "ledVerte": "#8fd16a",
+    "ledJaune": "#f2b705",
+    "ecranLed": "#1d1c19"
+  },
+  "gtk": {
+    "accent": "orange"
+  },
+  "icones": {
+    "dossiers": "deeporange"
+  }
+}

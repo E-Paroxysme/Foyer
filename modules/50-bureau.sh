@@ -44,6 +44,11 @@ bloc_vm() {
     { echo "# Foyer : machine virtuelle (début)"; printf '%s\n' "$@"; echo "# Foyer : machine virtuelle (fin)"; } >>"$f"
   fi
 }
+# Polices livrées avec Foyer (afficheur rétro VT323, licence OFL).
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/foyer"
+cp -u "$FOYER_DIR"/defaults/polices/*.ttf "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/foyer/" 2>/dev/null || true
+command -v fc-cache >/dev/null && fc-cache -q "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/foyer" || true
+
 # Machine virtuelle (VMware, QEMU, VirtualBox…) : le curseur matériel s'y affiche mal.
 if command -v systemd-detect-virt >/dev/null && systemd-detect-virt -q --vm; then
   info "Machine virtuelle détectée ($(systemd-detect-virt --vm)) : curseur logiciel"

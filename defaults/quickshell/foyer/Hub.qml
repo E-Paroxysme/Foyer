@@ -45,6 +45,11 @@ PanelWindow {
     readonly property bool afficherFenetres: !disposition.widgets || disposition.widgets.fenetres !== false
     readonly property bool egaliseur: (disposition.visualiseur || "colonnes") === "colonnes"
     readonly property int nbBarres: Theme.eco ? 12 : 24
+    // Thème Atelier : instruments (vumètres) et touches de l'atelier
+    readonly property bool afficherInstruments: Theme.retro && (!disposition.widgets || disposition.widgets.instruments !== false)
+    property var sondes: ({ cpu: 0, gpu: 0, mem: 0, temp: null, tempGpu: null, memUtilisee: 0, memTotale: 1 })
+    property var meteo: null
+    property alias defilement: defileur.contentY
 
     visible: ouvert
     color: "transparent"
@@ -61,6 +66,9 @@ PanelWindow {
 
     onOuvertChanged: {
         if (ouvert) {
+            Sons.jouer("ouverture");
+            if (Theme.retro && Theme.animations && !Theme.eco)
+                allumage.restart();
             maintenant = new Date();
             vue = "accueil";
             recherche.text = "";
@@ -115,6 +123,40 @@ PanelWindow {
         running: hub.ouvert
         repeat: true
         onTriggered: hub.maintenant = new Date()
+    }
+
+    // Vumètres : mesures chaque seconde, seulement quand le hub est ouvert.
+    Process {
+        running: hub.ouvert && hub.afficherInstruments
+        command: [hub.home + "/.local/share/foyer/bin/foyer-sondes"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    hub.sondes = JSON.parse(data);
+                } catch (e) {}
+            }
+        }
+    }
+    // Météo : relue à chaque ouverture si elle date de plus de 30 minutes.
+    Process {
+        id: lectureMeteo
+        property double derniere: 0
+        command: [hub.home + "/.local/share/foyer/bin/foyer-reglages", "meteo"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const m = JSON.parse(text);
+                    if (m && m.actuel)
+                        hub.meteo = m;
+                } catch (e) {}
+            }
+        }
+    }
+    onVisibleChanged: {
+        if (visible && Theme.retro && Date.now() - lectureMeteo.derniere > 30 * 60000) {
+            lectureMeteo.derniere = Date.now();
+            lectureMeteo.running = true;
+        }
     }
 
     // Égaliseur : cava, seulement quand le hub est ouvert et qu'une musique joue.
@@ -496,8 +538,10 @@ PanelWindow {
     }
 
     function echap() {
-        if (vue === "applications")
+        if (["applications", "mixeur", "radio", "calculatrice", "meteo"].includes(vue)) {
             vue = "accueil";
+            recherche.forceActiveFocus();
+        }
         else if (vue === "reglages")
             vueReglages.retour();
         else if (vue === "calendrier")
@@ -530,7 +574,7 @@ PanelWindow {
     // --- Calendrier (interne pour l'instant) --------------------------------
     // Hauteur du hub au moment d'ouvrir le calendrier : le calendrier tient dedans
     // (il se réduit au besoin) au lieu d'agrandir le hub jusqu'au bord de l'écran.
-    readonly property real hauteurAccueil: Math.max(540, vueAccueil.implicitHeight)
+    readonly property real hauteurAccueil: Math.min(Math.max(540, vueAccueil.implicitHeight), hub.height - 120)
     function ouvrirReglages(rubrique) {
         recherche.text = "";
         vue = "reglages";
@@ -558,6 +602,17 @@ PanelWindow {
         vue = "applications";
         vueApplications.ouvrir();
     }
+    // Vues de l'atelier : mixeur, radio, calculatrice, météo
+    function ouvrirVue(nom) {
+        vue = nom;
+        const v = ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo })[nom];
+        if (v)
+            Qt.callLater(() => v.ouvrir());
+        if (nom === "meteo" && !meteo) {
+            lectureMeteo.derniere = Date.now();
+            lectureMeteo.running = true;
+        }
+    }
     function ouvrirCalendrier() {
         vue = "calendrier";
         vueCalendrier.ouvrir();
@@ -574,15 +629,41 @@ PanelWindow {
 
     Rectangle {
         id: panneau
-        width: Math.min(720, hub.width - 48)
-        height: (hub.vue === "accueil" ? vueAccueil.implicitHeight : hub.hauteurAccueil) + 52
+        property real apparition: 1
+        width: Math.min(Theme.retro ? 760 : 720, hub.width - 48)
+        height: Math.min((hub.vue === "accueil" ? vueAccueil.implicitHeight : hub.hauteurAccueil) + 52, hub.height - y - 16)
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(24, Math.min(48, hub.height * 0.05))
         radius: Theme.arrondiPanneau
         color: Theme.panneau
         border.width: 1
-        border.color: Theme.trait
+        border.color: Theme.retro ? Theme.toucheBord : Theme.trait
         clip: true
+        transform: Scale {
+            id: echelle
+            origin.x: panneau.width / 2
+            origin.y: panneau.height / 2
+        }
+
+        // Ouverture « mise sous tension » (thème Atelier) : une ligne lumineuse
+        // s'étire, s'ouvre en hauteur, puis le contenu apparaît.
+        SequentialAnimation {
+            id: allumage
+            ScriptAction {
+                script: {
+                    echelle.xScale = 0.3;
+                    echelle.yScale = 0.006;
+                    eclair.opacity = 0.95;
+                    panneau.apparition = 0;
+                }
+            }
+            NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 150; easing.type: Easing.OutCubic }
+            ParallelAnimation {
+                NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 190; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
+                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 280 }
+            }
+            NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 160 }
+        }
         Behavior on height {
             NumberAnimation {
                 duration: Theme.duree
@@ -594,717 +675,1015 @@ PanelWindow {
             anchors.fill: parent
         }
 
-        // ===================== Vue d'accueil =====================
-        ColumnLayout {
-            id: vueAccueil
-            x: 28
-            y: 26
-            width: parent.width - 56
-            spacing: 18
-            opacity: hub.vue === "accueil" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree * 0.7 }
-            }
+        // Vue d'accueil dans une zone qui défile si l'écran est trop petit
+        // (portable 1366×768 avec beaucoup de fenêtres ouvertes).
+        Flickable {
+            id: defileur
+            objectName: "defileur"
+            anchors.fill: parent
+            contentHeight: vueAccueil.implicitHeight + 52
+            interactive: hub.vue === "accueil" && contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            visible: vueAccueil.opacity > 0
 
-            // En-tête « compacte » : petite heure, date cliquable, batterie
-            RowLayout {
-                visible: hub.entete === "compacte"
-                Layout.fillWidth: true
-                spacing: 14
-                Text {
-                    text: Qt.formatDateTime(hub.maintenant, "HH:mm")
-                    color: Theme.texte
-                    font.family: Theme.police
-                    font.pixelSize: 34
-                    font.weight: Font.Bold
-                    font.letterSpacing: -1.2
-                }
-                DateCliquable {
-                    Layout.fillWidth: true
-                    date: hub.maintenant
-                    onClic: hub.ouvrirCalendrier()
-                }
-                Batterie {}
-            }
-
-            // En-tête « ligne » : date à gauche, heure au centre, batterie à droite
-            Item {
-                visible: hub.entete === "ligne"
-                Layout.fillWidth: true
-                Layout.preferredHeight: 62
-                DateCliquable {
-                    anchors.left: parent.left
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
-                    date: hub.maintenant
-                    onClic: hub.ouvrirCalendrier()
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    text: Qt.formatDateTime(hub.maintenant, "HH:mm")
-                    color: Theme.texte
-                    font.family: Theme.police
-                    font.pixelSize: 60
-                    font.weight: Font.Bold
-                    font.letterSpacing: -2.4
-                }
-                Batterie {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
-                }
-            }
-
-            // En-tête « centrée » : grande heure, date et batterie dessous
+            // ===================== Vue d'accueil =====================
             ColumnLayout {
-                visible: hub.entete === "centree"
-                Layout.fillWidth: true
-                spacing: 4
-                Text {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Qt.formatDateTime(hub.maintenant, "HH") + "<font color='" + Theme.accent + "'>:</font>" + Qt.formatDateTime(hub.maintenant, "mm")
-                    textFormat: Text.StyledText
-                    color: Theme.texte
-                    font.family: Theme.police
-                    font.pixelSize: 80
-                    font.weight: Font.Bold
-                    font.letterSpacing: -3
+                id: vueAccueil
+                x: 28
+                y: 26
+                width: parent.width - 56
+                spacing: 18
+                opacity: (hub.vue === "accueil" ? 1 : 0) * panneau.apparition
+                visible: opacity > 0
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.duree * 0.7 }
                 }
+
+                // En-tête « atelier » : marque et LED, grande heure en chiffres, date
+                // cliquable (calendrier) et batterie en segments.
                 RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 10
+                    visible: Theme.retro
+                    Layout.fillWidth: true
+                    spacing: 16
+                    ColumnLayout {
+                        spacing: 5
+                        Layout.alignment: Qt.AlignBottom
+                        Layout.bottomMargin: 4
+                        Row {
+                            spacing: 8
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: Theme.accent
+                            }
+                            Text {
+                                text: "FOYER"
+                                color: Theme.encre
+                                font.family: Theme.policeMono
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 3
+                            }
+                        }
+                        Text {
+                            text: "BUREAU " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
+                            color: Theme.etiquette
+                            font.family: Theme.policeMono
+                            font.pixelSize: 10
+                            font.letterSpacing: 1.5
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: Qt.formatDateTime(hub.maintenant, "HH:mm")
+                        color: Theme.encre
+                        font.family: Theme.policeMono
+                        font.pixelSize: 60
+                        font.weight: Font.Medium
+                        font.letterSpacing: -3
+                    }
+                    ColumnLayout {
+                        spacing: 6
+                        Layout.alignment: Qt.AlignBottom
+                        Layout.bottomMargin: 6
+                        Layout.minimumWidth: 120
+                        Text {
+                            Layout.alignment: Qt.AlignRight
+                            text: Qt.locale("fr_FR").toString(hub.maintenant, "ddd d MMM").replace(/\./g, "").toUpperCase()
+                            color: zoneDateRetro.containsMouse ? Theme.accentClair : Theme.encre
+                            font.family: Theme.policeMono
+                            font.pixelSize: 12
+                            font.letterSpacing: 2
+                            MouseArea {
+                                id: zoneDateRetro
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: hub.ouvrirCalendrier()
+                            }
+                        }
+                        Row {
+                            Layout.alignment: Qt.AlignRight
+                            spacing: 3
+                            visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery
+                            readonly property real niveau: UPower.displayDevice ? UPower.displayDevice.percentage : 0
+                            Repeater {
+                                model: 5
+                                delegate: Rectangle {
+                                    required property int index
+                                    width: 9
+                                    height: 12
+                                    radius: 2
+                                    color: index < Math.ceil(parent.niveau * 5) ? (parent.niveau < 0.15 ? Theme.zoneRouge : Theme.encre) : Theme.ledEteinte
+                                }
+                            }
+                            Text {
+                                leftPadding: 4
+                                text: Math.round(parent.niveau * 100) + "%" + (UPower.onBattery ? "" : " ⚡")
+                                color: Theme.etiquette
+                                font.family: Theme.policeMono
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+
+                // En-tête « compacte » : petite heure, date cliquable, batterie
+                RowLayout {
+                    visible: !Theme.retro && hub.entete === "compacte"
+                    Layout.fillWidth: true
+                    spacing: 14
+                    Text {
+                        text: Qt.formatDateTime(hub.maintenant, "HH:mm")
+                        color: Theme.texte
+                        font.family: Theme.police
+                        font.pixelSize: 34
+                        font.weight: Font.Bold
+                        font.letterSpacing: -1.2
+                    }
                     DateCliquable {
-                        majuscules: true
+                        Layout.fillWidth: true
                         date: hub.maintenant
                         onClic: hub.ouvrirCalendrier()
                     }
                     Batterie {}
                 }
-            }
 
-            // Barre de recherche
-            TextField {
-                id: recherche
-                Layout.fillWidth: true
-                Layout.preferredHeight: 58
-                placeholderText: "Rechercher"
-                placeholderTextColor: Theme.discret
-                color: Theme.texte
-                font.family: Theme.police
-                font.pixelSize: 21
-                leftPadding: 52
-                background: Rectangle {
-                    radius: 18
-                    color: Theme.carte
-                    border.width: recherche.activeFocus && hub.curseur < 0 ? 2 : 1
-                    border.color: recherche.activeFocus && hub.curseur < 0 ? Theme.accent : Theme.trait
-                    Text {
+                // En-tête « ligne » : date à gauche, heure au centre, batterie à droite
+                Item {
+                    visible: !Theme.retro && hub.entete === "ligne"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 62
+                    DateCliquable {
                         anchors.left: parent.left
-                        anchors.leftMargin: 20
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "⌕"
-                        color: Theme.discret
-                        font.pixelSize: 24
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 8
+                        date: hub.maintenant
+                        onClic: hub.ouvrirCalendrier()
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        text: Qt.formatDateTime(hub.maintenant, "HH:mm")
+                        color: Theme.texte
+                        font.family: Theme.police
+                        font.pixelSize: 60
+                        font.weight: Font.Bold
+                        font.letterSpacing: -2.4
+                    }
+                    Batterie {
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 6
                     }
                 }
-                onTextChanged: {
-                    hub.resultats = hub.chercher(text);
-                    hub.selection = 0;
-                    hub.curseur = -1;
-                    delaiFichiers.restart();
-                }
-                Keys.onEscapePressed: hub.echap()
-                Keys.onDownPressed: hub.bas()
-                Keys.onUpPressed: hub.haut()
-                Keys.onTabPressed: hub.bas()
-                Keys.onBacktabPressed: hub.haut()
-                Keys.onLeftPressed: event => event.accepted = hub.lateral(-1)
-                Keys.onRightPressed: event => event.accepted = hub.lateral(1)
-                Keys.onDeletePressed: event => event.accepted = hub.fermerChoix()
-                Keys.onReturnPressed: hub.valider()
-                Keys.onEnterPressed: hub.valider()
-            }
 
-            // Résultats : la zone s'ouvre et pousse le reste vers le bas
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: hub.enRecherche ? listeResultats.implicitHeight : 0
-                Layout.topMargin: hub.enRecherche ? 0 : -18
-                clip: true
-                opacity: hub.enRecherche ? 1 : 0
-                Behavior on Layout.preferredHeight {
-                    NumberAnimation {
-                        duration: Theme.duree
-                        easing.type: Easing.OutCubic
-                    }
-                }
-                Behavior on Layout.topMargin {
-                    NumberAnimation { duration: Theme.duree }
-                }
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.duree * 0.6 }
-                }
-
+                // En-tête « centrée » : grande heure, date et batterie dessous
                 ColumnLayout {
-                    id: listeResultats
-                    width: parent.width
-                    spacing: 2
+                    visible: !Theme.retro && hub.entete === "centree"
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: Qt.formatDateTime(hub.maintenant, "HH") + "<font color='" + Theme.accent + "'>:</font>" + Qt.formatDateTime(hub.maintenant, "mm")
+                        textFormat: Text.StyledText
+                        color: Theme.texte
+                        font.family: Theme.police
+                        font.pixelSize: 80
+                        font.weight: Font.Bold
+                        font.letterSpacing: -3
+                    }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 10
+                        DateCliquable {
+                            majuscules: true
+                            date: hub.maintenant
+                            onClic: hub.ouvrirCalendrier()
+                        }
+                        Batterie {}
+                    }
+                }
 
-                    Repeater {
-                        model: hub.resultats
-                        delegate: ColumnLayout {
-                            id: res
-                            required property var modelData
-                            required property int index
-                            readonly property bool choisi: index === hub.selection
-                            Layout.fillWidth: true
-                            spacing: 2
+                // Barre de recherche
+                TextField {
+                    id: recherche
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Theme.retro ? 48 : 58
+                    placeholderText: Theme.retro ? "CHERCHER — APPLI, RÉGLAGE, CALCUL, « : » POUR LES EMOJIS" : "Rechercher"
+                    placeholderTextColor: Theme.discret
+                    color: Theme.texte
+                    font.family: Theme.retro ? Theme.policeMono : Theme.police
+                    font.pixelSize: Theme.retro ? 15 : 21
+                    font.letterSpacing: Theme.retro ? 0.5 : 0
+                    leftPadding: Theme.retro ? 40 : 52
+                    background: Rectangle {
+                        radius: Theme.retro ? 12 : 18
+                        color: Theme.retro ? Theme.creux : Theme.carte
+                        border.width: recherche.activeFocus && hub.curseur < 0 ? 2 : 1
+                        border.color: recherche.activeFocus && hub.curseur < 0 ? Theme.accent : (Theme.retro ? Qt.darker(Theme.creux, 1.08) : Theme.trait)
+                        // Ombre intérieure (en creux)
+                        Rectangle {
+                            visible: Theme.retro
+                            x: 1
+                            y: 1
+                            width: parent.width - 2
+                            height: 3
+                            radius: parent.radius
+                            color: Qt.rgba(0.16, 0.14, 0.10, 0.10)
+                        }
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.retro ? 16 : 20
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Theme.retro ? "▸" : "⌕"
+                            color: Theme.retro ? Theme.accent : Theme.discret
+                            font.pixelSize: Theme.retro ? 16 : 24
+                            font.weight: Font.Bold
+                        }
+                    }
+                    onTextChanged: {
+                        hub.resultats = hub.chercher(text);
+                        hub.selection = 0;
+                        hub.curseur = -1;
+                        delaiFichiers.restart();
+                    }
+                    Keys.onEscapePressed: hub.echap()
+                    Keys.onDownPressed: hub.bas()
+                    Keys.onUpPressed: hub.haut()
+                    Keys.onTabPressed: hub.bas()
+                    Keys.onBacktabPressed: hub.haut()
+                    Keys.onLeftPressed: event => event.accepted = hub.lateral(-1)
+                    Keys.onRightPressed: event => event.accepted = hub.lateral(1)
+                    Keys.onDeletePressed: event => event.accepted = hub.fermerChoix()
+                    Keys.onReturnPressed: hub.valider()
+                    Keys.onEnterPressed: hub.valider()
+                }
 
-                            Text {
-                                visible: res.index === 0 || hub.resultats[res.index - 1].groupe !== res.modelData.groupe
-                                text: res.modelData.groupe.toUpperCase()
-                                color: Theme.discret
-                                font.family: Theme.police
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 1.6
-                                Layout.leftMargin: 10
-                                Layout.topMargin: res.index === 0 ? 2 : 10
-                                Layout.bottomMargin: 2
-                            }
+                // Résultats : la zone s'ouvre et pousse le reste vers le bas
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: hub.enRecherche ? listeResultats.implicitHeight : 0
+                    Layout.topMargin: hub.enRecherche ? 0 : -18
+                    clip: true
+                    opacity: hub.enRecherche ? 1 : 0
+                    Behavior on Layout.preferredHeight {
+                        NumberAnimation {
+                            duration: Theme.duree
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                    Behavior on Layout.topMargin {
+                        NumberAnimation { duration: Theme.duree }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.duree * 0.6 }
+                    }
 
-                            Rectangle {
+                    ColumnLayout {
+                        id: listeResultats
+                        width: parent.width
+                        spacing: 2
+
+                        Repeater {
+                            model: hub.resultats
+                            delegate: ColumnLayout {
+                                id: res
+                                required property var modelData
+                                required property int index
+                                readonly property bool choisi: index === hub.selection
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 46
-                                radius: Theme.arrondiLigne
-                                color: res.choisi ? Theme.carteChoisie : (zoneRes.containsMouse ? Theme.carte : "transparent")
-                                border.width: res.choisi ? 2 : 0
-                                border.color: Theme.accent
+                                spacing: 2
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 12
-                                    anchors.rightMargin: 14
-                                    spacing: 12
-                                    Item {
-                                        Layout.preferredWidth: 26
-                                        Layout.preferredHeight: 26
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            visible: res.modelData.genre === "calcul" || res.modelData.genre === "web"
-                                            radius: 8
-                                            color: res.modelData.genre === "calcul" ? Theme.accent : Theme.bouton
+                                Text {
+                                    visible: res.index === 0 || hub.resultats[res.index - 1].groupe !== res.modelData.groupe
+                                    text: res.modelData.groupe.toUpperCase()
+                                    color: Theme.discret
+                                    font.family: Theme.police
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 1.6
+                                    Layout.leftMargin: 10
+                                    Layout.topMargin: res.index === 0 ? 2 : 10
+                                    Layout.bottomMargin: 2
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 46
+                                    radius: Theme.arrondiLigne
+                                    color: res.choisi ? Theme.carteChoisie : (zoneRes.containsMouse ? Theme.carte : "transparent")
+                                    border.width: res.choisi ? 2 : 0
+                                    border.color: Theme.accent
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 14
+                                        spacing: 12
+                                        Item {
+                                            Layout.preferredWidth: 26
+                                            Layout.preferredHeight: 26
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                visible: res.modelData.genre === "calcul" || res.modelData.genre === "web"
+                                                radius: 8
+                                                color: res.modelData.genre === "calcul" ? Theme.accent : Theme.bouton
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: res.modelData.genre === "calcul" ? "=" : "↗"
+                                                    color: res.modelData.genre === "calcul" ? Theme.surAccent : Theme.texte
+                                                    font.pixelSize: 14
+                                                    font.weight: Font.Bold
+                                                }
+                                            }
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: res.modelData.genre === "calcul" ? "=" : "↗"
-                                                color: res.modelData.genre === "calcul" ? Theme.surAccent : Theme.texte
-                                                font.pixelSize: 14
-                                                font.weight: Font.Bold
+                                                visible: res.modelData.genre !== "calcul" && res.modelData.genre !== "web" && hub.estGlyphe(res.modelData.icone)
+                                                text: res.modelData.icone
+                                                font.pixelSize: 20
+                                            }
+                                            Icone {
+                                                anchors.centerIn: parent
+                                                visible: !!res.modelData.trace
+                                                trace: res.modelData.trace || ""
+                                                taille: 22
+                                                couleur: Theme.accentClair
+                                            }
+                                            Image {
+                                                anchors.fill: parent
+                                                visible: !res.modelData.trace && res.modelData.genre !== "calcul" && res.modelData.genre !== "web" && !hub.estGlyphe(res.modelData.icone)
+                                                source: visible ? hub.chemin(res.modelData.icone) : ""
+                                                sourceSize.width: 26
+                                                sourceSize.height: 26
                                             }
                                         }
                                         Text {
-                                            anchors.centerIn: parent
-                                            visible: res.modelData.genre !== "calcul" && res.modelData.genre !== "web" && hub.estGlyphe(res.modelData.icone)
-                                            text: res.modelData.icone
-                                            font.pixelSize: 20
-                                        }
-                                        Icone {
-                                            anchors.centerIn: parent
-                                            visible: !!res.modelData.trace
-                                            trace: res.modelData.trace || ""
-                                            taille: 22
-                                            couleur: Theme.accentClair
-                                        }
-                                        Image {
-                                            anchors.fill: parent
-                                            visible: !res.modelData.trace && res.modelData.genre !== "calcul" && res.modelData.genre !== "web" && !hub.estGlyphe(res.modelData.icone)
-                                            source: visible ? hub.chemin(res.modelData.icone) : ""
-                                            sourceSize.width: 26
-                                            sourceSize.height: 26
-                                        }
-                                    }
-                                    Text {
-                                        text: res.modelData.nom
-                                        color: Theme.texte
-                                        font.family: Theme.police
-                                        font.pixelSize: 15
-                                        font.weight: Font.Medium
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: res.modelData.detail
-                                        color: Theme.discret
-                                        font.family: Theme.police
-                                        font.pixelSize: 12
-                                        elide: Text.ElideMiddle
-                                        Layout.maximumWidth: 260
-                                    }
-                                }
-                                MouseArea {
-                                    id: zoneRes
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onClicked: hub.activer(res.modelData)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Le reste du hub : atténué pendant une recherche
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 18
-                opacity: hub.enRecherche ? 0.45 : 1
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.duree }
-                }
-
-                // Tuiles
-                GridLayout {
-                    visible: hub.tuiles.length > 0
-                    Layout.fillWidth: true
-                    columns: hub.colonnes
-                    columnSpacing: 8
-                    rowSpacing: 8
-
-                    Repeater {
-                        model: hub.tuiles
-                        delegate: Rectangle {
-                            id: tuile
-                            required property var modelData
-                            required property int index
-                            readonly property bool choisie: hub.curseur === index
-                            readonly property string icone: hub.iconeTuile(modelData)
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 96
-                            radius: Theme.arrondiCarte
-                            color: choisie ? Theme.carteChoisie : Theme.carte
-                            border.width: choisie || zoneTuile.containsMouse ? 2 : 1
-                            border.color: choisie || zoneTuile.containsMouse ? Theme.accent : Theme.trait
-                            scale: zoneTuile.containsMouse ? 1.03 : 1
-                            Behavior on scale {
-                                NumberAnimation { duration: 160 }
-                            }
-
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 9
-                                Item {
-                                    width: 44
-                                    height: 44
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: hub.estGlyphe(tuile.icone)
-                                        text: tuile.icone
-                                        color: Theme.texte
-                                        font.pixelSize: 30
-                                    }
-                                    Image {
-                                        id: imageTuile
-                                        anchors.fill: parent
-                                        visible: !hub.estGlyphe(tuile.icone)
-                                        source: visible ? hub.chemin(tuile.icone) : ""
-                                        sourceSize.width: 44
-                                        sourceSize.height: 44
-                                    }
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        visible: !hub.estGlyphe(tuile.icone) && imageTuile.status !== Image.Ready
-                                        radius: 12
-                                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: (tuile.modelData.nom || "?").charAt(0).toUpperCase()
-                                            color: Theme.accentClair
+                                            text: res.modelData.nom
+                                            color: Theme.texte
                                             font.family: Theme.police
-                                            font.pixelSize: 20
-                                            font.weight: Font.Bold
+                                            font.pixelSize: 15
+                                            font.weight: Font.Medium
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
                                         }
-                                    }
-                                }
-                                Text {
-                                    width: tuile.width - 10
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: tuile.modelData.nom || ""
-                                    color: Theme.texte
-                                    font.family: Theme.police
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-                                }
-                            }
-                            MouseArea {
-                                id: zoneTuile
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: {
-                                    hub.lancerTuile(tuile.modelData);
-                                    hub.ouvert = false;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Lecteur de musique + égaliseur
-                Rectangle {
-                    id: musique
-                    readonly property var p: hub.lecteur
-                    visible: hub.afficherMusique && p !== null
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: hub.egaliseur ? 128 : 74
-                    radius: Theme.arrondiCarte
-                    color: Theme.carte
-                    border.width: 1
-                    border.color: Theme.trait
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        anchors.rightMargin: 14
-                        spacing: 10
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 14
-                            Rectangle {
-                                Layout.preferredWidth: 48
-                                Layout.preferredHeight: 48
-                                radius: 12
-                                color: Theme.bouton
-                                clip: true
-                                Logo {
-                                    anchors.centerIn: parent
-                                    visible: pochette.status !== Image.Ready
-                                    taille: 20
-                                }
-                                Image {
-                                    id: pochette
-                                    anchors.fill: parent
-                                    source: musique.p ? (musique.p.trackArtUrl || "") : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    sourceSize.width: 96
-                                    sourceSize.height: 96
-                                    asynchronous: true
-                                }
-                            }
-                            ColumnLayout {
-                                spacing: 2
-                                Layout.fillWidth: true
-                                Text {
-                                    text: musique.p ? (musique.p.trackTitle || musique.p.identity || "Lecture") : ""
-                                    color: Theme.texte
-                                    font.family: Theme.police
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Text {
-                                    text: musique.p ? [musique.p.trackArtist, musique.p.identity].filter(s => s).join(" — ") : ""
-                                    color: Theme.discret
-                                    font.family: Theme.police
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            Bouton {
-                                glyphe: "⏮"
-                                actif: !!(musique.p && musique.p.canGoPrevious)
-                                onClic: musique.p.previous()
-                            }
-                            Bouton {
-                                glyphe: musique.p && musique.p.isPlaying ? "⏸" : "▶"
-                                rond: true
-                                plein: true
-                                actif: !!(musique.p && musique.p.canTogglePlaying)
-                                onClic: musique.p.togglePlaying()
-                            }
-                            Bouton {
-                                glyphe: "⏭"
-                                actif: !!(musique.p && musique.p.canGoNext)
-                                onClic: musique.p.next()
-                            }
-                        }
-
-                        // Égaliseur en colonnes (cava) ; à plat si rien ne joue
-                        Row {
-                            visible: hub.egaliseur
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 44
-                            spacing: 4
-                            Repeater {
-                                model: hub.nbBarres
-                                delegate: Item {
-                                    id: colonne
-                                    required property int index
-                                    readonly property real niveau: hub.barres.length > index ? hub.barres[index] : 0
-                                    width: (parent.width - (hub.nbBarres - 1) * 4) / hub.nbBarres
-                                    height: 44
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
-                                        height: Math.max(3, colonne.niveau * parent.height)
-                                        radius: 2
-                                        gradient: Gradient {
-                                            GradientStop { position: 0; color: Theme.accentClair }
-                                            GradientStop { position: 0.45; color: Theme.accent }
-                                            GradientStop { position: 1; color: Theme.accentFonce }
+                                        Text {
+                                            text: res.modelData.detail
+                                            color: Theme.discret
+                                            font.family: Theme.police
+                                            font.pixelSize: 12
+                                            elide: Text.ElideMiddle
+                                            Layout.maximumWidth: 260
                                         }
-                                        Behavior on height {
-                                            enabled: !Theme.eco
-                                            NumberAnimation { duration: 70 }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Raccourcis : toutes les applications, nouveau bureau
-                RowLayout {
-                    visible: !hub.enRecherche
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Bouton {
-                        texte: "Toutes les applications"
-                        onClic: hub.ouvrirApplications()
-                    }
-                    Item { Layout.fillWidth: true }
-                    // Bureaux : un clic y va ; « + » en ouvre un nouveau.
-                    Text {
-                        text: "Bureaux"
-                        color: Theme.discret
-                        font.family: Theme.police
-                        font.pixelSize: 12
-                    }
-                    Repeater {
-                        model: (Hyprland.workspaces ? Hyprland.workspaces.values : []).filter(w => w.id > 0).sort((a, b) => a.id - b.id)
-                        delegate: Rectangle {
-                            required property var modelData
-                            readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === modelData.id
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            radius: 16
-                            color: actuel ? Theme.accent : (zoneBureau.containsMouse ? Theme.carteChoisie : Theme.carte)
-                            border.width: 1
-                            border.color: Theme.trait
-                            Text {
-                                anchors.centerIn: parent
-                                text: parent.modelData.id
-                                color: parent.actuel ? Theme.surAccent : Theme.texte
-                                font.family: Theme.police
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: zoneBureau
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + parent.modelData.id + " })"]);
-                                    hub.ouvert = false;
-                                }
-                            }
-                        }
-                    }
-                    Bouton {
-                        glyphe: "+"
-                        rond: true
-                        onClic: {
-                            hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"empty\" })"]);
-                            hub.ouvert = false;
-                        }
-                    }
-                }
-
-                // Fenêtres ouvertes (masquées pendant une recherche, pour la place)
-                ColumnLayout {
-                    visible: hub.afficherFenetres && !hub.enRecherche
-                    Layout.fillWidth: true
-                    spacing: 4
-
-                    Text {
-                        visible: hub.fenetres.length === 0
-                        text: "Aucune fenêtre ouverte"
-                        color: Theme.discret
-                        font.family: Theme.police
-                        font.pixelSize: 13
-                        Layout.leftMargin: 6
-                    }
-
-                    // Disposition « segments » : un sélecteur filtre par bureau
-                    Rectangle {
-                        visible: hub.modeBureaux === "segments" && hub.fenetres.length > 0
-                        Layout.preferredHeight: 34
-                        Layout.preferredWidth: rangSegments.implicitWidth + 6
-                        radius: 10
-                        color: Theme.bouton
-                        Row {
-                            id: rangSegments
-                            anchors.centerIn: parent
-                            spacing: 2
-                            Repeater {
-                                model: [0].concat(hub.bureauxOuverts())
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: etiquetteSeg.implicitWidth + 26
-                                    height: 28
-                                    radius: 8
-                                    color: hub.segment === modelData ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
-                                    Text {
-                                        id: etiquetteSeg
-                                        anchors.centerIn: parent
-                                        text: parent.modelData === 0 ? "Tous" : "Bureau " + parent.modelData
-                                        color: Theme.texte
-                                        font.family: Theme.police
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
                                     }
                                     MouseArea {
+                                        id: zoneRes
                                         anchors.fill: parent
-                                        onClicked: hub.segment = parent.modelData
+                                        hoverEnabled: true
+                                        onClicked: hub.activer(res.modelData)
                                     }
                                 }
                             }
                         }
                     }
+                }
 
-                    Repeater {
-                        model: hub.fenetresVisibles
-                        delegate: ColumnLayout {
-                            id: ligne
-                            required property var modelData
-                            required property int index
-                            readonly property var fenetre: modelData.fenetre
-                            readonly property var entree: DesktopEntries.heuristicLookup(fenetre.appId)
-                            readonly property bool choisie: hub.curseur === hub.nbTuiles + index
-                            readonly property bool nouveauBureau: index === 0 || hub.fenetresVisibles[index - 1].bureau !== modelData.bureau
-                            Layout.fillWidth: true
-                            spacing: 4
+                // Le reste du hub : atténué pendant une recherche
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 18
+                    opacity: hub.enRecherche ? 0.45 : 1
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.duree }
+                    }
 
-                            Text {
-                                visible: hub.modeBureaux === "titres" && ligne.nouveauBureau
-                                text: hub.nomBureau(ligne.modelData.bureau)
-                                color: Theme.discret
-                                font.family: Theme.police
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                Layout.leftMargin: 6
-                                Layout.topMargin: ligne.index === 0 ? 0 : 8
+                    // Tuiles en touches (thème Atelier) : la LED s'allume quand
+                    // l'application a une fenêtre ouverte.
+                    GridLayout {
+                        id: grilleRetro
+                        visible: Theme.retro && hub.tuiles.length > 0
+                        Layout.fillWidth: true
+                        readonly property real case_: (width - 10 * (hub.colonnes - 1)) / hub.colonnes
+                        columns: hub.colonnes
+                        columnSpacing: 10
+                        rowSpacing: 10
+                        Repeater {
+                            model: hub.tuiles
+                            delegate: ColumnLayout {
+                                id: touchetuile
+                                required property var modelData
+                                required property int index
+                                readonly property string icone: hub.iconeTuile(modelData)
+                                readonly property string cible: ((modelData.action || {}).cible || "").toLowerCase()
+                                readonly property bool ouverte: (modelData.action || {}).type === "app" && hub.fenetres.some(f => {
+                                    const id = (f.fenetre.appId || "").toLowerCase();
+                                    return id !== "" && (id === touchetuile.cible || touchetuile.cible.endsWith(id) || id.endsWith(touchetuile.cible));
+                                })
+                                Layout.preferredWidth: grilleRetro.case_
+                                Layout.maximumWidth: grilleRetro.case_
+                                spacing: 7
+                                Touche {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 72
+                                    initiale: (touchetuile.modelData.nom || "?").charAt(0).toUpperCase()
+                                    arrondi: 14
+                                    led: true
+                                    allumee: touchetuile.ouverte
+                                    choisie: hub.curseur === touchetuile.index
+                                    sombre: (touchetuile.modelData.action || {}).type === "commande"
+                                    image: hub.estGlyphe(touchetuile.icone) ? "" : hub.chemin(touchetuile.icone)
+                                    glyphe: hub.estGlyphe(touchetuile.icone) ? touchetuile.icone : ""
+                                    tailleIcone: 30
+                                    onClic: {
+                                        hub.lancerTuile(touchetuile.modelData);
+                                        hub.ouvert = false;
+                                    }
+                                }
+                                Text {
+                                    Layout.preferredWidth: grilleRetro.case_
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: (touchetuile.modelData.nom || "").toUpperCase()
+                                    color: Theme.etiquette
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 10
+                                    font.letterSpacing: 1
+                                    elide: Text.ElideRight
+                                }
                             }
+                        }
+                    }
 
-                            Rectangle {
+                    // Tuiles
+                    GridLayout {
+                        visible: !Theme.retro && hub.tuiles.length > 0
+                        Layout.fillWidth: true
+                        columns: hub.colonnes
+                        columnSpacing: 8
+                        rowSpacing: 8
+
+                        Repeater {
+                            model: hub.tuiles
+                            delegate: Rectangle {
+                                id: tuile
+                                required property var modelData
+                                required property int index
+                                readonly property bool choisie: hub.curseur === index
+                                readonly property string icone: hub.iconeTuile(modelData)
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 44
-                                radius: Theme.arrondiLigne
-                                color: ligne.choisie ? Theme.carteChoisie : (zoneFenetre.containsMouse ? Theme.carte : "transparent")
-                                border.width: ligne.choisie ? 2 : 0
-                                border.color: Theme.accent
+                                Layout.preferredHeight: 96
+                                radius: Theme.arrondiCarte
+                                color: choisie ? Theme.carteChoisie : Theme.carte
+                                border.width: choisie || zoneTuile.containsMouse ? 2 : 1
+                                border.color: choisie || zoneTuile.containsMouse ? Theme.accent : Theme.trait
+                                scale: zoneTuile.containsMouse ? 1.03 : 1
+                                Behavior on scale {
+                                    NumberAnimation { duration: 160 }
+                                }
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: hub.modeBureaux === "badges" ? 6 : 10
-                                    anchors.rightMargin: 6
-                                    spacing: 12
-                                    Rectangle {
-                                        visible: hub.modeBureaux === "badges"
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 9
-                                        readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === ligne.modelData.bureau
-                                        color: actuel ? Theme.accent : Theme.bouton
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 9
+                                    Item {
+                                        width: 44
+                                        height: 44
+                                        anchors.horizontalCenter: parent.horizontalCenter
                                         Text {
                                             anchors.centerIn: parent
-                                            text: ligne.modelData.bureau > 0 ? ligne.modelData.bureau : "·"
-                                            color: parent.actuel ? Theme.surAccent : Theme.discret
-                                            font.family: Theme.police
-                                            font.pixelSize: 13
-                                            font.weight: Font.Bold
+                                            visible: hub.estGlyphe(tuile.icone)
+                                            text: tuile.icone
+                                            color: Theme.texte
+                                            font.pixelSize: 30
+                                        }
+                                        Image {
+                                            id: imageTuile
+                                            anchors.fill: parent
+                                            visible: !hub.estGlyphe(tuile.icone)
+                                            source: visible ? hub.chemin(tuile.icone) : ""
+                                            sourceSize.width: 44
+                                            sourceSize.height: 44
+                                        }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: !hub.estGlyphe(tuile.icone) && imageTuile.status !== Image.Ready
+                                            radius: 12
+                                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: (tuile.modelData.nom || "?").charAt(0).toUpperCase()
+                                                color: Theme.accentClair
+                                                font.family: Theme.police
+                                                font.pixelSize: 20
+                                                font.weight: Font.Bold
+                                            }
                                         }
                                     }
-                                    Image {
-                                        Layout.preferredWidth: 24
-                                        Layout.preferredHeight: 24
-                                        source: hub.chemin(ligne.entree ? ligne.entree.icon : ligne.fenetre.appId)
-                                        sourceSize.width: 24
-                                        sourceSize.height: 24
-                                    }
                                     Text {
-                                        text: ligne.fenetre.title || ligne.fenetre.appId
-                                        color: ligne.fenetre.activated ? Theme.texte : Theme.discret
+                                        width: tuile.width - 10
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: tuile.modelData.nom || ""
+                                        color: Theme.texte
                                         font.family: Theme.police
-                                        font.pixelSize: 14
+                                        font.pixelSize: 12
                                         font.weight: Font.Medium
                                         elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                    Bouton {
-                                        glyphe: "✕"
-                                        rond: true
-                                        survol: "#5a2a24"
-                                        z: 2
-                                        onClic: ligne.fenetre.close()
                                     }
                                 }
                                 MouseArea {
-                                    id: zoneFenetre
+                                    id: zoneTuile
                                     anchors.fill: parent
-                                    anchors.rightMargin: 44
                                     hoverEnabled: true
                                     onClicked: {
-                                        hub.montrerFenetre(ligne.fenetre);
+                                        hub.lancerTuile(tuile.modelData);
                                         hub.ouvert = false;
                                     }
                                 }
                             }
                         }
                     }
-                }
-            }
 
-            // Aide clavier
-            Row {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 2
-                spacing: 16
-                Repeater {
-                    model: hub.enRecherche ? [["↑ ↓", "choisir"], ["↵", "ouvrir"], ["Échap", "quitter"]] : [["↑ ↓ ← →", "naviguer"], ["↵", "ouvrir"], ["Suppr", "fermer"], ["Échap", "quitter"]]
-                    delegate: Row {
-                        required property var modelData
-                        spacing: 6
+                    // Lecteur de musique + égaliseur
+                    Rectangle {
+                        id: musique
+                        readonly property var p: hub.lecteur
+                        visible: !Theme.retro && hub.afficherMusique && p !== null
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: hub.egaliseur ? 128 : 74
+                        radius: Theme.arrondiCarte
+                        color: Theme.carte
+                        border.width: 1
+                        border.color: Theme.trait
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            anchors.rightMargin: 14
+                            spacing: 10
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Rectangle {
+                                    Layout.preferredWidth: 48
+                                    Layout.preferredHeight: 48
+                                    radius: 12
+                                    color: Theme.bouton
+                                    clip: true
+                                    Logo {
+                                        anchors.centerIn: parent
+                                        visible: pochette.status !== Image.Ready
+                                        taille: 20
+                                    }
+                                    Image {
+                                        id: pochette
+                                        anchors.fill: parent
+                                        source: musique.p ? (musique.p.trackArtUrl || "") : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        sourceSize.width: 96
+                                        sourceSize.height: 96
+                                        asynchronous: true
+                                    }
+                                }
+                                ColumnLayout {
+                                    spacing: 2
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: musique.p ? (musique.p.trackTitle || musique.p.identity || "Lecture") : ""
+                                        color: Theme.texte
+                                        font.family: Theme.police
+                                        font.pixelSize: 15
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: musique.p ? [musique.p.trackArtist, musique.p.identity].filter(s => s).join(" — ") : ""
+                                        color: Theme.discret
+                                        font.family: Theme.police
+                                        font.pixelSize: 13
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                Bouton {
+                                    glyphe: "⏮"
+                                    actif: !!(musique.p && musique.p.canGoPrevious)
+                                    onClic: musique.p.previous()
+                                }
+                                Bouton {
+                                    glyphe: musique.p && musique.p.isPlaying ? "⏸" : "▶"
+                                    rond: true
+                                    plein: true
+                                    actif: !!(musique.p && musique.p.canTogglePlaying)
+                                    onClic: musique.p.togglePlaying()
+                                }
+                                Bouton {
+                                    glyphe: "⏭"
+                                    actif: !!(musique.p && musique.p.canGoNext)
+                                    onClic: musique.p.next()
+                                }
+                            }
+
+                            // Égaliseur en colonnes (cava) ; à plat si rien ne joue
+                            Row {
+                                visible: hub.egaliseur
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 44
+                                spacing: 4
+                                Repeater {
+                                    model: hub.nbBarres
+                                    delegate: Item {
+                                        id: colonne
+                                        required property int index
+                                        readonly property real niveau: hub.barres.length > index ? hub.barres[index] : 0
+                                        width: (parent.width - (hub.nbBarres - 1) * 4) / hub.nbBarres
+                                        height: 44
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width
+                                            height: Math.max(3, colonne.niveau * parent.height)
+                                            radius: 2
+                                            gradient: Gradient {
+                                                GradientStop { position: 0; color: Theme.accentClair }
+                                                GradientStop { position: 0.45; color: Theme.accent }
+                                                GradientStop { position: 1; color: Theme.accentFonce }
+                                            }
+                                            Behavior on height {
+                                                enabled: !Theme.eco
+                                                NumberAnimation { duration: 70 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Lecteur cassette (thème Atelier)
+                    Cassette {
+                        visible: Theme.retro && hub.afficherMusique && hub.lecteur !== null
+                        Layout.fillWidth: true
+                        lecteur: hub.lecteur
+                        actif: hub.ouvert && hub.vue === "accueil"
+                    }
+
+                    // Instruments (thème Atelier) : vumètres, mémoire, touches de l'atelier
+                    RowLayout {
+                        visible: hub.afficherInstruments && !hub.enRecherche
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Repeater {
+                            model: [
+                                { nom: "CPU", valeur: hub.sondes.cpu, detail: hub.sondes.temp !== null && hub.sondes.temp !== undefined ? hub.sondes.temp + " °C" : "" },
+                                { nom: "GPU", valeur: hub.sondes.gpu, detail: hub.sondes.tempGpu !== null && hub.sondes.tempGpu !== undefined ? hub.sondes.tempGpu + " °C" : "" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: vuInstr.implicitHeight + 20
+                                radius: 16
+                                color: Theme.module
+                                border.width: 1
+                                border.color: Theme.moduleBord
+                                Vumetre {
+                                    id: vuInstr
+                                    x: 10
+                                    y: 10
+                                    width: parent.width - 20
+                                    nom: parent.modelData.nom
+                                    valeur: parent.modelData.valeur
+                                    detail: parent.modelData.detail
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hub.ouvert = false;
+                                        hub.executer(["qs", "-c", "foyer", "ipc", "call", "systeme", "taches"]);
+                                    }
+                                }
+                            }
+                        }
                         Rectangle {
-                            width: touche.implicitWidth + 12
-                            height: 20
-                            radius: 5
-                            color: Theme.bouton
+                            Layout.preferredWidth: 132
+                            Layout.fillHeight: true
+                            radius: 16
+                            color: Theme.module
                             border.width: 1
-                            border.color: Theme.trait
-                            Text {
-                                id: touche
+                            border.color: Theme.moduleBord
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 8
+                                Text {
+                                    text: "MÉMOIRE"
+                                    color: Theme.etiquette
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 10
+                                    font.letterSpacing: 2
+                                }
+                                Bargraphe {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    vertical: true
+                                    sombre: false
+                                    segments: 10
+                                    seuilRouge: 0.8
+                                    valeur: hub.sondes.mem / 100
+                                }
+                                Text {
+                                    text: (hub.sondes.memUtilisee / 1073741824).toFixed(1).replace(".", ",") + " / " + Math.round(hub.sondes.memTotale / 1073741824) + " Go"
+                                    color: Theme.encre
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: Theme.retro && !hub.enRecherche
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "MIXEUR"
+                            trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4"
+                            tailleIcone: 16
+                            onClic: hub.ouvrirVue("mixeur")
+                        }
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "RADIO"
+                            trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4"
+                            tailleIcone: 16
+                            led: true
+                            allumee: Radio.enEcoute
+                            onClic: hub.ouvrirVue("radio")
+                        }
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "CALCUL"
+                            trace: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"
+                            tailleIcone: 16
+                            onClic: hub.ouvrirVue("calculatrice")
+                        }
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: hub.meteo ? "MÉTÉO " + Math.round(hub.meteo.actuel.temperature) + "°" : "MÉTÉO"
+                            trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"
+                            tailleIcone: 16
+                            onClic: hub.ouvrirVue("meteo")
+                        }
+                    }
+
+                    // Raccourcis : toutes les applications, nouveau bureau
+                    RowLayout {
+                        visible: !hub.enRecherche
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Bouton {
+                            texte: "Toutes les applications"
+                            onClic: hub.ouvrirApplications()
+                        }
+                        Item { Layout.fillWidth: true }
+                        // Bureaux : un clic y va ; « + » en ouvre un nouveau.
+                        Text {
+                            text: "Bureaux"
+                            color: Theme.discret
+                            font.family: Theme.police
+                            font.pixelSize: 12
+                        }
+                        Repeater {
+                            model: (Hyprland.workspaces ? Hyprland.workspaces.values : []).filter(w => w.id > 0).sort((a, b) => a.id - b.id)
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === modelData.id
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                radius: 16
+                                color: actuel ? Theme.accent : (zoneBureau.containsMouse ? Theme.carteChoisie : Theme.carte)
+                                border.width: 1
+                                border.color: Theme.trait
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: parent.modelData.id
+                                    color: parent.actuel ? Theme.surAccent : Theme.texte
+                                    font.family: Theme.police
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                }
+                                MouseArea {
+                                    id: zoneBureau
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + parent.modelData.id + " })"]);
+                                        hub.ouvert = false;
+                                    }
+                                }
+                            }
+                        }
+                        Bouton {
+                            glyphe: "+"
+                            rond: true
+                            onClic: {
+                                hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"empty\" })"]);
+                                hub.ouvert = false;
+                            }
+                        }
+                    }
+
+                    // Fenêtres ouvertes (masquées pendant une recherche, pour la place)
+                    ColumnLayout {
+                        visible: hub.afficherFenetres && !hub.enRecherche
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            visible: hub.fenetres.length === 0
+                            text: "Aucune fenêtre ouverte"
+                            color: Theme.discret
+                            font.family: Theme.police
+                            font.pixelSize: 13
+                            Layout.leftMargin: 6
+                        }
+
+                        // Disposition « segments » : un sélecteur filtre par bureau
+                        Rectangle {
+                            visible: hub.modeBureaux === "segments" && hub.fenetres.length > 0
+                            Layout.preferredHeight: 34
+                            Layout.preferredWidth: rangSegments.implicitWidth + 6
+                            radius: 10
+                            color: Theme.bouton
+                            Row {
+                                id: rangSegments
                                 anchors.centerIn: parent
-                                text: modelData[0]
+                                spacing: 2
+                                Repeater {
+                                    model: [0].concat(hub.bureauxOuverts())
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: etiquetteSeg.implicitWidth + 26
+                                        height: 28
+                                        radius: 8
+                                        color: hub.segment === modelData ? Theme.voile(0.18) : "transparent"
+                                        Text {
+                                            id: etiquetteSeg
+                                            anchors.centerIn: parent
+                                            text: parent.modelData === 0 ? "Tous" : "Bureau " + parent.modelData
+                                            color: Theme.texte
+                                            font.family: Theme.police
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: hub.segment = parent.modelData
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: hub.fenetresVisibles
+                            delegate: ColumnLayout {
+                                id: ligne
+                                required property var modelData
+                                required property int index
+                                readonly property var fenetre: modelData.fenetre
+                                readonly property var entree: DesktopEntries.heuristicLookup(fenetre.appId)
+                                readonly property bool choisie: hub.curseur === hub.nbTuiles + index
+                                readonly property bool nouveauBureau: index === 0 || hub.fenetresVisibles[index - 1].bureau !== modelData.bureau
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Text {
+                                    visible: hub.modeBureaux === "titres" && ligne.nouveauBureau
+                                    text: hub.nomBureau(ligne.modelData.bureau)
+                                    color: Theme.discret
+                                    font.family: Theme.police
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    Layout.leftMargin: 6
+                                    Layout.topMargin: ligne.index === 0 ? 0 : 8
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 44
+                                    radius: Theme.arrondiLigne
+                                    color: ligne.choisie ? Theme.carteChoisie : (zoneFenetre.containsMouse ? Theme.carte : "transparent")
+                                    border.width: ligne.choisie ? 2 : 0
+                                    border.color: Theme.accent
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: hub.modeBureaux === "badges" ? 6 : 10
+                                        anchors.rightMargin: 6
+                                        spacing: 12
+                                        Rectangle {
+                                            visible: hub.modeBureaux === "badges"
+                                            Layout.preferredWidth: 30
+                                            Layout.preferredHeight: 30
+                                            radius: 9
+                                            readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === ligne.modelData.bureau
+                                            color: actuel ? Theme.accent : Theme.bouton
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: ligne.modelData.bureau > 0 ? ligne.modelData.bureau : "·"
+                                                color: parent.actuel ? Theme.surAccent : Theme.discret
+                                                font.family: Theme.police
+                                                font.pixelSize: 13
+                                                font.weight: Font.Bold
+                                            }
+                                        }
+                                        Image {
+                                            Layout.preferredWidth: 24
+                                            Layout.preferredHeight: 24
+                                            source: hub.chemin(ligne.entree ? ligne.entree.icon : ligne.fenetre.appId)
+                                            sourceSize.width: 24
+                                            sourceSize.height: 24
+                                        }
+                                        Text {
+                                            text: ligne.fenetre.title || ligne.fenetre.appId
+                                            color: ligne.fenetre.activated ? Theme.texte : Theme.discret
+                                            font.family: Theme.police
+                                            font.pixelSize: 14
+                                            font.weight: Font.Medium
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                        Bouton {
+                                            glyphe: "✕"
+                                            rond: true
+                                            survol: "#5a2a24"
+                                            z: 2
+                                            onClic: ligne.fenetre.close()
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: zoneFenetre
+                                        anchors.fill: parent
+                                        anchors.rightMargin: 44
+                                        hoverEnabled: true
+                                        onClicked: {
+                                            hub.montrerFenetre(ligne.fenetre);
+                                            hub.ouvert = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Aide clavier
+                Row {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 2
+                    spacing: 16
+                    Repeater {
+                        model: hub.enRecherche ? [["↑ ↓", "choisir"], ["↵", "ouvrir"], ["Échap", "quitter"]] : [["↑ ↓ ← →", "naviguer"], ["↵", "ouvrir"], ["Suppr", "fermer"], ["Échap", "quitter"]]
+                        delegate: Row {
+                            required property var modelData
+                            spacing: 6
+                            Rectangle {
+                                width: touche.implicitWidth + 12
+                                height: 20
+                                radius: 5
+                                color: Theme.bouton
+                                border.width: 1
+                                border.color: Theme.trait
+                                Text {
+                                    id: touche
+                                    anchors.centerIn: parent
+                                    text: modelData[0]
+                                    color: Theme.discret
+                                    font.family: Theme.police
+                                    font.pixelSize: 11
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData[1]
                                 color: Theme.discret
                                 font.family: Theme.police
                                 font.pixelSize: 11
                             }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData[1]
-                            color: Theme.discret
-                            font.family: Theme.police
-                            font.pixelSize: 11
                         }
                     }
                 }
@@ -1325,6 +1704,75 @@ PanelWindow {
                 NumberAnimation { duration: Theme.duree }
             }
             onFermer: hub.echap()
+        }
+
+        Rectangle {
+            id: eclair
+            anchors.fill: parent
+            radius: parent.radius
+            color: "#ffffff"
+            opacity: 0
+            z: 10
+        }
+
+        // ===================== Vues de l'atelier =====================
+        Mixeur {
+            id: vueMixeur
+            x: 28
+            y: 26
+            width: parent.width - 56
+            actif: hub.vue === "mixeur" && hub.ouvert
+            opacity: hub.vue === "mixeur" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.duree }
+            }
+            onFermer: hub.echap()
+        }
+        RadioVue {
+            id: vueRadio
+            x: 28
+            y: 26
+            width: parent.width - 56
+            actif: hub.vue === "radio" && hub.ouvert
+            opacity: hub.vue === "radio" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.duree }
+            }
+            onFermer: hub.echap()
+        }
+        Calculatrice {
+            id: vueCalcul
+            x: 28
+            y: 26
+            width: parent.width - 56
+            actif: hub.vue === "calculatrice" && hub.ouvert
+            opacity: hub.vue === "calculatrice" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.duree }
+            }
+            onFermer: hub.echap()
+        }
+        Meteo {
+            id: vueMeteo
+            x: 28
+            y: 26
+            width: parent.width - 56
+            donnees: hub.meteo
+            actif: hub.vue === "meteo" && hub.ouvert
+            opacity: hub.vue === "meteo" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.duree }
+            }
+            onFermer: hub.echap()
+            onActualiser: {
+                lectureMeteo.running = false;
+                lectureMeteo.command = [hub.home + "/.local/share/foyer/bin/foyer-reglages", "meteo", "forcer"];
+                lectureMeteo.running = true;
+            }
         }
 
         // ===================== Toutes les applications =====================

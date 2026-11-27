@@ -53,6 +53,16 @@ Singleton {
         return Qt.rgba(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, a === undefined ? 1 : a);
     }
 
+    // --- Mode et style -------------------------------------------------------
+    // mode « clair » : fond clair, texte foncé (thème Atelier). style « retro » :
+    // touches à LED, cassette, vumètres, afficheurs (maquettes S à X).
+    readonly property bool clair: v("mode", "sombre") === "clair"
+    readonly property bool retro: v("style", "") === "retro"
+    // Voile : éclaircit sur fond sombre, assombrit sur fond clair.
+    function voile(a) {
+        return clair ? Qt.rgba(0.11, 0.10, 0.09, a) : Qt.rgba(1, 1, 1, a);
+    }
+
     // --- Couleurs ------------------------------------------------------------
     readonly property color accent: rgba(v("couleurs.accent", "#e8875a"))
     readonly property color accentClair: rgba(v("couleurs.accentClair", "#f6c27f"))
@@ -60,16 +70,42 @@ Singleton {
     readonly property color texte: rgba(v("couleurs.texte", "#f5f0eb"))
     readonly property color discret: rgba(v("couleurs.texte", "#f5f0eb"), v("transparence.discret", 0.64))
     readonly property color panneau: rgba(v("couleurs.panneau", "#1c1714"), eco ? v("transparence.panneauEco", 0.94) : v("transparence.panneau", 0.86))
-    readonly property color carte: Qt.rgba(1, 1, 1, v("transparence.carte", 0.06))
-    readonly property color carteChoisie: Qt.rgba(1, 1, 1, v("transparence.carteChoisie", 0.13))
-    readonly property color trait: Qt.rgba(1, 1, 1, v("transparence.trait", 0.10))
-    readonly property color bouton: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color carte: voile(v("transparence.carte", 0.06))
+    readonly property color carteChoisie: voile(v("transparence.carteChoisie", 0.13))
+    readonly property color trait: voile(v("transparence.trait", 0.10))
+    readonly property color bouton: voile(0.10)
     readonly property color surAccent: "#1a1210"
     readonly property color danger: rgba(v("couleurs.danger", "#e05d5d"))
+    readonly property color succes: rgba(v("couleurs.succes", "#8fbf8a"))
+
+    // --- Matières rétro (thème Atelier) ------------------------------------------
+    readonly property color coque: rgba(v("retro.coque", v("couleurs.panneau", "#1c1714")))
+    readonly property color module: rgba(v("retro.module", "#f4f2ee"))
+    readonly property color moduleBord: rgba(v("retro.moduleBord", "#d3cec4"))
+    readonly property color creux: rgba(v("retro.creux", "#e2dfd8"))
+    readonly property color toucheHaut: rgba(v("retro.toucheHaut", "#fbfaf7"))
+    readonly property color toucheBas: rgba(v("retro.toucheBas", "#efede8"))
+    readonly property color toucheBord: rgba(v("retro.toucheBord", "#c4bfb5"))
+    readonly property color toucheOmbre: rgba(v("retro.toucheOmbre", "#b9b4aa"))
+    readonly property color toucheSombre: rgba(v("retro.toucheSombre", "#2b2a28"))
+    readonly property color encre: rgba(v("retro.encre", "#1c1c1a"))
+    readonly property color etiquette: rgba(v("retro.etiquette", "#6b6760"))
+    readonly property color ledEteinte: rgba(v("retro.ledEteinte", "#cfcac0"))
+    readonly property color afficheur: rgba(v("retro.afficheur", "#f2b705"))
+    readonly property color encreAfficheur: rgba(v("retro.encreAfficheur", "#2e2000"))
+    readonly property color cadran: rgba(v("retro.cadran", "#f6efd9"))
+    readonly property color cadranBas: rgba(v("retro.cadranBas", "#efe6cc"))
+    readonly property color zoneRouge: rgba(v("retro.zoneRouge", "#e23d1e"))
+    readonly property color ledVerte: rgba(v("retro.ledVerte", "#8fd16a"))
+    readonly property color ledJaune: rgba(v("retro.ledJaune", "#f2b705"))
+    readonly property color ecranLed: rgba(v("retro.ecranLed", "#1d1c19"))
 
     // --- Police, formes, mouvement --------------------------------------------
     readonly property string police: v("police.interface", "Geist")
     readonly property string policeMono: v("police.mono", "GeistMono Nerd Font")
+    readonly property string policeAfficheur: v("police.afficheur", "VT323")
+    // Étiquettes façon façade d'appareil : mono en petites capitales.
+    readonly property string policeEtiquette: retro ? policeMono : police
     readonly property int arrondiPanneau: v("arrondis.panneau", 30)
     readonly property int arrondiCarte: v("arrondis.carte", 20)
     readonly property int arrondiLigne: v("arrondis.ligne", 12)

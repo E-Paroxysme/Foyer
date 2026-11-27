@@ -8,7 +8,7 @@ Rectangle {
     implicitWidth: 44
     implicitHeight: 24
     radius: 12
-    color: actif ? Theme.accent : Qt.rgba(1, 1, 1, 0.18)
+    color: actif ? Theme.accent : Theme.voile(0.18)
     Behavior on color {
         ColorAnimation { duration: 160 }
     }

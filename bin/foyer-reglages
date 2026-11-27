@@ -864,6 +864,226 @@ def cmd_nettoyer(_a):
     sys.exit(0 if code == 0 else 1)
 
 
+# --- Météo (Open-Meteo : sans compte ; seules les coordonnées de la ville partent)
+METEO_CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "foyer" / "meteo.json"
+
+
+def telecharger_json(url, delai=8):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Foyer (Arch Linux)"})
+    with urllib.request.urlopen(req, timeout=delai) as r:
+        return json.loads(r.read().decode())
+
+
+def cmd_meteo(a):
+    import time
+    r = lire()
+    lieu = r.get("meteo", {})
+    if not lieu.get("lat"):
+        print(json.dumps({"aConfigurer": True}))
+        return
+    force = "forcer" in a.args
+    try:
+        cache = json.loads(METEO_CACHE.read_text())
+        if not force and cache.get("lieu") == lieu.get("nom") and time.time() - cache.get("quand", 0) < 1800:
+            print(json.dumps(cache, ensure_ascii=False))
+            return
+    except (OSError, ValueError):
+        cache = None
+    from urllib.parse import urlencode
+    url = "https://api.open-meteo.com/v1/forecast?" + urlencode({
+        "latitude": lieu["lat"], "longitude": lieu["lon"], "timezone": "auto", "forecast_days": 5,
+        "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min",
+    })
+    try:
+        d = telecharger_json(url)
+    except Exception:
+        if cache:
+            print(json.dumps(cache, ensure_ascii=False))
+            return
+        sys.exit("Météo injoignable (pas de réseau ?).")
+    c, j = d["current"], d["daily"]
+    res = {
+        "lieu": lieu.get("nom", ""), "quand": time.time(),
+        "actuel": {"temperature": c["temperature_2m"], "ressenti": c["apparent_temperature"],
+                   "code": c["weather_code"], "vent": c["wind_speed_10m"]},
+        "jours": [{"date": j["time"][i], "code": j["weather_code"][i], "max": j["temperature_2m_max"][i],
+                   "min": j["temperature_2m_min"][i]} for i in range(len(j["time"]))],
+    }
+    METEO_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    METEO_CACHE.write_text(json.dumps(res, ensure_ascii=False))
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def cmd_meteo_lieu(a):
+    from urllib.parse import urlencode
+    nom = " ".join(a.args).strip()
+    if not nom:
+        sys.exit("Indique une ville.")
+    try:
+        d = telecharger_json("https://geocoding-api.open-meteo.com/v1/search?" + urlencode(
+            {"name": nom, "count": 1, "language": "fr", "format": "json"}))
+    except Exception:
+        sys.exit("Recherche de la ville impossible (pas de réseau ?).")
+    res = (d.get("results") or [])
+    if not res:
+        sys.exit("Ville introuvable : " + nom)
+    v = res[0]
+    r = lire()
+    r["meteo"] = {"nom": v.get("name", nom), "lat": v["latitude"], "lon": v["longitude"], "pays": v.get("country_code", "")}
+    ecrire(r)
+    try:
+        METEO_CACHE.unlink()
+    except OSError:
+        pass
+    print(json.dumps(r["meteo"], ensure_ascii=False))
+
+
+# --- Clés USB et disques externes (témoins disquette de la pastille) --------------
+def cmd_disques(_a):
+    try:
+        d = json.loads(sortie(["lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,TRAN,HOTPLUG,RM,SIZE,FSUSED,FSSIZE,MOUNTPOINT,LABEL,MODEL,VENDOR"]))
+    except ValueError:
+        print("[]")
+        return
+    res = []
+    for disque in d.get("blockdevices", []):
+        amovible = disque.get("tran") == "usb" or disque.get("hotplug") or disque.get("rm")
+        if not amovible or disque.get("type") != "disk":
+            continue
+        parts = disque.get("children") or [disque]
+        montees = [p for p in parts if p.get("mountpoint")]
+        nom = (disque.get("label") or next((p.get("label") for p in parts if p.get("label")), None)
+               or " ".join(x for x in [(disque.get("vendor") or "").strip(), (disque.get("model") or "").strip()] if x) or disque["name"])
+        taille = int(disque.get("size") or 0)
+        res.append({
+            "nom": nom, "chemin": disque["path"], "taille": taille,
+            "genre": "cle" if taille and taille < 300 * 10**9 else "disque",
+            "montages": [p["mountpoint"] for p in montees],
+            "partitions": [p["path"] for p in montees],
+            "utilise": sum(int(p.get("fsused") or 0) for p in montees),
+            "capacite": sum(int(p.get("fssize") or 0) for p in montees),
+        })
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def cmd_ejecter(a):
+    if not a.args:
+        sys.exit("Usage : ejecter /dev/sdX")
+    disque = a.args[0]
+    lancer(["sync"], 60)
+    try:
+        d = json.loads(sortie(["lsblk", "-J", "-o", "PATH,MOUNTPOINT", disque]))
+    except ValueError:
+        d = {}
+
+    def parcourir(n):
+        yield n
+        for c in n.get("children") or []:
+            yield from parcourir(c)
+    for n in (x for b in d.get("blockdevices", []) for x in parcourir(b)):
+        if n.get("mountpoint"):
+            if lancer(["udisksctl", "unmount", "-b", n["path"]], 60) != 0:
+                sys.exit("Impossible de démonter : un fichier est peut-être encore ouvert.")
+    lancer(["udisksctl", "power-off", "-b", disque], 30)
+    print("ok")
+
+
+# --- Imprimantes et scanners --------------------------------------------------------
+def cmd_imprimantes(_a):
+    res = {"imprimantes": [], "defaut": "", "travaux": [], "scanners": [], "service": False}
+    res["service"] = lancer(["systemctl", "is-active", "--quiet", "cups"], 5) == 0
+    for ligne in sortie(["lpstat", "-e"]).splitlines():
+        if ligne.strip():
+            res["imprimantes"].append({"nom": ligne.strip(), "etat": ""})
+    m = re.search(r":\s*(\S+)\s*$", sortie(["lpstat", "-d"]).strip())
+    res["defaut"] = m.group(1) if m else ""
+    for ligne in sortie(["lpstat", "-p"]).splitlines():
+        m = re.match(r"\S+ (\S+) (.*)", ligne)
+        if m:
+            for i in res["imprimantes"]:
+                if i["nom"] == m.group(1):
+                    i["etat"] = "en attente" if "idle" in m.group(2) or "inactive" in m.group(2) else (
+                        "désactivée" if "disabled" in m.group(2) else "impression")
+    for ligne in sortie(["lpstat", "-o"]).splitlines():
+        p = ligne.split()
+        if p:
+            res["travaux"].append({"id": p[0], "proprietaire": p[1] if len(p) > 1 else ""})
+    if shutil.which("scanimage"):
+        for ligne in sortie(["scanimage", "-f", "%d|%v %m%n"], 20).splitlines():
+            if "|" in ligne:
+                dev, nom = ligne.split("|", 1)
+                res["scanners"].append({"id": dev, "nom": nom.strip()})
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def cmd_imprimante(a):
+    if len(a.args) < 1:
+        sys.exit("Usage : imprimante defaut NOM | annuler ID | test NOM")
+    action = a.args[0]
+    if action == "defaut":
+        sys.exit(lancer(["lpoptions", "-d", a.args[1]]))
+    if action == "annuler":
+        sys.exit(lancer(["cancel", a.args[1]]))
+    if action == "test":
+        page = "/usr/share/cups/data/testprint"
+        sys.exit(lancer(["lp", "-d", a.args[1], page]) if os.path.exists(page) else 1)
+    sys.exit("Action inconnue")
+
+
+# --- Sons système --------------------------------------------------------------------
+def cmd_sons(a):
+    r = lire()
+    s = r.setdefault("sons", {"actifs": False, "volume": 0.5})
+    if a.args and a.args[0] in ("oui", "non"):
+        s["actifs"] = a.args[0] == "oui"
+    if len(a.args) > 1:
+        s["volume"] = max(0.0, min(1.0, float(a.args[1])))
+    ecrire(r)
+
+
+# --- Recherche dans le contenu des documents (ripgrep-all) ---------------------------
+def cmd_contenu(a):
+    mots = " ".join(a.args).strip()
+    if len(mots) < 3 or not shutil.which("rga"):
+        print("[]")
+        return
+    dossiers = [str(HOME / d) for d in ("Documents", "Bureau", "Téléchargements") if (HOME / d).is_dir()]
+    if not dossiers:
+        print("[]")
+        return
+    # Tous les mots, dans n'importe quel ordre, sur la même ligne.
+    termes = [re.escape(m) for m in mots.split()[:4]]
+    motif = "".join("(?=.*%s)" % t for t in termes) + ".*"
+    try:
+        p = subprocess.run(["rga", "--json", "-i", "-m", "1", "--max-filesize", "40M", "--pcre2", motif, *dossiers],
+                           capture_output=True, text=True, timeout=6)
+    except (OSError, subprocess.TimeoutExpired):
+        print("[]")
+        return
+    res, vus = [], set()
+    for ligne in p.stdout.splitlines():
+        try:
+            e = json.loads(ligne)
+        except ValueError:
+            continue
+        if e.get("type") != "match":
+            continue
+        chemin = e["data"]["path"].get("text", "")
+        if chemin in vus:
+            continue
+        vus.add(chemin)
+        texte = " ".join((e["data"]["lines"].get("text") or "").split())
+        m = re.search(termes[0], texte, re.I)
+        debut = max(0, (m.start() if m else 0) - 50)
+        extrait = ("…" if debut else "") + texte[debut:debut + 140]
+        res.append({"chemin": chemin, "nom": os.path.basename(chemin), "extrait": extrait, "mot": mots.split()[0]})
+        if len(res) >= 5:
+            break
+    print(json.dumps(res, ensure_ascii=False))
+
+
 def main():
     import argparse
     p = argparse.ArgumentParser(prog="foyer-reglages")
@@ -880,7 +1100,9 @@ def main():
         "nuit": cmd_nuit, "demarrage": cmd_demarrage, "energie-etat": cmd_energie_etat, "capot": cmd_capot,
         "limite-charge": cmd_limite_charge, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
-        "stockage": cmd_stockage, "nettoyer": cmd_nettoyer,
+        "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
+        "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
+        "sons": cmd_sons, "contenu": cmd_contenu,
     }
     if a.commande not in table:
         sys.exit("Commande inconnue : " + a.commande)

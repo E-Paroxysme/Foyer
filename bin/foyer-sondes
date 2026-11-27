@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Mesures pour les vumètres du hub et le gestionnaire de tâches :
+# une ligne JSON par seconde (processeur, carte graphique, mémoire, températures).
+#   foyer-sondes            mesures en continu
+#   foyer-sondes processus  liste des applications qui consomment (une fois)
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+
+def lire(chemin, defaut=""):
+    try:
+        with open(chemin) as f:
+            return f.read().strip()
+    except OSError:
+        return defaut
+
+
+def temps_cpu():
+    champs = lire("/proc/stat").splitlines()[0].split()[1:]
+    v = [int(x) for x in champs]
+    inactif = v[3] + (v[4] if len(v) > 4 else 0)
+    return sum(v), inactif
+
+
+def memoire():
+    infos = {}
+    for ligne in lire("/proc/meminfo").splitlines():
+        k, _, reste = ligne.partition(":")
+        infos[k] = int(reste.split()[0]) * 1024 if reste.split() else 0
+    total = infos.get("MemTotal", 1)
+    dispo = infos.get("MemAvailable", total)
+    return total, total - dispo
+
+
+def temperature(noms):
+    for d in glob.glob("/sys/class/hwmon/hwmon*"):
+        if lire(d + "/name") in noms:
+            t = lire(d + "/temp1_input")
+            if t.isdigit():
+                return round(int(t) / 1000)
+    for z in glob.glob("/sys/class/thermal/thermal_zone*"):
+        if "x86_pkg" in lire(z + "/type") and "coretemp" in noms:
+            t = lire(z + "/temp")
+            if t.isdigit():
+                return round(int(t) / 1000)
+    return None
+
+
+class Gpu:
+    """Charge de la carte graphique, selon ce que le pilote expose."""
+
+    def __init__(self):
+        self.amd = glob.glob("/sys/class/drm/card*/device/gpu_busy_percent")
+        self.intel = [c for c in glob.glob("/sys/class/drm/card*") if os.path.exists(c + "/gt_act_freq_mhz")]
+        self.nvidia = shutil.which("nvidia-smi")
+        self.compteur = 0
+        self.valeur = 0
+
+    def charge(self):
+        if self.amd:
+            v = lire(self.amd[0], "0")
+            return int(v) if v.isdigit() else 0
+        if self.intel:
+            # Pas de taux d'occupation lisible sans droits : la fréquence
+            # actuelle rapportée à la fréquence maximale en donne une bonne idée.
+            c = self.intel[0]
+            act = int(lire(c + "/gt_act_freq_mhz", "0") or 0)
+            mini = int(lire(c + "/gt_min_freq_mhz", "0") or 0)
+            maxi = int(lire(c + "/gt_RP0_freq_mhz", lire(c + "/gt_max_freq_mhz", "1")) or 1)
+            return max(0, min(100, round((act - mini) / max(1, maxi - mini) * 100)))
+        if self.nvidia:
+            self.compteur += 1
+            if self.compteur % 3 == 1:
+                try:
+                    r = subprocess.run([self.nvidia, "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                                       capture_output=True, text=True, timeout=2)
+                    self.valeur = int(r.stdout.split()[0])
+                except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+                    pass
+            return self.valeur
+        return 0
+
+
+def continu():
+    gpu = Gpu()
+    total0, inactif0 = temps_cpu()
+    while True:
+        time.sleep(1)
+        total, inactif = temps_cpu()
+        dt = max(1, total - total0)
+        cpu = round(100 * (1 - (inactif - inactif0) / dt))
+        total0, inactif0 = total, inactif
+        mt, mu = memoire()
+        print(json.dumps({
+            "cpu": max(0, min(100, cpu)),
+            "gpu": gpu.charge(),
+            "mem": round(100 * mu / mt),
+            "memUtilisee": mu,
+            "memTotale": mt,
+            "temp": temperature({"coretemp", "k10temp", "zenpower", "cpu_thermal"}),
+            "tempGpu": temperature({"amdgpu", "nouveau", "radeon"}),
+            "coeurs": os.cpu_count(),
+        }), flush=True)
+
+
+def processus():
+    """Applications regroupées par nom, triées par processeur (mesuré sur une
+    demi-seconde) puis par mémoire."""
+    moi = os.getuid()
+    caches = {"ps", "foyer-sondes", "python3", "sh", "bash", "systemd", "dbus-daemon", "dbus-broker", "(sd-pam)",
+              "pipewire", "wireplumber", "pipewire-pulse", "uwsm", "Hyprland", "hyprland", "qs", "quickshell",
+              "xdg-desktop-por", "xdg-document-po", "xdg-permission-", "gvfsd", "at-spi-bus-laun",
+              "at-spi2-registr", "hypridle", "swaybg", "udiskie", "cliphist", "wl-paste", "gpg-agent", "ssh-agent",
+              "hyprsunset", "kdeconnectd", "gnome-keyring-d", "bwrap", "flatpak-session", "flatpak-portal"}
+
+    def releve():
+        res = {}
+        for d in os.listdir("/proc"):
+            if not d.isdigit():
+                continue
+            try:
+                if os.stat("/proc/" + d).st_uid != moi:
+                    continue
+                stat = lire("/proc/%s/stat" % d)
+                comm = stat[stat.index("(") + 1:stat.rindex(")")]
+                champs = stat[stat.rindex(")") + 2:].split()
+                temps = int(champs[11]) + int(champs[12])
+                rss = int(champs[21]) * os.sysconf("SC_PAGE_SIZE")
+                res[int(d)] = (comm, temps, rss)
+            except (OSError, ValueError, IndexError):
+                continue
+        return res
+
+    a, t0 = releve(), time.time()
+    time.sleep(0.5)
+    b, t1 = releve(), time.time()
+    tic = os.sysconf("SC_CLK_TCK") * (t1 - t0)
+    coeurs = os.cpu_count() or 1
+    groupes = {}
+    for pid, (comm, temps, rss) in b.items():
+        if comm in caches or rss == 0:
+            continue
+        avant = a.get(pid, (comm, temps, rss))[1]
+        g = groupes.setdefault(comm, {"nom": comm, "pids": [], "cpu": 0.0, "ram": 0})
+        g["pids"].append(pid)
+        g["cpu"] += (temps - avant) / tic * 100 / coeurs
+        g["ram"] += rss
+    liste = sorted(groupes.values(), key=lambda g: (-round(g["cpu"]), -g["ram"]))[:14]
+    for g in liste:
+        g["cpu"] = round(min(100, g["cpu"]), 1)
+    print(json.dumps(liste))
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) > 1 and sys.argv[1] == "processus":
+            processus()
+        else:
+            continu()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

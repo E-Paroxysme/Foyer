@@ -1,0 +1,143 @@
+// Géré par Foyer. Touche d'appareil (thème Atelier) : relief, petite LED,
+// enfoncement au clic. Sert aux tuiles, aux commandes du lecteur, aux réglages.
+//   Touche { texte: "MUET"; led: true; allumee: muet; onClic: ... }
+import QtQuick
+
+Item {
+    id: touche
+    property string texte: ""              // inscription (mono, capitales)
+    property string trace: ""              // icône au trait (tracé SVG 24×24)
+    property string glyphe: ""             // ou un caractère (▶, ■…)
+    property url image: ""                 // ou une image (icône d'application)
+    property string initiale: ""           // lettre affichée si l'image manque
+    property bool led: false               // afficher la LED en haut à gauche
+    property bool allumee: false           // LED allumée
+    property bool sombre: false            // touche noire (actions)
+    property bool accent: false            // touche orange (action principale)
+    property bool enfoncee: false          // reste enfoncée (interrupteur)
+    property bool actif: true
+    property bool choisie: false           // sélection au clavier
+    property real arrondi: 12
+    property int tailleTexte: 11
+    property real tailleIcone: 22
+    readonly property bool appuyee: (zone.pressed && actif) || enfoncee
+    readonly property color encre: accent ? Theme.surAccent : (sombre ? "#f2f0ea" : Theme.encre)
+    signal clic
+    signal clicDroit
+
+    implicitWidth: Math.max(44, contenu.implicitWidth + 24)
+    implicitHeight: 40
+    opacity: actif ? 1 : 0.4
+
+    // Ombre portée sous la touche : disparaît quand elle s'enfonce.
+    Rectangle {
+        anchors.fill: parent
+        anchors.topMargin: 2
+        radius: touche.arrondi
+        color: touche.sombre ? "#121110" : (touche.accent ? Theme.accentFonce : Theme.toucheOmbre)
+        opacity: touche.appuyee ? 0 : 1
+    }
+    Rectangle {
+        id: face
+        width: parent.width
+        height: parent.height - 2
+        y: touche.appuyee ? 2 : 0
+        radius: touche.arrondi
+        border.width: touche.choisie ? 2 : 1
+        border.color: touche.choisie ? Theme.accent : (touche.sombre ? "#1a1918" : (touche.accent ? Theme.accentFonce : Theme.toucheBord))
+        gradient: Gradient {
+            GradientStop { position: 0; color: touche.accent ? Qt.lighter(Theme.accent, 1.08) : (touche.sombre ? "#34332f" : Theme.toucheHaut) }
+            GradientStop { position: 1; color: touche.accent ? Theme.accent : (touche.sombre ? "#262522" : Theme.toucheBas) }
+        }
+        Behavior on y {
+            NumberAnimation { duration: 60 }
+        }
+
+        Rectangle {
+            visible: touche.led
+            x: 8
+            y: 8
+            width: 6
+            height: 6
+            radius: 3
+            color: touche.allumee ? Theme.accent : (touche.sombre ? "#4a4844" : Theme.ledEteinte)
+            Rectangle {
+                visible: touche.allumee
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                radius: 7
+                color: Theme.accent
+                opacity: 0.25
+            }
+        }
+
+        Row {
+            id: contenu
+            anchors.centerIn: parent
+            spacing: 7
+            Icone {
+                visible: touche.trace !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                trace: touche.trace
+                taille: touche.tailleIcone
+                couleur: touche.encre
+            }
+            Text {
+                visible: touche.image != "" && imageTouche.status !== Image.Ready && touche.initiale !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: touche.initiale
+                color: Theme.accent
+                font.family: Theme.policeMono
+                font.pixelSize: touche.tailleIcone * 0.8
+                font.weight: Font.DemiBold
+            }
+            Image {
+                id: imageTouche
+                visible: touche.image != "" && status === Image.Ready
+                anchors.verticalCenter: parent.verticalCenter
+                source: touche.image
+                width: touche.tailleIcone
+                height: touche.tailleIcone
+                sourceSize.width: touche.tailleIcone * 2
+                sourceSize.height: touche.tailleIcone * 2
+                asynchronous: true
+            }
+            Text {
+                visible: touche.glyphe !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: touche.glyphe
+                color: touche.encre
+                font.pixelSize: touche.tailleIcone * 0.72
+            }
+            Text {
+                visible: touche.texte !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: touche.texte
+                color: touche.encre
+                font.family: Theme.policeMono
+                font.pixelSize: touche.tailleTexte
+                font.weight: Font.DemiBold
+                font.letterSpacing: 1.2
+            }
+        }
+    }
+
+    MouseArea {
+        id: zone
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: touche.actif ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: mouse => {
+            if (!touche.actif)
+                return;
+            if (mouse.button === Qt.RightButton)
+                touche.clicDroit();
+            else {
+                Sons.jouer("touche");
+                touche.clic();
+            }
+        }
+    }
+}

@@ -633,9 +633,9 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 48 + (deplie ? 46 : 0)
                     radius: 16
-                    color: modelData.connecte || deplie ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035)
+                    color: modelData.connecte || deplie ? Theme.voile(0.07) : Theme.voile(0.035)
                     border.width: 1
-                    border.color: modelData.connecte ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Qt.rgba(1, 1, 1, 0.06)
+                    border.color: modelData.connecte ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.voile(0.06)
                     RowLayout {
                         x: 14
                         width: parent.width - 28
@@ -1135,7 +1135,7 @@ Item {
                         implicitWidth: 120
                         implicitHeight: 8
                         radius: 4
-                        color: Qt.rgba(1, 1, 1, 0.12)
+                        color: Theme.voile(0.12)
                         Rectangle {
                             width: parent.width * (reglages.batterie ? reglages.batterie.percentage : 0)
                             height: parent.height
@@ -1312,7 +1312,7 @@ Item {
                             Layout.preferredWidth: 1
                             implicitHeight: 76
                             radius: 14
-                            color: pris ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                            color: pris ? Theme.voile(0.08) : "transparent"
                             border.width: pris ? 2 : 1
                             border.color: pris ? modelData.accent : Theme.trait
                             Column {
@@ -1323,7 +1323,7 @@ Item {
                                     width: 34; height: 34; radius: 17
                                     color: carteTheme.modelData.panneau
                                     border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.12)
+                                    border.color: Theme.voile(0.12)
                                     Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: carteTheme.modelData.accent }
                                 }
                                 Text {
@@ -1585,7 +1585,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 46 + (deplie ? choixApps.implicitHeight + 8 : 0)
                     radius: 14
-                    color: deplie ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.045)
+                    color: deplie ? Theme.voile(0.07) : Theme.voile(0.045)
                     RowLayout {
                         x: 14; width: parent.width - 28; height: 46
                         Text { text: genre.modelData.nom; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
@@ -1638,7 +1638,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 44
                     radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.045)
+                    color: Theme.voile(0.045)
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 14
@@ -1687,7 +1687,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 52
                     radius: 16
-                    color: Qt.rgba(1, 1, 1, 0.045)
+                    color: Theme.voile(0.045)
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 14
@@ -1770,7 +1770,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 8
                     radius: 4
-                    color: Qt.rgba(1, 1, 1, 0.12)
+                    color: Theme.voile(0.12)
                     Rectangle { width: parent.width * Math.min(1, carteDisque.d.utilise / Math.max(1, carteDisque.d.total)); height: 8; radius: 4; color: Theme.accent }
                 }
                 Flow {
@@ -1784,7 +1784,7 @@ Item {
                             implicitWidth: texteDossier.implicitWidth + 18
                             implicitHeight: 24
                             radius: 12
-                            color: Qt.rgba(1, 1, 1, 0.07)
+                            color: Theme.voile(0.07)
                             Text {
                                 id: texteDossier
                                 anchors.centerIn: parent
@@ -1865,7 +1865,7 @@ Item {
                         Layout.preferredWidth: 1
                         implicitHeight: 58
                         radius: 14
-                        color: Qt.rgba(1, 1, 1, 0.045)
+                        color: Theme.voile(0.045)
                         Column {
                             x: 14; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 28
@@ -1940,7 +1940,7 @@ Item {
         default property alias contenu: colonne.data
         implicitHeight: colonne.implicitHeight + 28
         radius: 18
-        color: Qt.rgba(1, 1, 1, 0.045)
+        color: Theme.voile(0.045)
         ColumnLayout {
             id: colonne
             x: 14
@@ -2009,7 +2009,7 @@ Item {
         Layout.fillWidth: true
         implicitHeight: 36
         radius: 10
-        color: pris ? Qt.rgba(1, 1, 1, 0.07) : (zoneRadio.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
+        color: pris ? Theme.voile(0.07) : (zoneRadio.containsMouse ? Theme.voile(0.04) : "transparent")
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 10

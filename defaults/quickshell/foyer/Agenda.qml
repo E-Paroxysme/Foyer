@@ -489,9 +489,9 @@ Item {
                         width: liste.width
                         implicitHeight: contenu.implicitHeight + 20
                         radius: 16
-                        color: deplie ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035)
+                        color: deplie ? Theme.voile(0.07) : Theme.voile(0.035)
                         border.width: 1
-                        border.color: deplie ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Qt.rgba(1, 1, 1, 0.06)
+                        border.color: deplie ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.voile(0.06)
                         Behavior on implicitHeight {
                             NumberAnimation { duration: Theme.duree * 0.6; easing.type: Easing.OutCubic }
                         }
@@ -606,7 +606,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 44
                     radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.voile(0.06)
                     border.width: 1.5
                     border.color: agenda.apercu ? Theme.accent : Theme.trait
                     RowLayout {

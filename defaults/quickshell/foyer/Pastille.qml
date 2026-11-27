@@ -652,7 +652,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 6
                 radius: 3
-                color: Qt.rgba(1, 1, 1, 0.14)
+                color: Theme.voile(0.14)
                 Rectangle {
                     readonly property real niveau: pastille.mode === "luminosite" ? pastille.niveauLum / 100 : (pastille.muet ? 0 : Math.min(1, pastille.volume))
                     width: parent.width * niveau

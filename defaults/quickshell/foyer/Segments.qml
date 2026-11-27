@@ -22,7 +22,7 @@ Rectangle {
                 width: libelle.implicitWidth + 26
                 height: 28
                 radius: 14
-                color: pris ? Theme.accent : (zone.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                color: pris ? Theme.accent : (zone.containsMouse ? Theme.voile(0.06) : "transparent")
                 Text {
                     id: libelle
                     anchors.centerIn: parent

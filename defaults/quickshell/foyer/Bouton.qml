@@ -14,12 +14,30 @@ Rectangle {
 
     implicitWidth: texte ? libelle.implicitWidth + 28 : (plein ? 44 : 36)
     implicitHeight: texte ? 32 : (plein ? 44 : 36)
-    border.width: texte && !plein ? 1 : 0
-    border.color: Theme.trait
-    radius: rond || plein ? height / 2 : 10
+    // Thème Atelier : les boutons à texte deviennent des touches en relief.
+    readonly property bool enRelief: Theme.retro && (texte !== "" || plein)
+    border.width: enRelief ? 1 : (texte && !plein ? 1 : 0)
+    border.color: enRelief ? (plein ? Theme.accentFonce : Theme.toucheBord) : Theme.trait
+    radius: rond || plein ? height / 2 : (Theme.retro ? 9 : 10)
     opacity: actif ? 1 : 0.35
-    color: plein ? Theme.accent : (zone.containsMouse && actif ? survol : "transparent")
-    scale: zone.pressed ? 0.94 : 1
+    color: plein ? Theme.accent : (enRelief ? Theme.toucheBas : (zone.containsMouse && actif ? survol : "transparent"))
+    gradient: enRelief && !plein ? degradeRelief : null
+    Gradient {
+        id: degradeRelief
+        GradientStop { position: 0; color: Theme.toucheHaut }
+        GradientStop { position: 1; color: Theme.toucheBas }
+    }
+    Rectangle {
+        visible: bouton.enRelief && !zone.pressed
+        z: -1
+        anchors.fill: parent
+        anchors.topMargin: 2
+        anchors.bottomMargin: -2
+        radius: parent.radius
+        color: bouton.plein ? Theme.accentFonce : Theme.toucheOmbre
+    }
+    transform: Translate { y: bouton.enRelief && zone.pressed ? 2 : 0 }
+    scale: !bouton.enRelief && zone.pressed ? 0.94 : 1
     Behavior on scale {
         NumberAnimation { duration: 90 }
     }
@@ -28,7 +46,7 @@ Rectangle {
         id: libelle
         anchors.centerIn: parent
         text: bouton.texte || bouton.glyphe
-        font.family: Theme.police
+        font.family: Theme.retro && bouton.texte ? Theme.policeMono : Theme.police
         font.weight: bouton.texte ? Font.DemiBold : Font.Normal
         color: bouton.plein ? Theme.surAccent : (zone.containsMouse && bouton.actif ? Theme.accentClair : Theme.texte)
         font.pixelSize: bouton.texte ? 13 : 16

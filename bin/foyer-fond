@@ -2,6 +2,9 @@
 # Géré par Foyer. Fond d'écran aux couleurs du thème, comme sur les maquettes :
 # lueur chaude en bas à droite, halo de l'accent en haut à gauche, fond sombre.
 #   foyer-fond ACCENT ACCENT_FONCE PANNEAU sortie.jpg [largeur hauteur]
+#   foyer-fond --atelier FOND ACCENT LIGNES sortie.jpg [largeur hauteur]
+#   (thème Atelier : fond clair uni, grands cercles fins, un arc de l'accent,
+#    une grille de points — comme sur les maquettes rétro.)
 import math
 import os
 import shutil
@@ -19,7 +22,38 @@ def melange(a, b, k):
     return tuple(a[i] * (1 - k) + b[i] * k for i in range(3))
 
 
+def atelier():
+    fond, accent, lignes, sortie = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+    W, H = (int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 7 else (2560, 1440)
+    magick = shutil.which("magick") or shutil.which("convert")
+    if not magick:
+        sys.exit("ImageMagick absent")
+    cx, cy = 0.84 * W, 0.80 * H
+    r1, r2 = 0.33 * W, 0.235 * W
+    e = max(1, round(W / 1280))
+    dessin = [
+        "-fill", "none", "-stroke", lignes, "-strokewidth", str(2 * e),
+        "-draw", f"circle {cx:.0f},{cy:.0f} {cx + r1:.0f},{cy:.0f}",
+        "-strokewidth", str(e),
+        "-draw", f"circle {cx:.0f},{cy:.0f} {cx + r2:.0f},{cy:.0f}",
+        "-stroke", accent, "-strokewidth", str(5 * e),
+        "-draw", f"arc {cx - r1:.0f},{cy - r1:.0f} {cx + r1:.0f},{cy + r1:.0f} 203,235",
+        "-stroke", "none", "-fill", "#a9a49a",
+    ]
+    x0, y0, pas = 0.11 * W, 0.12 * H, 16 * e
+    for i in range(4):
+        for j in range(3):
+            x, y = x0 + i * pas, y0 + j * pas
+            dessin += ["-draw", f"circle {x:.0f},{y:.0f} {x + 2 * e:.0f},{y:.0f}"]
+    code = subprocess.run([magick, "-size", f"{W}x{H}", f"xc:{fond}", *dessin,
+                           "-attenuate", "0.12", "+noise", "Gaussian", "-quality", "92", sortie]).returncode
+    sys.exit(code)
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--atelier":
+        atelier()
+        return
     accent, fonce, panneau = rgb(sys.argv[1]), rgb(sys.argv[2]), rgb(sys.argv[3])
     sortie = sys.argv[4]
     W, H = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else (2560, 1440)

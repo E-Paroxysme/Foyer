@@ -9,7 +9,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: 52
     radius: 16
-    color: Qt.rgba(1, 1, 1, 0.045)
+    color: Theme.voile(0.045)
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 14

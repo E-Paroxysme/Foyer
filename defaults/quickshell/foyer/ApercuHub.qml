@@ -67,7 +67,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 9; radius: 5
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Theme.voile(0.12)
             }
         }
 
@@ -76,7 +76,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 14
             radius: 6
-            color: Qt.rgba(1, 1, 1, 0.04)
+            color: Theme.voile(0.04)
             border.width: 1
             border.color: Theme.accent
         }
@@ -85,7 +85,7 @@ Rectangle {
             spacing: 3
             Repeater {
                 model: 7
-                delegate: Rectangle { Layout.fillWidth: true; implicitHeight: 18; radius: 5; color: Qt.rgba(1, 1, 1, 0.07) }
+                delegate: Rectangle { Layout.fillWidth: true; implicitHeight: 18; radius: 5; color: Theme.voile(0.07) }
             }
         }
 
@@ -95,12 +95,12 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: apercu.egaliseur ? 38 : 24
             radius: 8
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: Theme.voile(0.06)
             Row {
                 x: 6
                 y: 5
                 spacing: 5
-                Rectangle { width: 14; height: 14; radius: 4; color: Qt.rgba(1, 1, 1, 0.12) }
+                Rectangle { width: 14; height: 14; radius: 4; color: Theme.voile(0.12) }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 60; height: 4; radius: 2; color: apercu.trait }
             }
             Rectangle { x: parent.width - 18; y: 6; width: 12; height: 12; radius: 6; color: Theme.accent }
@@ -149,7 +149,7 @@ Rectangle {
                         width: etiquette.implicitWidth + 12
                         height: 11
                         radius: 6
-                        color: index === 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+                        color: index === 0 ? Theme.accent : Theme.voile(0.08)
                         Text {
                             id: etiquette
                             anchors.centerIn: parent
@@ -169,7 +169,7 @@ Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 14
                     radius: 5
-                    color: Qt.rgba(1, 1, 1, 0.04)
+                    color: Theme.voile(0.04)
                     Row {
                         x: 4
                         anchors.verticalCenter: parent.verticalCenter
@@ -177,10 +177,10 @@ Rectangle {
                         Rectangle {
                             visible: apercu.bureaux === "badges"
                             width: 10; height: 10; radius: 3
-                            color: Qt.rgba(1, 1, 1, 0.14)
+                            color: Theme.voile(0.14)
                             Text { anchors.centerIn: parent; text: parent.parent.parent.modelData.b; color: Theme.texte; font.pixelSize: 6 }
                         }
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 2; color: Qt.rgba(1, 1, 1, 0.2) }
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 2; color: Theme.voile(0.2) }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.parent.modelData.l; height: 3; radius: 2; color: apercu.trait }
                     }
                 }

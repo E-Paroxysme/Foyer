@@ -44,6 +44,16 @@ valeurs="$(mktemp)"
 jq -r 'paths(scalars) as $p | "\($p | map(tostring) | join("."))\t\(getpath($p))"' "$final" \
   | awk -F'\t' '{ print; if ($2 ~ /^#[0-9a-fA-F]{6}$/) print $1 ".nu\t" substr($2, 2) }' >"$valeurs"
 
+# Mode clair (thème Atelier) : applications GTK en clair, palette du terminal
+# adaptée (le « blanc » et le « noir » des programmes s'inversent).
+if [[ "$(jq -r '.mode // "sombre"' "$final")" == "clair" ]]; then
+  printf 'gtk.schema\tprefer-light\n' >>"$valeurs"
+  printf 'terminal.%s\t%s\n' r0 1c1c1a r7 6b6760 b0 8a857c b7 1c1c1a r4 2f6fdb r5 9b4dca r6 1f8a80 b1 c2321a b2 2f7a2a b3 a86b00 b4 1f5fc0 b5 8a3cb8 b6 167a70 boutons d6d1c7 >>"$valeurs"
+else
+  printf 'gtk.schema\tprefer-dark\n' >>"$valeurs"
+  printf 'terminal.%s\t%s\n' r0 2a2420 r7 d9d2cb b0 5a514b b7 "$(jq -r '.couleurs.texte' "$final" | tr -d '#')" r4 8fa8c8 r5 c79ac0 r6 8fc3bd b1 f07a6e b2 a8d4a3 b3 f9d39e b4 a9c0de b5 dbb2d4 b6 a7d8d2 boutons 2d2420 >>"$valeurs"
+fi
+
 profil="$(cat "$FOYER_CONFIG/foyer/profil-graphique" 2>/dev/null || echo normal)"
 if [[ "$profil" == "eco" ]]; then
   printf 'eco.barres\t12\neco.images\t20\n' >>"$valeurs"
@@ -153,10 +163,15 @@ generer_fond() {
     : >"$repere"
   fi
   [[ -f "$repere" ]] || return 0
-  empreinte="$(valeur couleurs.accent) $(valeur couleurs.accentFonce) $(valeur couleurs.panneau) v1"
+  local style; style="$(valeur style)"
+  empreinte="$(valeur couleurs.accent) $(valeur couleurs.accentFonce) $(valeur couleurs.panneau) $style v2"
   [[ -f "$fond" && "$(cat "$repere")" == "$empreinte" ]] && return 0
   info "Thème : fond d'écran aux couleurs du thème"
-  if "$FOYER_DIR/bin/foyer-fond" "$(valeur couleurs.accent)" "$(valeur couleurs.accentFonce)" "$(valeur couleurs.panneau)" "$fond.tmp.jpg"; then
+  local dessin=("$(valeur couleurs.accent)" "$(valeur couleurs.accentFonce)" "$(valeur couleurs.panneau)")
+  if [[ "$style" == "retro" ]]; then
+    dessin=(--atelier "$(valeur retro.fond)" "$(valeur couleurs.accent)" "$(valeur retro.toucheBord)")
+  fi
+  if "$FOYER_DIR/bin/foyer-fond" "${dessin[@]}" "$fond.tmp.jpg"; then
     mv -f "$fond.tmp.jpg" "$fond"
     echo "$empreinte" >"$repere"
     if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
