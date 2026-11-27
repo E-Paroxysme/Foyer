@@ -8,6 +8,7 @@ RowLayout {
     property string titre: ""
     property string detail: ""
     property color couleurDetail: Theme.etiquette
+    property color couleurTitre: Theme.encre
     signal retour
     spacing: 14
 
@@ -20,7 +21,7 @@ RowLayout {
     }
     Text {
         text: entete.titre
-        color: Theme.encre
+        color: entete.couleurTitre
         font.family: Theme.policeMono
         font.pixelSize: 16
         font.weight: Font.DemiBold

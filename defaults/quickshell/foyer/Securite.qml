@@ -17,6 +17,12 @@ PanelWindow {
     property string confirmer: ""             // action à confirmer (redémarrer, éteindre…)
     property date maintenant: new Date()
     readonly property string home: Quickshell.env("HOME")
+    // Couleurs du gestionnaire : celles d'Atelier en rétro, du thème sinon
+    readonly property color cFond: Theme.retro ? Theme.coque : Theme.panneau
+    readonly property color cBord: Theme.retro ? Theme.toucheBord : Theme.trait
+    readonly property color cEncre: Theme.retro ? Theme.encre : Theme.texte
+    readonly property color cEtiquette: Theme.retro ? Theme.etiquette : Theme.discret
+    readonly property color cCreux: Theme.retro ? Theme.creux : Theme.carte
 
     visible: ouvert
     color: "transparent"
@@ -232,9 +238,9 @@ PanelWindow {
             width: Math.min(760, parent.width - 48)
             height: Math.min(colTaches.implicitHeight + 40, parent.height - 48)
             radius: 22
-            color: Theme.retro ? Theme.coque : Theme.panneau
+            color: securite.cFond
             border.width: 1
-            border.color: Theme.retro ? Theme.toucheBord : Theme.trait
+            border.color: securite.cBord
             clip: true
             MouseArea {
                 anchors.fill: parent
@@ -249,6 +255,8 @@ PanelWindow {
                     Layout.fillWidth: true
                     titre: "GESTIONNAIRE DE TÂCHES"
                     detail: securite.applis.length + " APPLIS"
+                    couleurTitre: securite.cEncre
+                    couleurDetail: securite.cEtiquette
                     onRetour: securite.vue = "menu"
                 }
                 RowLayout {
@@ -313,9 +321,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.leftMargin: 12
                     Layout.rightMargin: 12
-                    Text { Layout.fillWidth: true; text: "APPLICATION"; color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
-                    Text { Layout.preferredWidth: 130; text: "PROCESSEUR"; color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
-                    Text { Layout.preferredWidth: 90; text: "MÉMOIRE"; color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.fillWidth: true; text: "APPLICATION"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.preferredWidth: 130; text: "PROCESSEUR"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.preferredWidth: 90; text: "MÉMOIRE"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
                 }
                 ListView {
                     Layout.fillWidth: true
@@ -330,7 +338,7 @@ PanelWindow {
                         width: ListView.view.width
                         height: 40
                         radius: 10
-                        color: choisie ? Theme.toucheHaut : (zoneAppli.containsMouse ? Theme.carte : "transparent")
+                        color: choisie ? (Theme.retro ? Theme.toucheHaut : Theme.voile(0.12)) : (zoneAppli.containsMouse ? securite.cCreux : "transparent")
                         border.width: choisie ? 1.5 : 0
                         border.color: Theme.accent
                         RowLayout {
@@ -342,11 +350,11 @@ PanelWindow {
                                 Layout.preferredWidth: 24
                                 Layout.preferredHeight: 24
                                 radius: 6
-                                color: Theme.voile(0.08)
+                                color: securite.cCreux
                                 Text {
                                     anchors.centerIn: parent
                                     text: ligneAppli.modelData.nom.charAt(0).toUpperCase()
-                                    color: Theme.texte
+                                    color: securite.cEncre
                                     font.family: Theme.policeMono
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
@@ -355,7 +363,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: ligneAppli.modelData.nom
-                                color: Theme.texte
+                                color: securite.cEncre
                                 font.family: Theme.police
                                 font.pixelSize: 13
                                 elide: Text.ElideRight
@@ -368,13 +376,13 @@ PanelWindow {
                                     width: 60
                                     height: 10
                                     segments: 8
-                                    sombre: false
+                                    sombre: !Theme.retro
                                     seuilRouge: 0.6
                                     valeur: Math.min(1, ligneAppli.modelData.cpu / 50)
                                 }
                                 Text {
                                     text: String(ligneAppli.modelData.cpu).replace(".", ",") + " %"
-                                    color: Theme.texte
+                                    color: securite.cEncre
                                     font.family: Theme.policeMono
                                     font.pixelSize: 11
                                 }
@@ -382,7 +390,7 @@ PanelWindow {
                             Text {
                                 Layout.preferredWidth: 90
                                 text: securite.octets(ligneAppli.modelData.ram)
-                                color: Theme.texte
+                                color: securite.cEncre
                                 font.family: Theme.policeMono
                                 font.pixelSize: 11
                             }
@@ -401,7 +409,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         text: securite.choisie ? "« " + securite.choisie + " » : « Arrêter » la ferme, même si elle ne répond plus." : "Choisis une application dans la liste."
-                        color: Theme.discret
+                        color: securite.cEtiquette
                         font.family: Theme.police
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
