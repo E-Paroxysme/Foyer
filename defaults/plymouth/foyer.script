@@ -1,66 +1,176 @@
-// Géré par Foyer. Écran de démarrage Plymouth, style Atelier : fond clair, logo
-// FOYER, barre de 12 segments qui s'allument au fil du démarrage. Gère aussi la
-// saisie du mot de passe du disque chiffré (LUKS) et les messages.
-// Désactiver : foyer demarrage texte
+// Géré par Foyer. Écran de démarrage Plymouth, style Atelier :
+//   1. un lecteur de disquette vu de dessus ; la disquette « FOYER » entre dans
+//      la fente (volet métallique en premier), la LED verte clignote ;
+//   2. le lecteur s'efface, le logo disquette apparaît : le volet s'ouvre,
+//      « FOYER » s'écrit sur l'étiquette, la barre suit l'avancement réel.
+// L'animation tourne PENDANT le démarrage, elle ne l'attend jamais : si
+// l'ordinateur est prêt plus tôt, Plymouth s'arrête où il en est. L'effet
+// « téléviseur » de la fin est joué par l'écran suivant (connexion ou bureau).
+// Gère aussi le mot de passe du disque chiffré (LUKS) et les messages.
+// Images : outils/plymouth-images.py. Désactiver : foyer demarrage texte
 
 Window.SetBackgroundTopColor(0.851, 0.839, 0.812);
 Window.SetBackgroundBottomColor(0.851, 0.839, 0.812);
 
-cx = Window.GetX() + Window.GetWidth() / 2;
-cy = Window.GetY() + Window.GetHeight() / 2;
+cx = Math.Int(Window.GetX() + Window.GetWidth() / 2);
+cy = Math.Int(Window.GetY() + Window.GetHeight() / 2);
 
-logo.image = Image("logo.png");
-logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
-logo.sprite.SetY(cy - logo.image.GetHeight() - 10);
-
-// --- Barre de progression -------------------------------------------------
-seg_on = Image("segment-allume.png");
-seg_off = Image("segment-eteint.png");
-N = 12;
-ecart = 6;
-largeur_barre = N * seg_on.GetWidth() + (N - 1) * ecart;
-x0 = cx - largeur_barre / 2;
-y_barre = cy + 24;
-for (i = 0; i < N; i++) {
-    segments[i] = Sprite(seg_off);
-    segments[i].SetX(x0 + i * (seg_on.GetWidth() + ecart));
-    segments[i].SetY(y_barre);
+fun place(sprite, x, y, z) {
+    sprite.SetX(x);
+    sprite.SetY(y);
+    sprite.SetZ(z);
 }
+
+// ------------------------------------------------------------- Lecteur
+// La fente est le bord bas du capot (y = cy - 4) : la disquette, qui passe
+// SOUS le capot, disparaît exactement à cet endroit.
+capot = Sprite(Image("lecteur-capot.png"));
+place(capot, cx - 130, cy - 150, 30);
+levre = Sprite(Image("lecteur-levre.png"));
+place(levre, cx - 130, cy - 4, 10);
+disque = Sprite(Image("disquette.png"));
+disque_depart = cy + 30;
+disque_arrivee = cy - 144;
+place(disque, cx - 60, disque_depart, 20);
+led_verte = Image("led-verte.png");
+led_eteinte = Image("led-eteinte.png");
+led = Sprite(led_eteinte);
+place(led, cx + 130 - 27, cy - 150 + 128, 40);
+
+textes[0] = Image("texte-inserer.png");
+textes[1] = Image("texte-lecture.png");
+textes[2] = Image("texte-chargement.png");
+texte = Sprite(textes[0]);
+place(texte, cx - textes[0].GetWidth() / 2, cy + 168, 40);
+global.texte_actuel = 0;
+
+// ------------------------------------------------------------- Logo disquette
+corps = Sprite(Image("logo-corps.png"));
+place(corps, cx - 66, cy - 90, 50);
+volet = Sprite(Image("logo-volet.png"));
+place(volet, cx - 66 + 33, cy - 90, 52);
+etiquettes[0] = Image("logo-etiquette-0.png");
+etiquettes[1] = Image("logo-etiquette-1.png");
+etiquettes[2] = Image("logo-etiquette-2.png");
+etiquettes[3] = Image("logo-etiquette-3.png");
+etiquettes[4] = Image("logo-etiquette-4.png");
+etiquettes[5] = Image("logo-etiquette-5.png");
+etiquette = Sprite(etiquettes[0]);
+place(etiquette, cx - 66 + 13, cy - 90 + 64, 51);
+barre_on = Image("barre-allumee.png");
+barre_off = Image("barre-eteinte.png");
+N = 10;
+x0 = cx - (N * 14 + (N - 1) * 5) / 2;
+for (i = 0; i < N; i++) {
+    barre[i] = Sprite(barre_off);
+    place(barre[i], x0 + i * 19, cy + 66, 50);
+}
+
+fun logo_opacite(o) {
+    corps.SetOpacity(o);
+    volet.SetOpacity(o);
+    etiquette.SetOpacity(o);
+    for (i = 0; i < N; i++) barre[i].SetOpacity(o);
+}
+fun lecteur_opacite(o) {
+    capot.SetOpacity(o);
+    levre.SetOpacity(o);
+    disque.SetOpacity(o);
+    led.SetOpacity(o);
+    texte.SetOpacity(o);
+}
+logo_opacite(0);
+
+// ------------------------------------------------------------- Horloge
+global.image = 0;          // images depuis le début (environ 50 par seconde)
+global.avance = 0;         // avancement du démarrage, 0 à 1 (donné par Plymouth)
+global.bascule = -1;       // image où le logo a commencé à apparaître
+global.avance_bascule = 0;
 global.allumes = 0;
+global.lettres = 0;
+global.mot_de_passe = 0;   // une demande de mot de passe est à l'écran
+
+fun lisse(u) {
+    if (u < 0) u = 0;
+    if (u > 1) u = 1;
+    return u * u * (3 - 2 * u);
+}
+
+fun changer_texte(n) {
+    if (n != global.texte_actuel) {
+        texte.SetImage(textes[n]);
+        texte.SetX(cx - textes[n].GetWidth() / 2);
+        global.texte_actuel = n;
+    }
+}
+
+fun rafraichir() {
+    global.image++;
+    t = global.image / 50;
+
+    if (global.bascule < 0) {
+        // Phase 1 : la disquette entre (de 0,5 s à 1,4 s), puis la LED clignote.
+        u = lisse((t - 0.5) / 0.9);
+        disque.SetY(Math.Int(disque_depart + (disque_arrivee - disque_depart) * u));
+        if (t < 0.5) changer_texte(0);
+        else if (t < 1.4) changer_texte(1);
+        else changer_texte(2);
+        if (t >= 1.4 && Math.Int(t / 0.11) % 2 == 0) led.SetImage(led_verte);
+        else led.SetImage(led_eteinte);
+        // Au moins 2,6 s de lecteur, et jamais pendant une demande de mot de passe.
+        if (t >= 2.6 && global.mot_de_passe == 0) {
+            global.bascule = global.image;
+            global.avance_bascule = global.avance;
+        }
+    } else {
+        // Phase 2 : fondu vers le logo, volet, lettres, barre.
+        tl = (global.image - global.bascule) / 50;
+        f = lisse(tl / 0.4);
+        lecteur_opacite(1 - f);
+        logo_opacite(f);
+        volet.SetX(Math.Int(cx - 66 + 33 + 22 * lisse((tl - 0.3) / 0.5)));
+        n = Math.Int((tl - 0.6) / 0.19);
+        if (n < 0) n = 0;
+        if (n > 5) n = 5;
+        if (n != global.lettres) {
+            etiquette.SetImage(etiquettes[n]);
+            global.lettres = n;
+        }
+        reste = 1 - global.avance_bascule;
+        if (reste < 0.05) reste = 0.05;
+        p = (global.avance - global.avance_bascule) / reste;
+        k = Math.Int(p * N + 0.5);
+        if (k > N) k = N;
+        if (k > global.allumes) {
+            for (i = global.allumes; i < k; i++) barre[i].SetImage(barre_on);
+            global.allumes = k;
+        }
+    }
+}
+Plymouth.SetRefreshFunction(rafraichir);
 
 fun progression(duree, avance) {
-    n = Math.Int(avance * N + 0.5);
-    if (n > N) n = N;
-    if (n != global.allumes) {
-        for (i = 0; i < N; i++) {
-            if (i < n) segments[i].SetImage(seg_on);
-            else segments[i].SetImage(seg_off);
-        }
-        global.allumes = n;
-    }
+    global.avance = avance;
 }
 Plymouth.SetBootProgressFunction(progression);
 
-// --- Messages et mot de passe ---------------------------------------------
-fun texte(t) {
+// ------------------------------------------------------------- Mot de passe, messages
+fun texte_image(t) {
     return Image.Text(t, 0.11, 0.11, 0.10, 1, "Sans 13");
 }
 
 fun afficher_mot_de_passe(invite, puces) {
-    global.invite.image = texte(invite);
+    global.mot_de_passe = 1;
+    texte.SetOpacity(0);
+    global.invite.image = texte_image(invite);
     global.invite.sprite = Sprite(global.invite.image);
-    global.invite.sprite.SetX(cx - global.invite.image.GetWidth() / 2);
-    global.invite.sprite.SetY(y_barre + 44);
-    global.invite.sprite.SetOpacity(1);
+    place(global.invite.sprite, cx - global.invite.image.GetWidth() / 2, cy + 160, 60);
     p = "";
     for (i = 0; i < puces && i < 32; i++) p = p + "● ";
     if (p == "") p = " ";
     global.puces.image = Image.Text(p, 1.0, 0.353, 0.122, 1, "Sans 16");
     global.puces.sprite = Sprite(global.puces.image);
-    global.puces.sprite.SetX(cx - global.puces.image.GetWidth() / 2);
-    global.puces.sprite.SetY(y_barre + 74);
-    global.puces.sprite.SetOpacity(1);
+    place(global.puces.sprite, cx - global.puces.image.GetWidth() / 2, cy + 190, 60);
 }
 Plymouth.SetDisplayPasswordFunction(afficher_mot_de_passe);
 
@@ -70,20 +180,26 @@ fun afficher_question(invite, saisie) {
 Plymouth.SetDisplayQuestionFunction(afficher_question);
 
 fun affichage_normal() {
+    global.mot_de_passe = 0;
+    if (global.bascule < 0) texte.SetOpacity(1);
     if (global.invite.sprite) global.invite.sprite.SetOpacity(0);
     if (global.puces.sprite) global.puces.sprite.SetOpacity(0);
 }
 Plymouth.SetDisplayNormalFunction(affichage_normal);
 
 fun message(t) {
-    global.msg.image = texte(t);
+    global.msg.image = texte_image(t);
     global.msg.sprite = Sprite(global.msg.image);
-    global.msg.sprite.SetX(cx - global.msg.image.GetWidth() / 2);
-    global.msg.sprite.SetY(Window.GetY() + Window.GetHeight() - 60);
+    place(global.msg.sprite, cx - global.msg.image.GetWidth() / 2, Window.GetY() + Window.GetHeight() - 60, 60);
 }
 Plymouth.SetMessageFunction(message);
 
+// Dernière image : logo complet, barre pleine (l'écran suivant repart de là).
 fun quitter() {
-    for (i = 0; i < N; i++) segments[i].SetImage(seg_on);
+    lecteur_opacite(0);
+    logo_opacite(1);
+    volet.SetX(cx - 66 + 33 + 22);
+    etiquette.SetImage(etiquettes[5]);
+    for (i = 0; i < N; i++) barre[i].SetImage(barre_on);
 }
 Plymouth.SetQuitFunction(quitter);

@@ -168,7 +168,7 @@ foyer rollback 2d72f49   # revient à une version précise
 démarrage. L'écran de connexion Foyer (greetd) bascule tout seul sur un écran
 texte (tuigreet) s'il échoue deux fois ; en dernier recours, Ctrl + Alt + F2,
 se connecter, puis `foyer connexion console`. L'écran de démarrage (Plymouth)
-affiche aussi la demande du mot de passe du disque chiffré ; `foyer demarrage
+montre un lecteur où entre la disquette « FOYER », puis le logo disquette dont la barre suit l'avancement réel (l'animation ne ralentit jamais le démarrage) ; l'écran suivant s'ouvre avec un effet de vieux téléviseur. Il affiche aussi la demande du mot de passe du disque chiffré ; `foyer demarrage
 texte` défait tout (copie de l'ancienne config : `/etc/mkinitcpio.conf.avant-foyer`).
 
 `foyer rollback` (ou la tuile « Version précédente ») remet Foyer et ses fichiers

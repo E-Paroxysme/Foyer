@@ -325,6 +325,17 @@ ShellRoot {
             }
         }
 
+        // Enchaînement depuis l'écran de démarrage : effet « téléviseur »
+        // (fichier Allumage.qml copié à côté de ce fichier)
+        Allumage {
+            anchors.fill: parent
+            z: 100
+            accent: racine.accent
+            fond: racine.fond
+            onTermine: champ.forceActiveFocus()
+            Component.onCompleted: jouer()
+        }
+
         // Bas d'écran : veille, redémarrer, éteindre
         RowLayout {
             anchors.horizontalCenter: parent.horizontalCenter

@@ -53,6 +53,7 @@ ShellRoot {
             }
         });
         creer("Securite.qml", objet => racine.securite = objet);
+        creer("Demarrage.qml", objet => {});
         creer("Apercu.qml", objet => racine.apercu = objet);
         creer("Pastille.qml", objet => {
             if (objet) {

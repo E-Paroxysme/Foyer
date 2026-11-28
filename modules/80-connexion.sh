@@ -25,6 +25,7 @@ case "$CONNEXION" in
     pacman_installer greetd greetd-tuigreet cage
     sudo install -d -m 755 /usr/share/foyer/greeter /usr/share/fonts/foyer
     sudo install -m 644 "$FOYER_DIR/defaults/greeter/shell.qml" /usr/share/foyer/greeter/shell.qml
+    sudo install -m 644 "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png" /usr/share/foyer/greeter/
     sudo install -m 755 "$FOYER_DIR/defaults/greeter/foyer-greeter" /usr/local/bin/foyer-greeter
     # Police des afficheurs, lisible par l'utilisateur « greeter »
     sudo install -m 644 "$FOYER_DIR"/defaults/polices/*.ttf /usr/share/fonts/foyer/ 2>/dev/null || true
@@ -106,11 +107,32 @@ regenerer() {
   sudo mkinitcpio -P >/dev/null 2>&1 || avertir "mkinitcpio a signalé une erreur : voir « sudo mkinitcpio -P »."
 }
 
+# La dernière image de Plymouth reste affichée jusqu'à ce que l'écran suivant
+# dessine : pas de noir entre le logo et l'effet « téléviseur ».
+garder_image() {
+  if ecrire_systeme /etc/systemd/system/plymouth-quit.service.d/foyer.conf <<'EOF'
+# Géré par Foyer (foyer demarrage anime)
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/plymouth quit --retain-splash
+EOF
+  then
+    sudo systemctl daemon-reload 2>/dev/null || true
+  fi
+}
+
 case "$DEMARRAGE" in
   anime)
     if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then
-      # Déjà en place : on met seulement le thème à jour.
-      sudo install -m 644 "$FOYER_DIR"/defaults/plymouth/* /usr/share/plymouth/themes/foyer/ 2>/dev/null || true
+      # Déjà en place : le thème est inclus dans l'image de démarrage, donc on
+      # la reconstruit seulement s'il a changé.
+      if ! diff -rq "$FOYER_DIR/defaults/plymouth" /usr/share/plymouth/themes/foyer >/dev/null 2>&1; then
+        info "Nouvel écran de démarrage"
+        sudo rm -f /usr/share/plymouth/themes/foyer/*
+        sudo install -m 644 "$FOYER_DIR"/defaults/plymouth/* /usr/share/plymouth/themes/foyer/
+        regenerer
+      fi
+      garder_image
     else
       if grep -lsq '^HOOKS=' /etc/mkinitcpio.conf.d/*.conf; then
         avertir "Les « HOOKS » de mkinitcpio sont définis dans /etc/mkinitcpio.conf.d : écran de démarrage non installé, pour ne rien casser."
@@ -147,6 +169,7 @@ case "$DEMARRAGE" in
             [[ -n "$mot" ]] && { modifier_parametres ajouter "$mot" || ok=0; }
           done <"$FOYER_ETAT/demarrage-params"
           [[ "$ok" == 1 ]] || avertir "Chargeur de démarrage non reconnu : ajoute « quiet splash » aux paramètres du noyau à la main."
+          garder_image
           regenerer
           echo plymouth >"$FOYER_ETAT/demarrage-active"
           info "Écran de démarrage activé : visible au prochain démarrage."
@@ -161,6 +184,8 @@ case "$DEMARRAGE" in
       while read -r mot; do
         [[ -n "$mot" ]] && modifier_parametres retirer "$mot" || true
       done <"$FOYER_ETAT/demarrage-params" 2>/dev/null || true
+      sudo rm -f /etc/systemd/system/plymouth-quit.service.d/foyer.conf
+      sudo systemctl daemon-reload 2>/dev/null || true
       regenerer
       rm -f "$FOYER_ETAT/demarrage-active" "$FOYER_ETAT/demarrage-params"
     fi
