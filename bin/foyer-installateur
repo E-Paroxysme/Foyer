@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Foyer — installateur en mode texte, style Atelier (fond crème, encre, accent
+# orange). Lancé par « foyer install » avant les modules quand le clavier est
+# disponible et que gum est installé. Il ne fait que RECUEILLIR les choix ; c'est
+# « foyer install » qui installe ensuite. Code de sortie 1 = annulé.
+# Les choix sont écrits là où Foyer les lit déjà :
+#   ~/.config/foyer/groupes      un groupe de logiciels par ligne
+#   ~/.config/foyer/theme.json   { "base": "<thème>" }
+#   ~/.config/foyer/demarrage    anime | texte
+#   ~/.config/foyer/connexion    graphique | console
+set -uo pipefail
+
+FOYER_DIR="${FOYER_DIR:-$HOME/.local/share/foyer}"
+FOYER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+P="$FOYER_DIR/paquets"
+C="$FOYER_CONFIG/foyer"
+mkdir -p "$C"
+
+command -v gum >/dev/null || exit 0
+
+# --- Couleurs -----------------------------------------------------------------
+# Sur l'écran texte de Linux (TERM=linux), on redéfinit la palette de la console :
+# fond crème, encre presque noire, orange, jaune d'afficheur. Remise d'origine
+# à la sortie. Dans un terminal graphique, la palette Foyer du terminal suffit.
+console=0
+if [[ "${TERM:-}" == linux ]]; then
+  console=1
+  printf '\e]P0d9d6cf\e]P1d94612\e]P22f7d3a\e]P38a6a05\e]P42b2a28\e]P5c2410c\e]P657534c\e]P71c1c1a'
+  printf '\e]P8a9a49a\e]P9ff5a1f\e]PA3ccf4e\e]PBf2b705\e]PC2b2a28\e]PDff5a1f\e]PE6b6760\e]PF1c1c1a'
+  clear
+fi
+remettre() { ((console)) && printf '\e]R' && clear; }
+quitter() { remettre; echo "Installation annulée : rien n'a été installé. Relance : foyer install"; exit 1; }
+trap quitter INT
+
+ACCENT=9 ENCRE=7 DISCRET=6 AFFICHEUR=11
+
+titre() {  # titre <étape> <texte>
+  clear
+  gum style --foreground "$DISCRET" --margin "1 2 0 2" "FOYER · INSTALLATION · ÉTAPE $1 / 4"
+  gum style --foreground "$ENCRE" --bold --margin "0 2 1 2" "$2"
+}
+note() { gum style --foreground "$DISCRET" --margin "0 2" "$@"; }
+
+choisir() {  # options communes de gum choose, style « touches »
+  gum choose --cursor "▶ " --cursor.foreground "$ACCENT" \
+    --header.foreground "$DISCRET" --item.foreground "$ENCRE" --selected.foreground "$ACCENT" \
+    --selected-prefix "[■] " --unselected-prefix "[ ] " --cursor-prefix "[ ] " "$@"
+}
+
+# --- Accueil ------------------------------------------------------------------
+accueil() {
+  clear
+  local logo machine cpu ram disque gpu
+  logo="$(gum style --foreground "$ENCRE" \
+'  ┌──┬──────┬─┐ ' \
+'  │  │  ██  │ │ ' \
+'  │  └──────┘ │ ' \
+'  │ ┌───────┐ │ ' \
+'  │ │ FOYER │ │ ' \
+'  │ └───────┘ │ ' \
+'  └───────────┘ ')"
+  local nom
+  nom="$(gum style --foreground "$ENCRE" --bold \
+'█▀▀ █▀█ █▄█ █▀▀ █▀█' \
+'█▀  █▄█  █  ██▄ █▀▄')"
+  nom="$(gum join --vertical "$nom" "$(gum style --foreground "$DISCRET" "TON BUREAU ARCH LINUX")")"
+  gum join --horizontal --align center "$logo" "$(gum style --margin "0 0 0 3" "$nom")"
+  echo
+  cpu="$(sed -n 's/^model name\s*: //p' /proc/cpuinfo | head -1 | sed 's/(R)//g; s/(TM)//g; s/  */ /g')"
+  ram="$(awk '/MemTotal/ {printf "%.0f Go", $2/1048576}' /proc/meminfo)"
+  disque="$(df -BG --output=avail / | tail -1 | tr -dc '0-9') Go libres"
+  gpu="$(lspci 2>/dev/null | grep -Ei 'vga|3d' | head -1 | sed 's/.*: //; s/Corporation //; s/ (rev.*//' | cut -c1-48)"
+  machine="$(printf '%s\n%s\n%s · %s\n%s' "$(hostnamectl hostname 2>/dev/null || hostname)" "${cpu:-?}" "$ram" "$disque" "${gpu:-?}")"
+  gum style --border rounded --border-foreground "$DISCRET" --foreground "$ENCRE" --padding "0 2" --margin "0 2" "$machine"
+  echo
+  note "Quatre questions, puis Foyer installe tout seul (15 à 60 minutes)." \
+       "Tout se change plus tard : foyer installer <groupe>, foyer theme <nom>…"
+  echo
+  gum confirm --affirmative "COMMENCER ▶" --negative "QUITTER" \
+    --prompt.foreground "$ENCRE" --selected.background "$ACCENT" --selected.foreground 0 \
+    --unselected.background 8 --unselected.foreground "$ENCRE" "Prêt ?" || quitter
+}
+
+# --- 1. Logiciels --------------------------------------------------------------
+GROUPES=()
+etape_logiciels() {
+  titre 1 "Logiciels en plus"
+  note "Toujours installés : navigateurs (LibreWolf, Firefox), fichiers, musique et" \
+       "vidéo, PDF, Proton (Mail, Pass, VPN), sauvegarde, imprimantes." ""
+  local lignes=() g nom n desc defaut=() deja opts=()
+  deja=",$(IFS=,; echo "${GROUPES[*]}"),"
+  for g in "$P"/groupes/*.txt; do
+    nom="$(basename "$g" .txt)"
+    n="$(grep -cvE '^\s*(#|$)' "$g")"
+    # gum sépare les présélections par des virgules : pas de virgule dans les libellés
+    desc="$(sed -n 's/^# Description: //p' "$g" | head -1)"
+    lignes+=("$(printf '%-12s %s  (%s logiciels)' "$nom" "${desc//,/ ·}" "$n")")
+    [[ "$deja" == *",$nom,"* ]] && defaut+=("${lignes[-1]}")
+  done
+  local sel
+  ((${#defaut[@]})) && opts+=(--selected "$(IFS=,; echo "${defaut[*]}")")
+  sel="$(choisir --no-limit --height 12 --header "ESPACE : cocher · ENTRÉE : valider" "${opts[@]}" "${lignes[@]}")" || quitter
+  GROUPES=()
+  while read -r l; do [[ -n "$l" ]] && GROUPES+=("${l%% *}"); done <<<"$sel"
+}
+
+# --- 2. Thème -----------------------------------------------------------------
+THEME=atelier
+etape_theme() {
+  titre 2 "Apparence"
+  local lignes=() t nom sel desc
+  for t in "$FOYER_DIR"/defaults/themes/*.json; do
+    nom="$(basename "$t" .json)"
+    desc="$(jq -r '.description // ""' "$t" | cut -c1-70)"
+    lignes+=("$(printf '%-9s %s' "$nom" "${desc//,/ ·}")")
+  done
+  sel="$(choisir --limit 1 --header "ENTRÉE : choisir (foyer theme <nom> pour changer plus tard)" \
+    --selected "$(printf '%s\n' "${lignes[@]}" | grep "^$THEME " | head -1)" "${lignes[@]}")" || quitter
+  THEME="${sel%% *}"
+}
+
+# --- 3. Démarrage et connexion -------------------------------------------------
+DEMARRAGE=texte
+CONNEXION=console
+etape_demarrage() {
+  titre 3 "Démarrage et connexion"
+  note "Facultatifs : ils touchent au démarrage de l'ordinateur. Chacun a son retour" \
+       "en arrière (foyer demarrage texte, foyer connexion console)." ""
+  local a b sel
+  a="Écran de démarrage animé   la disquette FOYER entre dans le lecteur"
+  b="Écran de connexion Foyer    horloge, afficheur jaune, mot de passe"
+  local defaut=() opts=()
+  [[ "$DEMARRAGE" == anime ]] && defaut+=("$a")
+  [[ "$CONNEXION" == graphique ]] && defaut+=("$b")
+  ((${#defaut[@]})) && opts+=(--selected "$(IFS=,; echo "${defaut[*]}")")
+  sel="$(choisir --no-limit --header "ESPACE : cocher · ENTRÉE : valider (rien coché = démarrage en texte)" "${opts[@]}" "$a" "$b")" || quitter
+  DEMARRAGE=texte; CONNEXION=console
+  grep -q "démarrage animé" <<<"$sel" && DEMARRAGE=anime
+  grep -q "connexion Foyer" <<<"$sel" && CONNEXION=graphique
+}
+
+# --- 4. Récapitulatif ----------------------------------------------------------
+etape_resume() {
+  titre 4 "Récapitulatif"
+  local r
+  r="$(printf 'LOGICIELS EN PLUS  %s\nTHÈME              %s\nDÉMARRAGE          %s\nCONNEXION          %s' \
+    "${GROUPES[*]:-aucun}" "$THEME" \
+    "$([[ $DEMARRAGE == anime ]] && echo 'animé (disquette)' || echo 'texte')" \
+    "$([[ $CONNEXION == graphique ]] && echo 'écran Foyer' || echo 'console')")"
+  gum style --border rounded --border-foreground "$ACCENT" --foreground "$ENCRE" --padding "1 2" --margin "0 2" "$r"
+  echo
+  note "Le mot de passe sera demandé une fois au début (sudo)." ""
+  gum confirm --affirmative "INSTALLER ▶" --negative "MODIFIER" \
+    --prompt.foreground "$ENCRE" --selected.background "$ACCENT" --selected.foreground 0 \
+    --unselected.background 8 --unselected.foreground "$ENCRE" "Tout est bon ?"
+}
+
+# --- Déroulé -------------------------------------------------------------------
+accueil
+[[ -f "$C/groupes" ]] && mapfile -t GROUPES < <(sed '/^$/d' "$C/groupes")
+while :; do
+  etape_logiciels
+  etape_theme
+  etape_demarrage
+  etape_resume && break
+done
+
+printf '%s\n' "${GROUPES[@]}" | sed '/^$/d' >"$C/groupes"
+perso="$C/theme.json"
+[[ -f "$perso" ]] || echo '{}' >"$perso"
+tmp="$(mktemp)" && jq --arg b "$THEME" '.base = $b' "$perso" >"$tmp" && mv "$tmp" "$perso"
+echo "$DEMARRAGE" >"$C/demarrage"
+echo "$CONNEXION" >"$C/connexion"
+
+clear
+gum style --foreground "$ACCENT" --bold --margin "1 2" "C'EST PARTI."
+note "Foyer s'installe. Tu peux laisser l'ordinateur faire ; la barre montre l'avancement."
+echo
+# La palette crème reste pendant l'installation ; « foyer install » la remet à la fin.
+exit 0

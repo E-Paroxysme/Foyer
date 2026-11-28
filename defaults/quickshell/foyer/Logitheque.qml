@@ -1,0 +1,377 @@
+// Géré par Foyer. Logithèque du hub : une sélection par catégories, et la
+// recherche dans Flathub, les dépôts d'Arch et l'AUR. Installer, ouvrir,
+// retirer d'un clic ; le mot de passe est demandé par la fenêtre du système.
+// Travail fait par bin/foyer-logitheque.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+
+Item {
+    id: logi
+    property bool actif: false
+    property real hauteur: 560
+    signal fermer
+    implicitHeight: hauteur
+
+    readonly property string outil: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-logitheque"
+    property var catalogue: null
+    property var resultats: []
+    property string categorie: "tout"
+    property bool cherche: false
+    property string occupe: ""          // « source:id » de l'action en cours
+    property string action: ""          // installer | retirer
+    property string message: ""
+    property var etats: ({})            // « source:id » -> installé (après une action)
+
+    // Couleurs : celles d'Atelier en rétro, du thème sinon
+    readonly property color cEncre: Theme.retro ? Theme.encre : Theme.texte
+    readonly property color cEtiquette: Theme.retro ? Theme.etiquette : Theme.discret
+    readonly property color cModule: Theme.retro ? Theme.module : Theme.carte
+    readonly property color cBord: Theme.retro ? Theme.moduleBord : Theme.trait
+    readonly property color cCreux: Theme.retro ? Theme.creux : Theme.voile(0.06)
+
+    function ouvrir() {
+        champ.text = "";
+        message = "";
+        lireCatalogue.running = true;
+        champ.forceActiveFocus();
+    }
+    Keys.onEscapePressed: logi.fermer()
+
+    function cle(a) { return a.source + ":" + a.id; }
+    function installe(a) {
+        const k = cle(a);
+        return etats[k] !== undefined ? etats[k] : !!a.installe;
+    }
+    readonly property var liste: {
+        if (champ.text.trim().length >= 2)
+            return resultats;
+        if (!catalogue)
+            return [];
+        return catalogue.applications.filter(a => categorie === "tout" || a.categorie === categorie);
+    }
+
+    Process {
+        id: lireCatalogue
+        command: [logi.outil, "catalogue"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    logi.catalogue = JSON.parse(text);
+                } catch (e) {}
+            }
+        }
+    }
+    Process {
+        id: chercheur
+        stdout: StdioCollector {
+            onStreamFinished: {
+                logi.cherche = false;
+                try {
+                    logi.resultats = JSON.parse(text);
+                } catch (e) {
+                    logi.resultats = [];
+                }
+            }
+        }
+    }
+    Timer {
+        id: delai
+        interval: 450
+        onTriggered: {
+            const q = champ.text.trim();
+            if (q.length < 2)
+                return;
+            chercheur.running = false;
+            chercheur.command = [logi.outil, "chercher"].concat(q.split(/\s+/));
+            logi.cherche = true;
+            chercheur.running = true;
+        }
+    }
+    Process {
+        id: travail
+        property var app: null
+        stderr: StdioCollector { id: erreurs }
+        onExited: code => {
+            const a = travail.app;
+            const k = logi.cle(a);
+            if (code === 0) {
+                const e = Object.assign({}, logi.etats);
+                e[k] = logi.action === "installer";
+                logi.etats = e;
+                logi.message = (logi.action === "installer" ? "« " + a.nom + " » est installé : il est dans les applications." : "« " + a.nom + " » est retiré.");
+                Quickshell.execDetached(["notify-send", "-a", "Logithèque", logi.action === "installer" ? "Application installée" : "Application retirée", a.nom]);
+            } else {
+                const l = erreurs.text.trim().split("\n");
+                logi.message = "Échec : " + (l[l.length - 1] || "mot de passe refusé ou réseau indisponible.");
+            }
+            logi.occupe = "";
+        }
+    }
+    function lancer(verbe, a) {
+        if (occupe !== "")
+            return;
+        action = verbe;
+        occupe = cle(a);
+        message = (verbe === "installer" ? "Installation de « " : "Retrait de « ") + a.nom + " »… (le mot de passe peut être demandé)";
+        travail.app = a;
+        travail.command = [outil, verbe, a.source, a.id];
+        travail.running = true;
+    }
+
+    // Clignotement des LED pendant une action
+    property bool clignote: false
+    Timer {
+        interval: 260
+        repeat: true
+        running: logi.occupe !== "" && logi.actif
+        onTriggered: logi.clignote = !logi.clignote
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+
+        EnteteVue {
+            Layout.fillWidth: true
+            titre: "LOGITHÈQUE"
+            detail: "FLATHUB · ARCH · AUR"
+            couleurTitre: logi.cEncre
+            couleurDetail: logi.cEtiquette
+            onRetour: logi.fermer()
+        }
+
+        // Champ de recherche, en creux
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 46
+            radius: 12
+            color: logi.cCreux
+            border.width: champ.activeFocus ? 1.5 : 1
+            border.color: champ.activeFocus ? Theme.accent : logi.cBord
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+                Text {
+                    text: "▸"
+                    color: Theme.accent
+                    font.family: Theme.policeMono
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+                TextInput {
+                    id: champ
+                    Layout.fillWidth: true
+                    color: logi.cEncre
+                    font.family: Theme.police
+                    font.pixelSize: 15
+                    clip: true
+                    onTextChanged: {
+                        logi.resultats = [];
+                        if (text.trim().length >= 2)
+                            delai.restart();
+                    }
+                    Keys.onEscapePressed: {
+                        if (text !== "")
+                            text = "";
+                        else
+                            logi.fermer();
+                    }
+                    Text {
+                        visible: !champ.text
+                        text: "CHERCHER UNE APPLICATION…"
+                        color: logi.cEtiquette
+                        font.family: Theme.policeMono
+                        font.pixelSize: 12
+                        font.letterSpacing: 1.5
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                Text {
+                    visible: logi.cherche
+                    text: "RECHERCHE…"
+                    color: logi.cEtiquette
+                    font.family: Theme.policeMono
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.5
+                }
+            }
+        }
+
+        // Catégories (cachées pendant une recherche)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: champ.text.trim().length < 2
+            Repeater {
+                model: [{ id: "tout", nom: "TOUT" }].concat(logi.catalogue ? logi.catalogue.categories : [])
+                delegate: Touche {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    implicitHeight: 34
+                    arrondi: 9
+                    tailleTexte: 10
+                    texte: modelData.nom
+                    led: true
+                    allumee: logi.categorie === modelData.id
+                    onClic: logi.categorie = modelData.id
+                }
+            }
+        }
+
+        ListView {
+            id: vueListe
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 120
+            clip: true
+            spacing: 6
+            model: logi.liste
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: Rectangle {
+                id: ligne
+                required property var modelData
+                readonly property bool est: logi.installe(modelData)
+                readonly property bool enCours: logi.occupe === logi.cle(modelData)
+                readonly property string icone: Quickshell.iconPath(modelData.id, true)
+                width: ListView.view.width
+                height: 62
+                radius: 12
+                color: logi.cModule
+                border.width: 1
+                border.color: logi.cBord
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
+                        radius: 9
+                        color: ligne.icone ? "transparent" : (ligne.est ? Theme.accent : logi.cCreux)
+                        Image {
+                            anchors.fill: parent
+                            source: ligne.icone
+                            visible: ligne.icone !== ""
+                            sourceSize.width: 76
+                            sourceSize.height: 76
+                            smooth: true
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: ligne.icone === ""
+                            text: (ligne.modelData.nom || "?").charAt(0).toUpperCase()
+                            color: ligne.est ? "white" : logi.cEncre
+                            font.family: Theme.policeMono
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: ligne.modelData.nom
+                                color: logi.cEncre
+                                font.family: Theme.police
+                                font.pixelSize: 14
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: 260
+                            }
+                            Rectangle {
+                                implicitWidth: tag.implicitWidth + 10
+                                implicitHeight: 16
+                                radius: 4
+                                color: ligne.modelData.source === "aur" ? Qt.rgba(0.89, 0.24, 0.12, 0.14) : logi.cCreux
+                                Text {
+                                    id: tag
+                                    anchors.centerIn: parent
+                                    text: ({ flathub: "FLATHUB", arch: "ARCH", aur: "AUR" })[ligne.modelData.source]
+                                    color: ligne.modelData.source === "aur" ? "#c2410c" : logi.cEtiquette
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 8
+                                    font.letterSpacing: 1
+                                }
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: ligne.modelData.description || ""
+                            color: logi.cEtiquette
+                            font.family: Theme.police
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 8
+                        Layout.preferredHeight: 8
+                        radius: 4
+                        color: ligne.enCours ? (logi.clignote ? Theme.afficheur : Theme.ledEteinte) : (ligne.est ? Theme.ledVerte : Theme.ledEteinte)
+                    }
+                    Touche {
+                        visible: ligne.est
+                        implicitHeight: 34
+                        arrondi: 9
+                        tailleTexte: 10
+                        texte: "OUVRIR"
+                        actif: logi.occupe === ""
+                        onClic: {
+                            Quickshell.execDetached([logi.outil, "ouvrir", ligne.modelData.source, ligne.modelData.id]);
+                            logi.fermer();
+                        }
+                    }
+                    Touche {
+                        visible: ligne.est
+                        implicitHeight: 34
+                        arrondi: 9
+                        tailleTexte: 10
+                        sombre: true
+                        texte: ligne.enCours ? "…" : "RETIRER"
+                        actif: logi.occupe === ""
+                        onClic: logi.lancer("retirer", ligne.modelData)
+                    }
+                    Touche {
+                        visible: !ligne.est
+                        implicitHeight: 34
+                        arrondi: 9
+                        tailleTexte: 10
+                        accent: true
+                        texte: ligne.enCours ? "INSTALLATION…" : "INSTALLER"
+                        actif: logi.occupe === ""
+                        onClic: logi.lancer("installer", ligne.modelData)
+                    }
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: vueListe.count === 0
+                text: logi.cherche ? "RECHERCHE DANS FLATHUB, ARCH ET L'AUR…" : (champ.text.trim().length >= 2 ? "AUCUN RÉSULTAT" : "CHARGEMENT…")
+                color: logi.cEtiquette
+                font.family: Theme.policeMono
+                font.pixelSize: 11
+                font.letterSpacing: 2
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: logi.message || "FLATHUB : applications isolées, mises à jour par Foyer. AUR : paquets de la communauté, non vérifiés par Arch. Un fichier .AppImage s'ouvre d'un double-clic ; Gear Lever le range dans les applications."
+            color: logi.message.startsWith("Échec") ? "#c2410c" : logi.cEtiquette
+            font.family: Theme.police
+            font.pixelSize: 11
+        }
+    }
+}

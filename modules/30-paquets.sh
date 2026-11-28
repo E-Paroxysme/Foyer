@@ -55,6 +55,7 @@ fi
 for g in "${groupes[@]}"; do
   if [[ -f "$P/groupes/$g.txt" ]]; then
     sous_etape "groupe $g"
+    [[ -f "$P/groupes/$g.avant.sh" ]] && bash "$P/groupes/$g.avant.sh"
     installer_liste "$P/groupes/$g.txt"
   else
     avertir "Groupe inconnu, ignoré : $g"

@@ -94,3 +94,26 @@ ecrire_systeme /etc/systemd/journald.conf.d/foyer.conf <<'EOF' || true
 [Journal]
 SystemMaxUse=200M
 EOF
+
+# --- Firefox : sans télémétrie ni études, lecture protégée permise -----------
+# Politiques d'entreprise (s'appliquent à tous les profils). Netflix, Disney+…
+# marchent dans Firefox ; LibreWolf reste le navigateur par défaut, plus strict.
+info "Firefox : télémétrie, études et Pocket désactivés"
+ecrire_systeme /etc/firefox/policies/policies.json <<'EOF' || true
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DontCheckDefaultBrowser": true,
+    "EncryptedMediaExtensions": { "Enabled": true },
+    "FirefoxHome": { "SponsoredTopSites": false, "SponsoredPocket": false, "Pocket": false },
+    "FirefoxSuggest": { "SponsoredSuggestions": false, "ImproveSuggest": false },
+    "UserMessaging": { "ExtensionRecommendations": false, "FeatureRecommendations": false, "SkipOnboarding": true },
+    "Preferences": {
+      "browser.tabs.inTitlebar": { "Value": 0, "Status": "user" },
+      "intl.locale.requested": { "Value": "fr", "Status": "default" }
+    }
+  }
+}
+EOF

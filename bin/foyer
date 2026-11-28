@@ -262,11 +262,23 @@ cmd="${1:-aide}"
 case "$cmd" in
   install)
     verifier_prerequis
+    # Installateur Atelier (choix des logiciels, du thème, du démarrage) quand on
+    # est devant le clavier ; sinon (FOYER_GROUPES, script) on garde l'ancien déroulé.
+    if [[ -t 0 && -z "${FOYER_GROUPES:-}" ]] && command -v gum >/dev/null; then
+      bash "$FOYER_DIR/bin/foyer-installateur" || exit 1
+    fi
     installer_commande
     lancer_tous
     lancer_migrations
     noter_version
-    succes "Installation terminée. Redémarre l'ordinateur : sudo reboot"
+    succes "Installation terminée."
+    [[ "${TERM:-}" == linux ]] && printf '\e]R'
+    if [[ -t 0 ]] && command -v gum >/dev/null \
+       && gum confirm --affirmative "REDÉMARRER" --negative "PLUS TARD" "Redémarrer maintenant pour ouvrir Foyer ?"; then
+      sudo reboot
+    else
+      echo "  Redémarre quand tu veux : sudo reboot"
+    fi
     ;;
   update)
     verifier_prerequis
@@ -360,6 +372,7 @@ case "$cmd" in
     [[ -f "$FOYER_DIR/paquets/groupes/$2.txt" ]] || erreur "Groupe inconnu : $2 (voir : foyer groupes)"
     verifier_prerequis
     etape "Groupe : $(description_groupe "$FOYER_DIR/paquets/groupes/$2.txt")"
+    [[ -f "$FOYER_DIR/paquets/groupes/$2.avant.sh" ]] && bash "$FOYER_DIR/paquets/groupes/$2.avant.sh"
     installer_liste "$FOYER_DIR/paquets/groupes/$2.txt"
     mkdir -p "$FOYER_CONFIG/foyer"
     grep -qxF "$2" "$FOYER_CONFIG/foyer/groupes" 2>/dev/null || echo "$2" >>"$FOYER_CONFIG/foyer/groupes"

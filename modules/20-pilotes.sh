@@ -32,9 +32,24 @@ if grep -Eqi 'amd|ati|radeon' <<<"$gpu"; then
 fi
 
 if grep -qi nvidia <<<"$gpu"; then
-  avertir "Carte NVIDIA détectée : pilote nvidia-open-dkms (cartes GTX 16xx / RTX et plus récentes)."
-  avertir "Pour une carte plus ancienne, ce pilote ne convient pas : à traiter à la main."
-  pacman_installer linux-headers nvidia-open-dkms nvidia-utils libva-nvidia-driver
+  # Le nom de code de la puce dit sa génération : GM = Maxwell (GTX 9xx, MX110/130),
+  # GP = Pascal (GTX 10xx, MX150/250/350…). Depuis le pilote 590, Arch ne les
+  # gère plus : pilote 580xx de l'AUR. GK et plus ancien : pilote libre nouveau.
+  if grep -Eqi 'nvidia.*\bG[MP][0-9]{3}' <<<"$gpu"; then
+    info "Carte NVIDIA Maxwell ou Pascal : pilote 580xx (AUR)"
+    pacman_installer linux-headers
+    aur_installer nvidia-580xx-dkms nvidia-580xx-utils
+  elif grep -Eqi 'nvidia.*\b(GK|GF|GT|G[0-9])[0-9]{2,3}' <<<"$gpu"; then
+    avertir "Carte NVIDIA ancienne (avant 2014) : pilote libre « nouveau », sans installation."
+  else
+    info "Carte NVIDIA récente (GTX 16xx, RTX…) : pilote nvidia-open"
+    pacman_installer linux-headers nvidia-open-dkms nvidia-utils libva-nvidia-driver
+  fi
+  # Portable avec deux puces (Intel ou AMD + NVIDIA) : le bureau reste sur la
+  # puce économe ; « prime-run jeu » ou Steam lance un jeu sur la NVIDIA.
+  if grep -Eqi 'intel|amd|radeon' <<<"$(grep -vi nvidia <<<"$gpu")"; then
+    pacman_installer nvidia-prime
+  fi
 fi
 
 mkdir -p "$FOYER_CONFIG/foyer"

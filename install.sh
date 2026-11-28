@@ -17,9 +17,10 @@ info()   { printf '\033[1;34m[foyer] %s\033[0m\n' "$*"; }
 [[ $EUID -eq 0 ]] && erreur "Lance ce script avec ton utilisateur, pas en root."
 [[ -f /etc/arch-release ]] || erreur "Ce script est prévu pour Arch Linux."
 
-if ! command -v git >/dev/null 2>&1; then
-  info "Installation de git…"
-  sudo pacman -S --needed --noconfirm git
+# git pour récupérer Foyer, gum pour l'installateur (écrans de choix).
+if ! command -v git >/dev/null 2>&1 || ! command -v gum >/dev/null 2>&1; then
+  info "Installation de git et gum…"
+  sudo pacman -S --needed --noconfirm git gum jq || sudo pacman -S --needed --noconfirm git
 fi
 
 if [[ -d "$FOYER_DIR/.git" ]]; then

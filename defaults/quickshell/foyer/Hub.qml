@@ -52,6 +52,7 @@ PanelWindow {
     property var meteo: null
     property alias defilement: defileur.contentY
     property alias texteRecherche: recherche.text
+    property alias catalogueLogitheque: vueLogitheque.catalogue
 
     visible: ouvert
     color: "transparent"
@@ -293,12 +294,13 @@ PanelWindow {
             ["systeme", "Système", "systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer"],
             ["compte", "Compte", "compte photo nom mot de passe utilisateur fond d'ecran avatar"],
             ["personnaliser", "Personnaliser le hub", "personnaliser disposition hub en-tete egaliseur blocs"],
-            ["applications-toutes", "Toutes les applications", "toutes applications programmes logiciels liste"]
+            ["applications-toutes", "Toutes les applications", "toutes applications programmes logiciels liste"],
+            ["logitheque", "Logithèque", "logitheque installer installation logiciel application telecharger store magasin flathub aur jeux steam appimage"]
         ];
         let nbReglages = 0;
         for (const m of motsReglages) {
             if (nbReglages < 2 && (normaliser(m[1]).startsWith(q) || m[2].split(" ").some(w => q.length >= 3 && w.startsWith(q))))
-                res.push({ genre: "reglage", groupe: "Réglages", nom: m[1], detail: m[0] === "accueil" ? "Tous les réglages" : (m[0] === "personnaliser" ? "Disposition du hub" : "Réglages › " + m[1]), icone: "", trace: vueReglages.icones[({ personnaliser: "theme", "applications-toutes": "applications" })[m[0]] || m[0]] || vueReglages.icones.systeme, valeur: m[0] }), nbReglages++;
+                res.push({ genre: "reglage", groupe: "Réglages", nom: m[1], detail: m[0] === "accueil" ? "Tous les réglages" : (m[0] === "personnaliser" ? "Disposition du hub" : "Réglages › " + m[1]), icone: "", trace: vueReglages.icones[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || vueReglages.icones.systeme, valeur: m[0] }), nbReglages++;
         }
 
         // Actions rapides : rester éveillé, enregistrer l'écran, projecteur, mise à jour…
@@ -471,6 +473,8 @@ PanelWindow {
                 ouvrirPersonnaliser();
             else if (r.valeur === "applications-toutes")
                 ouvrirApplications();
+            else if (r.valeur === "logitheque")
+                ouvrirVue("logitheque");
             else
                 ouvrirReglages(r.valeur);
             return;
@@ -577,7 +581,7 @@ PanelWindow {
     }
 
     function echap() {
-        if (["applications", "mixeur", "radio", "calculatrice", "meteo"].includes(vue)) {
+        if (["applications", "mixeur", "radio", "calculatrice", "meteo", "logitheque"].includes(vue)) {
             vue = "accueil";
             recherche.forceActiveFocus();
         }
@@ -644,7 +648,7 @@ PanelWindow {
     // Vues de l'atelier : mixeur, radio, calculatrice, météo
     function ouvrirVue(nom) {
         vue = nom;
-        const v = ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo })[nom];
+        const v = ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo, logitheque: vueLogitheque })[nom];
         if (v)
             Qt.callLater(() => v.ouvrir());
         if (nom === "meteo" && !meteo) {
@@ -1521,6 +1525,16 @@ PanelWindow {
                             tailleIcone: 16
                             onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "fenetres"])
                         }
+                        // Logithèque : installer des applications
+                        Touche {
+                            Layout.preferredWidth: 1
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            texte: "LOGICIELS"
+                            trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2"
+                            tailleIcone: 16
+                            onClic: hub.ouvrirVue("logitheque")
+                        }
                     }
 
                     // Raccourcis : toutes les applications, nouveau bureau
@@ -1531,6 +1545,10 @@ PanelWindow {
                         Bouton {
                             texte: "Toutes les applications"
                             onClic: hub.ouvrirApplications()
+                        }
+                        Bouton {
+                            texte: "Logithèque"
+                            onClic: hub.ouvrirVue("logitheque")
                         }
                         Item { Layout.fillWidth: true }
                         // Bureaux : un clic y va ; « + » en ouvre un nouveau.
@@ -1824,6 +1842,21 @@ PanelWindow {
             width: parent.width - 56
             actif: hub.vue === "calculatrice" && hub.ouvert
             opacity: hub.vue === "calculatrice" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.duree }
+            }
+            onFermer: hub.echap()
+        }
+        Logitheque {
+            id: vueLogitheque
+            objectName: "vueLogitheque"
+            x: 28
+            y: 26
+            width: parent.width - 56
+            hauteur: hub.hauteurAccueil
+            actif: hub.vue === "logitheque" && hub.ouvert
+            opacity: hub.vue === "logitheque" ? 1 : 0
             visible: opacity > 0
             Behavior on opacity {
                 NumberAnimation { duration: Theme.duree }

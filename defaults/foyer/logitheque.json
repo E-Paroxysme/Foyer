@@ -1,0 +1,66 @@
+{
+  "_": "Géré par Foyer. Catalogue de la logithèque (sélection). Source : flathub (Flatpak), arch (dépôts officiels) ou aur. « aussi » : autres noms qui comptent comme « déjà installé ».",
+  "categories": [
+    { "id": "internet", "nom": "INTERNET" },
+    { "id": "ecole", "nom": "ÉCOLE" },
+    { "id": "creation", "nom": "CRÉATION" },
+    { "id": "sciences", "nom": "SCIENCES" },
+    { "id": "jeux", "nom": "JEUX" },
+    { "id": "outils", "nom": "OUTILS" }
+  ],
+  "applications": [
+    { "id": "org.mozilla.Thunderbird", "source": "flathub", "nom": "Thunderbird", "description": "Courriel et agenda", "categorie": "internet", "aussi": ["thunderbird"] },
+    { "id": "org.signal.Signal", "source": "flathub", "nom": "Signal", "description": "Messagerie chiffrée", "categorie": "internet" },
+    { "id": "org.telegram.desktop", "source": "flathub", "nom": "Telegram", "description": "Messagerie", "categorie": "internet" },
+    { "id": "com.discordapp.Discord", "source": "flathub", "nom": "Discord", "description": "Discussions vocales et textuelles", "categorie": "internet" },
+    { "id": "com.spotify.Client", "source": "flathub", "nom": "Spotify", "description": "Musique en ligne", "categorie": "internet" },
+    { "id": "us.zoom.Zoom", "source": "flathub", "nom": "Zoom", "description": "Visioconférence", "categorie": "internet" },
+    { "id": "com.github.IsmaelMartinez.teams_for_linux", "source": "flathub", "nom": "Teams", "description": "Microsoft Teams (non officiel)", "categorie": "internet" },
+    { "id": "org.qbittorrent.qBittorrent", "source": "flathub", "nom": "qBittorrent", "description": "Téléchargements torrent", "categorie": "internet" },
+
+    { "id": "org.onlyoffice.desktopeditors", "source": "flathub", "nom": "ONLYOFFICE", "description": "Bureautique très compatible Word, Excel, PowerPoint", "categorie": "ecole" },
+    { "id": "org.libreoffice.LibreOffice", "source": "flathub", "nom": "LibreOffice", "description": "Traitement de texte, tableur, présentations", "categorie": "ecole", "aussi": ["libreoffice-fresh", "libreoffice-still"] },
+    { "id": "com.github.xournalpp.xournalpp", "source": "flathub", "nom": "Xournal++", "description": "Annoter des PDF, prendre des notes au stylet", "categorie": "ecole", "aussi": ["xournalpp"] },
+    { "id": "org.geogebra.GeoGebra", "source": "flathub", "nom": "GeoGebra", "description": "Géométrie et graphiques de fonctions", "categorie": "ecole" },
+    { "id": "net.ankiweb.Anki", "source": "flathub", "nom": "Anki", "description": "Cartes de révision à répétition espacée", "categorie": "ecole" },
+    { "id": "org.zotero.Zotero", "source": "flathub", "nom": "Zotero", "description": "Bibliographie et sources", "categorie": "ecole" },
+    { "id": "md.obsidian.Obsidian", "source": "flathub", "nom": "Obsidian", "description": "Notes reliées en Markdown", "categorie": "ecole" },
+    { "id": "org.kde.okular", "source": "flathub", "nom": "Okular", "description": "Lecteur de documents avec annotations", "categorie": "ecole" },
+
+    { "id": "org.gimp.GIMP", "source": "flathub", "nom": "GIMP", "description": "Retouche photo", "categorie": "creation", "aussi": ["gimp"] },
+    { "id": "org.inkscape.Inkscape", "source": "flathub", "nom": "Inkscape", "description": "Dessin vectoriel", "categorie": "creation", "aussi": ["inkscape"] },
+    { "id": "org.kde.krita", "source": "flathub", "nom": "Krita", "description": "Peinture numérique", "categorie": "creation" },
+    { "id": "org.blender.Blender", "source": "flathub", "nom": "Blender", "description": "3D, animation, montage", "categorie": "creation" },
+    { "id": "org.kde.kdenlive", "source": "flathub", "nom": "Kdenlive", "description": "Montage vidéo", "categorie": "creation" },
+    { "id": "org.shotcut.Shotcut", "source": "flathub", "nom": "Shotcut", "description": "Montage vidéo simple", "categorie": "creation" },
+    { "id": "com.obsproject.Studio", "source": "flathub", "nom": "OBS Studio", "description": "Enregistrer et diffuser l'écran", "categorie": "creation" },
+    { "id": "org.audacityteam.Audacity", "source": "flathub", "nom": "Audacity", "description": "Enregistrer et éditer du son", "categorie": "creation" },
+    { "id": "org.darktable.Darktable", "source": "flathub", "nom": "darktable", "description": "Développement de photos RAW", "categorie": "creation" },
+    { "id": "fr.handbrake.ghb", "source": "flathub", "nom": "HandBrake", "description": "Convertir des vidéos", "categorie": "creation" },
+
+    { "id": "org.freecad.FreeCAD", "source": "flathub", "nom": "FreeCAD", "description": "Conception 3D paramétrique", "categorie": "sciences", "aussi": ["freecad"] },
+    { "id": "org.kicad.KiCad", "source": "flathub", "nom": "KiCad", "description": "Schémas et circuits imprimés", "categorie": "sciences", "aussi": ["kicad"] },
+    { "id": "cc.arduino.IDE2", "source": "flathub", "nom": "Arduino IDE", "description": "Programmer les cartes Arduino", "categorie": "sciences", "aussi": ["arduino-ide-bin"] },
+    { "id": "org.thonny.Thonny", "source": "flathub", "nom": "Thonny", "description": "Python pour débuter", "categorie": "sciences" },
+    { "id": "org.octave.Octave", "source": "flathub", "nom": "GNU Octave", "description": "Calcul numérique, proche de Matlab", "categorie": "sciences" },
+    { "id": "org.fritzing.Fritzing", "source": "flathub", "nom": "Fritzing", "description": "Montages électroniques sur plaque d'essai", "categorie": "sciences" },
+    { "id": "com.ultimaker.cura", "source": "flathub", "nom": "UltiMaker Cura", "description": "Préparer une impression 3D", "categorie": "sciences" },
+    { "id": "org.raspberrypi.rpi-imager", "source": "flathub", "nom": "Raspberry Pi Imager", "description": "Préparer la carte SD d'un Raspberry Pi", "categorie": "sciences" },
+
+    { "id": "com.valvesoftware.Steam", "source": "flathub", "nom": "Steam", "description": "Jeux, dont les jeux Windows (Proton)", "categorie": "jeux", "aussi": ["steam"] },
+    { "id": "com.heroicgameslauncher.hgl", "source": "flathub", "nom": "Heroic", "description": "Jeux Epic, GOG et Amazon", "categorie": "jeux" },
+    { "id": "net.lutris.Lutris", "source": "flathub", "nom": "Lutris", "description": "Tous les jeux au même endroit", "categorie": "jeux" },
+    { "id": "org.prismlauncher.PrismLauncher", "source": "flathub", "nom": "Prism Launcher", "description": "Minecraft (Java), versions et mods", "categorie": "jeux" },
+    { "id": "net.supertuxkart.SuperTuxKart", "source": "flathub", "nom": "SuperTuxKart", "description": "Course de karts", "categorie": "jeux" },
+    { "id": "org.libretro.RetroArch", "source": "flathub", "nom": "RetroArch", "description": "Émulateur de consoles rétro", "categorie": "jeux" },
+
+    { "id": "it.mijorus.gearlever", "source": "flathub", "nom": "Gear Lever", "description": "Ranger les AppImage dans les applications", "categorie": "outils" },
+    { "id": "com.usebottles.bottles", "source": "flathub", "nom": "Bottles", "description": "Lancer de petits logiciels Windows", "categorie": "outils" },
+    { "id": "org.gnome.Boxes", "source": "flathub", "nom": "Boxes", "description": "Machines virtuelles (Windows, autres Linux)", "categorie": "outils" },
+    { "id": "org.videolan.VLC", "source": "flathub", "nom": "VLC", "description": "Lit toutes les vidéos", "categorie": "outils" },
+    { "id": "org.keepassxc.KeePassXC", "source": "flathub", "nom": "KeePassXC", "description": "Mots de passe, hors ligne", "categorie": "outils" },
+    { "id": "com.bitwarden.desktop", "source": "flathub", "nom": "Bitwarden", "description": "Mots de passe synchronisés", "categorie": "outils" },
+    { "id": "io.github.flattool.Warehouse", "source": "flathub", "nom": "Warehouse", "description": "Gérer les applications Flatpak en détail", "categorie": "outils" },
+    { "id": "org.localsend.localsend_app", "source": "flathub", "nom": "LocalSend", "description": "Envoyer des fichiers entre appareils", "categorie": "outils" }
+  ]
+}

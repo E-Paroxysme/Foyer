@@ -16,4 +16,10 @@ flatpak:me.proton.Mail
 flatpak:me.proton.Pass
 flatpak:com.protonvpn.www
 flatpak:com.github.tchx84.Flatseal
+# Firefox en plus de LibreWolf (sites qui demandent la lecture protégée : Netflix…)
+firefox
+firefox-i18n-fr
+# AppImage : fuse2 pour les lancer, Gear Lever pour les ranger dans les applications
+fuse2
+flatpak:it.mijorus.gearlever
 flatpak:fr.romainvigier.MetadataCleaner

@@ -77,9 +77,11 @@ Connecte-toi avec ton utilisateur. Si tu es en Wi-Fi : `nmtui`. Puis :
 curl -fsSL https://raw.githubusercontent.com/E-Paroxysme/Foyer/main/install.sh | bash
 ```
 
-Le script te demande d'abord quels **groupes de logiciels optionnels** installer
-(bureautique, création, SI, SNT, développement). Une barre de progression
-globale indique ensuite l'avancement. Compte 15 à 60 minutes selon la connexion
+L'installateur (écran texte aux couleurs Atelier) pose quatre questions : les
+**groupes de logiciels** en plus (bureautique, création, développement, jeux, SI,
+SNT), le **thème**, l'**écran de démarrage animé** et l'**écran de connexion**
+(facultatifs), puis un récapitulatif. Une barre de progression globale indique
+ensuite l'avancement, et il propose de redémarrer à la fin. Compte 15 à 60 minutes selon la connexion
 et les groupes choisis. Redémarre à la fin : Hyprland se
 lance tout seul après la connexion.
 
@@ -118,6 +120,25 @@ jour disponibles sont signalées par une notification (vérification toutes les 
 Réglages › Système : stockage (« Libérer de la place »), sauvegarde sur USB
 (Déjà Dup) et liaison avec le téléphone (KDE Connect, réseaux locaux seulement).
 Toutes les applications : clic droit pour désinstaller.
+
+**Logithèque** (bouton « Logithèque » du hub, touche LOGICIELS en Atelier, ou
+« installer » dans la recherche) : une sélection par catégories (internet, école,
+création, sciences, jeux, outils) et la recherche dans Flathub, les dépôts d'Arch
+et l'AUR. Installer, ouvrir, retirer d'un clic ; le mot de passe est demandé par
+la fenêtre du système. Les paquets AUR viennent de la communauté (non vérifiés par
+Arch). `foyer update` met aussi à jour l'AUR et les Flatpak. En ligne de commande :
+`foyer-logitheque chercher <mots>`.
+
+**AppImage** : un double-clic les lance (fuse2) ; Gear Lever les range dans les
+applications. **Firefox** est installé à côté de LibreWolf (sans télémétrie ;
+Netflix, Disney+ et les sites à lecture protégée y marchent).
+
+**Jeux** : `foyer installer jeux` active les bibliothèques 32 bits d'Arch
+(multilib) et installe Steam, Heroic (Epic, GOG, Amazon), Lutris, ProtonPlus,
+gamemode et MangoHud, avec les pilotes 32 bits de la carte graphique. Les jeux à
+anti-triche intégré au noyau de Windows (Valorant, League of Legends, Fortnite…)
+ne marchent pas sous Linux. Sur un portable avec carte NVIDIA, le bureau reste
+sur la puce Intel/AMD ; `prime-run <jeu>` lance un jeu sur la NVIDIA.
 
 La recherche du hub fouille aussi **dans le texte** des documents (PDF, Word,
 LibreOffice… de Documents, Bureau et Téléchargements), avec ripgrep-all : les
