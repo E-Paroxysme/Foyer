@@ -39,6 +39,18 @@ verifier_prerequis() {
     sudo systemctl restart systemd-resolved
     sleep 2
   fi
+  if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
+     && [[ -f /etc/systemd/resolved.conf.d/foyer-dns.conf ]] \
+     && timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
+    # Quad9 injoignable même en clair (réseau qui impose son propre DNS) :
+    # on passe sur le DNS du réseau.
+    avertir "Ce réseau bloque Quad9 : DNS du réseau utilisé (Réglages › Confidentialité pour changer)."
+    mkdir -p "$FOYER_CONFIG/foyer" && echo reseau >"$FOYER_CONFIG/foyer/dns"
+    sudo rm -f /etc/systemd/resolved.conf.d/foyer-dns.conf
+    sudo systemctl restart systemd-resolved
+    sudo systemctl restart NetworkManager 2>/dev/null || true
+    sleep 5
+  fi
   if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
     if timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
       erreur "Internet répond, mais pas la résolution des noms (DNS). Voir « DNS chiffré » dans le README."

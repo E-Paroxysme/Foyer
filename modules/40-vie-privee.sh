@@ -7,7 +7,18 @@ pacman_installer ufw
 
 # --- Pare-feu : tout bloquer en entrée, tout autoriser en sortie -----------
 info "Pare-feu (ufw) : entrées bloquées par défaut"
-sudo ufw default deny incoming >/dev/null
+# Après une mise à jour du noyau, le pare-feu ne peut plus se régler avant le
+# redémarrage (modules du noyau en cours d'exécution supprimés) : on prévient et
+# on continue, plutôt que d'arrêter toute la mise à jour.
+pare_feu=1
+if [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
+  avertir "Le noyau a été mis à jour : pare-feu réglé au prochain « foyer update », après redémarrage."
+  pare_feu=0
+elif ! sudo ufw default deny incoming >/dev/null 2>&1; then
+  avertir "Le pare-feu (ufw) n'a pas pu être réglé ; détails : sudo ufw default deny incoming"
+  pare_feu=0
+fi
+if [[ "$pare_feu" == 1 ]]; then
 sudo ufw default allow outgoing >/dev/null
 # KDE Connect (téléphone) : ports ouverts seulement pour les réseaux locaux privés.
 for reseau in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
@@ -17,8 +28,9 @@ for reseau in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
     sudo ufw allow from "$reseau" to any port 53317 proto "$proto" comment "LocalSend" >/dev/null 2>&1 || true
   done
 done
-sudo ufw --force enable >/dev/null
+sudo ufw --force enable >/dev/null || avertir "Le pare-feu (ufw) n'a pas pu être activé."
 activer_service ufw
+fi
 
 # --- DNS chiffré (DNS-over-TLS vers Quad9) ----------------------------------
 # Trois modes (Réglages › Confidentialité, ou ~/.config/foyer/dns) :
