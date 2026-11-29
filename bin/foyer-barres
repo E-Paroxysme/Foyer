@@ -1,0 +1,12 @@
+#!/bin/sh
+# Géré par Foyer. À l'ouverture de session : charge l'extension des barres de
+# titre (hyprbars). Si Hyprland a été mis à jour depuis sa compilation, elle ne
+# se charge plus (« Outdated headers ») : on ouvre un terminal qui la recompile
+# (foyer update barres, 2 à 5 minutes, mot de passe demandé une fois).
+hyprpm reload -n >/dev/null 2>&1
+etat="${XDG_STATE_HOME:-$HOME/.local/state}/foyer"
+[ -f "$etat/barres-actives" ] || exit 0
+sleep 2
+hyprctl plugin list 2>/dev/null | grep -qi hyprbars && exit 0
+notify-send -a Foyer "Barres de titre" "Hyprland a été mis à jour : l'extension des barres se recompile (2 à 5 minutes)."
+exec uwsm app -- foot -T "Foyer : barres de titre" sh -c "$HOME/.local/share/foyer/bin/foyer update barres; echo; printf 'Entrée pour fermer… '; read _"

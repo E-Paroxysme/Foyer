@@ -169,13 +169,17 @@ def cmd_ouvrir(args):
     source, ident = args[0], args[1]
     if source == "flathub":
         cible = ident
+        if not Path(f"/var/lib/flatpak/exports/share/applications/{ident}.desktop").exists():
+            subprocess.Popen(["uwsm", "app", "--", "flatpak", "run", ident], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
     else:
         fichiers = [l for l in sortie(["pacman", "-Qlq", ident]).splitlines()
                     if re.search(r"/share/applications/[^/]+\.desktop$", l)]
         if not fichiers:
             sys.exit("Pas de fenêtre à ouvrir : c'est un outil en ligne de commande.")
         cible = Path(fichiers[0]).stem
-    subprocess.Popen(["uwsm", "app", "--", "gtk-launch", cible], start_new_session=True,
+    subprocess.Popen(["uwsm", "app", "--", cible + ".desktop"], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

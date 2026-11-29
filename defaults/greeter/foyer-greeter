@@ -8,7 +8,7 @@ ECHECS=/tmp/foyer-greeter-echecs
 SESSION="uwsm start hyprland-uwsm.desktop"
 
 texte() {
-  exec tuigreet --time --remember --asterisks --greeting "Foyer : écran de connexion de secours" --cmd "$SESSION"
+  exec tuigreet --time --remember --asterisks --greeting "Foyer : écran de connexion de secours (détails : /tmp/foyer-greeter.log)" --cmd "$SESSION"
 }
 
 n=$(cat "$ECHECS" 2>/dev/null || echo 0)
@@ -16,10 +16,18 @@ n=$(cat "$ECHECS" 2>/dev/null || echo 0)
 command -v cage >/dev/null && command -v qs >/dev/null && [ -f /usr/share/foyer/greeter/shell.qml ] || texte
 
 export XKB_DEFAULT_LAYOUT=fr
+# Machines virtuelles et cartes sans accélération : curseur logiciel, rendu
+# logiciel permis. Cache de Quickshell hors du dossier personnel du greeter.
+export WLR_NO_HARDWARE_CURSORS=1
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export XDG_CACHE_HOME=/tmp/foyer-greeter-cache
 export QT_QPA_PLATFORM=wayland
 export LANG=fr_FR.UTF-8
-cage -s -- qs -p /usr/share/foyer/greeter
+# Journal de chaque essai : /tmp/foyer-greeter.log (lisible après connexion)
+{ echo "=== $(date) essai $((n + 1))"; } >>/tmp/foyer-greeter.log 2>/dev/null
+cage -s -- qs -p /usr/share/foyer/greeter >>/tmp/foyer-greeter.log 2>&1
 code=$?
+echo "=== code de sortie : $code" >>/tmp/foyer-greeter.log 2>/dev/null
 # Une session lancée normalement fait quitter le greeter avec le code 0 (cage
 # rend le code de qs) ; tout autre code est compté comme un échec.
 if [ "$code" -ne 0 ]; then

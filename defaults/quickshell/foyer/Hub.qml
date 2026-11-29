@@ -674,7 +674,10 @@ PanelWindow {
         id: panneau
         property real apparition: 1
         width: Math.min(Theme.retro ? 760 : 720, hub.width - 48)
-        height: Math.min((hub.vue === "accueil" ? vueAccueil.implicitHeight : hub.hauteurAccueil) + 52, hub.height - y - 16)
+        // Vues compactes (mixeur, radio, calculatrice, météo) : le panneau prend
+        // leur hauteur, sans grand vide en dessous.
+        readonly property var vueCompacte: ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo })[hub.vue] || null
+        height: Math.min((hub.vue === "accueil" ? vueAccueil.implicitHeight : (vueCompacte ? Math.min(vueCompacte.implicitHeight + 10, hub.hauteurAccueil) : hub.hauteurAccueil)) + 52, hub.height - y - 16)
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(24, Math.min(48, hub.height * 0.05))
         radius: Theme.arrondiPanneau
@@ -700,12 +703,16 @@ PanelWindow {
                     panneau.apparition = 0;
                 }
             }
-            NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 150; easing.type: Easing.OutCubic }
+            // Environ 0,3 s en tout : le contenu apparaît pendant l'ouverture.
+            NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 90; easing.type: Easing.OutCubic }
             ParallelAnimation {
-                NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 190; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
-                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 280 }
+                NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 150; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
+                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 200 }
+                SequentialAnimation {
+                    PauseAnimation { duration: 70 }
+                    NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 120 }
+                }
             }
-            NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 160 }
         }
         Behavior on height {
             NumberAnimation {
@@ -1167,7 +1174,11 @@ PanelWindow {
                                     color: Theme.etiquette
                                     font.family: Theme.policeMono
                                     font.pixelSize: 10
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.5
+                                    // Deux lignes au plus : « METTRE À JOUR » ne se coupe plus
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    lineHeight: 0.95
                                     elide: Text.ElideRight
                                 }
                             }
