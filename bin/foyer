@@ -264,7 +264,8 @@ case "$cmd" in
     verifier_prerequis
     # Installateur Atelier (choix des logiciels, du thème, du démarrage) quand on
     # est devant le clavier ; sinon (FOYER_GROUPES, script) on garde l'ancien déroulé.
-    if [[ -t 0 && -z "${FOYER_GROUPES:-}" ]] && command -v gum >/dev/null; then
+    # (FOYER_CHOIX_FAITS : choix déjà faits par l'installation depuis la clé, live.sh)
+    if [[ -t 0 && -z "${FOYER_GROUPES:-}" && -z "${FOYER_CHOIX_FAITS:-}" ]] && command -v gum >/dev/null; then
       bash "$FOYER_DIR/bin/foyer-installateur" || exit 1
     fi
     installer_commande

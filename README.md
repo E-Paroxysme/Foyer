@@ -20,6 +20,22 @@ le relais (hub simple, notifications par mako).
 
 ## Installation
 
+### Installation express (tout en une commande, depuis la clé)
+
+Démarre sur la clé d'installation Arch (Secure Boot désactivé dans le BIOS),
+connecte-toi à Internet (câble, ou Wi-Fi avec `iwctl` comme plus bas), puis :
+
+```
+bash <(curl -fsSL https://raw.githubusercontent.com/E-Paroxysme/Foyer/main/live.sh)
+```
+
+L'installateur Atelier demande le disque à effacer, ton compte, la phrase de
+chiffrement, le nom de la machine et les choix de Foyer, montre un récapitulatif
+et ne touche à rien avant que tu aies tapé le nom du disque. Il installe Arch
+(Btrfs chiffré, GRUB, français), recopie ton Wi-Fi ; au redémarrage, Foyer
+s'installe tout seul à la première connexion. La méthode pas à pas ci-dessous
+(archinstall) reste valable.
+
 ### 1. Préparer la clé USB
 
 Télécharge l'ISO officielle sur <https://archlinux.org/download/> et copie-la sur

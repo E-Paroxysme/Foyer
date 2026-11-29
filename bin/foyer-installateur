@@ -37,7 +37,7 @@ ACCENT=9 ENCRE=7 DISCRET=6 AFFICHEUR=11
 
 titre() {  # titre <étape> <texte>
   clear
-  gum style --foreground "$DISCRET" --margin "1 2 0 2" "FOYER · INSTALLATION · ÉTAPE $1 / 4"
+  gum style --foreground "$DISCRET" --margin "1 2 0 2" "FOYER · INSTALLATION · ÉTAPE $(( $1 + ${FOYER_ETAPE_DECALAGE:-0} )) / ${FOYER_ETAPES:-4}"
   gum style --foreground "$ENCRE" --bold --margin "0 2 1 2" "$2"
 }
 note() { gum style --foreground "$DISCRET" --margin "0 2" "$@"; }
@@ -157,7 +157,9 @@ etape_resume() {
 }
 
 # --- Déroulé -------------------------------------------------------------------
-accueil
+# FOYER_LIVE=1 : appelé par live.sh (installation depuis la clé), qui a déjà
+# son propre accueil et sa confirmation finale.
+[[ -n "${FOYER_LIVE:-}" ]] || accueil
 [[ -f "$C/groupes" ]] && mapfile -t GROUPES < <(sed '/^$/d' "$C/groupes")
 while :; do
   etape_logiciels
@@ -173,6 +175,7 @@ tmp="$(mktemp)" && jq --arg b "$THEME" '.base = $b' "$perso" >"$tmp" && mv "$tmp
 echo "$DEMARRAGE" >"$C/demarrage"
 echo "$CONNEXION" >"$C/connexion"
 
+[[ -n "${FOYER_LIVE:-}" ]] && exit 0
 clear
 gum style --foreground "$ACCENT" --bold --margin "1 2" "C'EST PARTI."
 note "Foyer s'installe. Tu peux laisser l'ordinateur faire ; la barre montre l'avancement."

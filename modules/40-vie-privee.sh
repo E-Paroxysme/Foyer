@@ -58,6 +58,19 @@ Domains=~.
 EOF
 fi
 sudo systemctl restart systemd-resolved || true
+# Si Quad9 ne répond pas sur ce réseau (il impose son propre DNS), on passe sur
+# le DNS du réseau : sinon la suite de l'installation n'aurait plus Internet.
+if [[ "$mode_dns" != reseau ]]; then
+  sleep 2
+  if ! timeout 8 resolvectl query archlinux.org >/dev/null 2>&1 && ! timeout 8 resolvectl query archlinux.org >/dev/null 2>&1; then
+    avertir "Ce réseau bloque Quad9 : DNS du réseau utilisé (Réglages › Confidentialité pour changer)."
+    mkdir -p "$FOYER_CONFIG/foyer" && echo reseau >"$FOYER_CONFIG/foyer/dns"
+    sudo rm -f /etc/systemd/resolved.conf.d/foyer-dns.conf
+    sudo systemctl restart systemd-resolved || true
+    sudo systemctl restart NetworkManager 2>/dev/null || true
+    sleep 4
+  fi
+fi
 sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
 # --- Adresse MAC aléatoire --------------------------------------------------
