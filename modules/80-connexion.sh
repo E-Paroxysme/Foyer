@@ -8,7 +8,7 @@
 set -euo pipefail
 source "$FOYER_DIR/modules/commun.sh"
 
-choix() { sed -n '1p' "$FOYER_CONFIG/foyer/$1" 2>/dev/null | tr -d '[:space:]'; }
+choix() { sed -n '1p' "$FOYER_CONFIG/foyer/$1" 2>/dev/null | tr -d '[:space:]' || true; }
 CONNEXION="$(choix connexion)"
 DEMARRAGE="$(choix demarrage)"
 mkdir -p "$FOYER_ETAT"

@@ -77,7 +77,7 @@ menage_disque() {
   sudo journalctl --vacuum-size=100M >/dev/null 2>&1 || true
   if command -v snapper >/dev/null && sudo snapper -c root list >/dev/null 2>&1; then
     local nums
-    nums="$(sudo snapper -c root --csvout list --columns number 2>/dev/null | tail -n +2 | grep -vx 0 | head -n -3 | tr '\n' ' ')"
+    nums="$(sudo snapper -c root --csvout list --columns number 2>/dev/null | tail -n +2 | grep -vx 0 | head -n -3 | tr '\n' ' ' || true)"
     [[ -n "${nums// }" ]] && sudo snapper -c root delete $nums >/dev/null 2>&1 || true
   fi
   sync

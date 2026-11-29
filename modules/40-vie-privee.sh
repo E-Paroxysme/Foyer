@@ -38,7 +38,7 @@ fi
 #           Quad9 : ne coupe jamais Internet (port 853 bloqué, VM, box…) ;
 #   strict  toujours chiffré : plus rien ne marche si le réseau bloque le port 853 ;
 #   reseau  DNS donné par le réseau (Wi-Fi d'hôtel ou de gare à page de connexion).
-mode_dns="$(sed -n '1p' "$FOYER_CONFIG/foyer/dns" 2>/dev/null | tr -d '[:space:]')"
+mode_dns="$(sed -n '1p' "$FOYER_CONFIG/foyer/dns" 2>/dev/null | tr -d '[:space:]' || true)"
 case "$mode_dns" in strict|reseau) ;; *) mode_dns=souple ;; esac
 activer_service systemd-resolved
 if [[ "$mode_dns" == reseau ]]; then
