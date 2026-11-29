@@ -15,17 +15,23 @@ avertir() { printf '\033[1;33m  !! %s\033[0m\n' "$*"; _ecrire "!! $*"; }
 succes()  { printf '\n\033[1;32m%s\033[0m\n' "$*"; _ecrire "OK $*"; }
 erreur()  { printf '\033[1;31m  XX %s\033[0m\n' "$*" >&2; _ecrire "XX $*"; exit 1; }
 
-verifier_prerequis() {
+verifier_prerequis() {  # verifier_prerequis [minimum en Go, 6 par défaut]
   [[ $EUID -eq 0 ]] && erreur "Lance Foyer avec ton utilisateur, pas en root."
   [[ -f /etc/arch-release ]] || erreur "Foyer est prévu pour Arch Linux."
-  # Foyer et ses logiciels prennent environ 10 Go ; en dessous de 6 Go libres,
-  # l'installation s'arrêterait en cours de route.
-  local libre
+  # Installation : Foyer et ses logiciels prennent environ 10 Go, 6 au minimum.
+  # Mise à jour : 2 Go suffisent. En dessous, on fait d'abord le ménage sans
+  # risque (vieux paquets, Flatpak inutilisés, journaux) avant d'abandonner.
+  local minimum="${1:-6}" libre
   libre="$(df --output=avail -BG / 2>/dev/null | tail -1 | tr -dc '0-9')"
-  if [[ -n "$libre" && "$libre" -lt 6 ]]; then
-    erreur "Seulement ${libre} Go libres sur le disque : il en faut au moins 6 (10 conseillés). Libère de la place (sudo pacman -Scc) ou agrandis le disque."
-  elif [[ -n "$libre" && "$libre" -lt 12 ]]; then
-    avertir "Seulement ${libre} Go libres sur le disque : ça peut être juste (10 Go conseillés)."
+  if [[ -n "$libre" && "$libre" -lt "$minimum" ]]; then
+    info "Peu de place (${libre} Go) : ménage automatique…"
+    menage_disque
+    libre="$(df --output=avail -BG / 2>/dev/null | tail -1 | tr -dc '0-9')"
+  fi
+  if [[ -n "$libre" && "$libre" -lt "$minimum" ]]; then
+    erreur "Seulement ${libre} Go libres sur le disque, même après le ménage : il en faut ${minimum}. Agrandis le disque (machine virtuelle : 40 Go conseillés) ou supprime des fichiers."
+  elif [[ -n "$libre" && "$libre" -lt $((minimum * 2)) ]]; then
+    avertir "Seulement ${libre} Go libres sur le disque : ça peut être juste."
   fi
   info "Vérification de la connexion Internet…"
   if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
@@ -59,6 +65,22 @@ verifier_prerequis() {
   fi
   info "Droits administrateur (mot de passe de ton utilisateur)…"
   sudo -v || erreur "sudo est nécessaire."
+}
+
+# Ménage sans risque : cache des paquets (garde la dernière version), paquets
+# devenus inutiles côté Flatpak, journaux système au-delà de 100 Mo, et
+# instantanés Btrfs au-delà des 3 plus récents (ils gardent d'anciens fichiers).
+menage_disque() {
+  sudo pacman -Sc --noconfirm >/dev/null 2>&1 || true
+  command -v paccache >/dev/null && sudo paccache -qrk1 >/dev/null 2>&1 || true
+  command -v flatpak >/dev/null && sudo flatpak uninstall --unused -y --noninteractive >/dev/null 2>&1 || true
+  sudo journalctl --vacuum-size=100M >/dev/null 2>&1 || true
+  if command -v snapper >/dev/null && sudo snapper -c root list >/dev/null 2>&1; then
+    local nums
+    nums="$(sudo snapper -c root --csvout list --columns number 2>/dev/null | tail -n +2 | grep -vx 0 | head -n -3 | tr '\n' ' ')"
+    [[ -n "${nums// }" ]] && sudo snapper -c root delete $nums >/dev/null 2>&1 || true
+  fi
+  sync
 }
 
 # Lit une liste de paquets : un par ligne, « # » pour les commentaires.

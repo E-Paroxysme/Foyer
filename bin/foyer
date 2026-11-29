@@ -281,7 +281,7 @@ case "$cmd" in
     fi
     ;;
   update)
-    verifier_prerequis
+    verifier_prerequis 2
     if [[ -z "$DEJA_RELANCE" ]]; then
       mettre_a_jour_depot
       installer_commande
