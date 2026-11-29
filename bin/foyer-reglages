@@ -160,9 +160,18 @@ def cmd_etat(_a):
         "heure": {"auto": td.get("NTP") == "yes", "fuseau": td.get("Timezone", "")},
         "defauts": defauts,
         "confidentialite": {"recents": gs("org.gnome.desktop.privacy", "remember-recent-files") != "false",
-                            "corbeille": gs("org.gnome.desktop.privacy", "remove-old-trash-files") == "true"},
+                            "corbeille": gs("org.gnome.desktop.privacy", "remove-old-trash-files") == "true",
+                            "dns": mode_dns()},
         "foyer": {"version": version},
     }, ensure_ascii=False))
+
+
+def mode_dns():
+    try:
+        texte = Path("/etc/systemd/resolved.conf.d/foyer-dns.conf").read_text()
+    except OSError:
+        return "reseau"
+    return "strict" if "DNSOverTLS=yes" in texte else "souple"
 
 
 # --- Wi-Fi (NetworkManager) -------------------------------------------------------
@@ -483,6 +492,18 @@ def cmd_confidentialite(a):
             lancer(["gsettings", "set", "org.gnome.desktop.privacy", "remove-old-trash-files", oui])
         elif cle == "presse-papier":
             lancer(["cliphist", "wipe"])
+        elif cle == "dns" and val in ("souple", "strict", "reseau"):
+            (CONFIG / "foyer").mkdir(parents=True, exist_ok=True)
+            (CONFIG / "foyer/dns").write_text(val + "\n")
+            f = "/etc/systemd/resolved.conf.d/foyer-dns.conf"
+            if val == "reseau":
+                script = f"rm -f {f}"
+            else:
+                tls = "yes" if val == "strict" else "opportunistic"
+                script = (f"mkdir -p /etc/systemd/resolved.conf.d && printf '%s\\n' '# Géré par Foyer (mode {val}). Changer : Réglages › Confidentialité' "
+                          f"'[Resolve]' 'DNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net 2620:fe::9#dns.quad9.net' "
+                          f"'FallbackDNS=' 'DNSOverTLS={tls}' 'Domains=~.' > {f}")
+            sys.exit(lancer(["pkexec", "sh", "-c", script + " && systemctl restart systemd-resolved"], 60))
 
 
 def cmd_heure(a):

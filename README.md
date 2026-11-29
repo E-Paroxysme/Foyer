@@ -266,8 +266,12 @@ remplacés à chaque mise à jour.
 
 - Disque chiffré (choisi dans archinstall).
 - Pare-feu : toutes les connexions entrantes bloquées.
-- DNS chiffré (DNS-over-TLS vers Quad9). Si un Wi-Fi public n'affiche pas sa page
-  de connexion : `sudo rm /etc/systemd/resolved.conf.d/foyer-dns.conf && sudo systemctl restart systemd-resolved`.
+- DNS chiffré vers Quad9, trois modes dans Réglages › Confidentialité : **souple**
+  (par défaut : chiffré quand le réseau le permet, sinon en clair, Internet ne
+  coupe jamais), **strict** (toujours chiffré ; plus rien ne marche si le réseau
+  bloque le port 853) et **réseau** (DNS de la box, pour les Wi-Fi d'hôtel ou de
+  gare à page de connexion). Si le mode strict bloque, `foyer update` repasse
+  tout seul en souple.
 - Adresse MAC différente par réseau et par démarrage.
 - Avahi désactivé, Bluetooth éteint au démarrage.
 - Télémétrie de VS Code désactivée.

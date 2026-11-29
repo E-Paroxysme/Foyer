@@ -21,19 +21,30 @@ sudo ufw --force enable >/dev/null
 activer_service ufw
 
 # --- DNS chiffré (DNS-over-TLS vers Quad9) ----------------------------------
-# Attention : certains Wi-Fi publics à page de connexion (hôtels, gares) peuvent
-# ne pas s'afficher avec un DNS imposé. Désactivation : supprimer le fichier
-# /etc/systemd/resolved.conf.d/foyer-dns.conf puis : sudo systemctl restart systemd-resolved
-info "DNS chiffré (systemd-resolved, DNS-over-TLS, Quad9)"
-ecrire_systeme /etc/systemd/resolved.conf.d/foyer-dns.conf <<'EOF' || true
-# Géré par Foyer
+# Trois modes (Réglages › Confidentialité, ou ~/.config/foyer/dns) :
+#   souple  (par défaut) chiffré quand le réseau le permet, sinon en clair vers
+#           Quad9 : ne coupe jamais Internet (port 853 bloqué, VM, box…) ;
+#   strict  toujours chiffré : plus rien ne marche si le réseau bloque le port 853 ;
+#   reseau  DNS donné par le réseau (Wi-Fi d'hôtel ou de gare à page de connexion).
+mode_dns="$(sed -n '1p' "$FOYER_CONFIG/foyer/dns" 2>/dev/null | tr -d '[:space:]')"
+case "$mode_dns" in strict|reseau) ;; *) mode_dns=souple ;; esac
+activer_service systemd-resolved
+if [[ "$mode_dns" == reseau ]]; then
+  info "DNS : celui du réseau (choix de l'utilisateur)"
+  sudo rm -f /etc/systemd/resolved.conf.d/foyer-dns.conf
+else
+  info "DNS chiffré (Quad9, mode $mode_dns)"
+  tls=opportunistic
+  [[ "$mode_dns" == strict ]] && tls=yes
+  ecrire_systeme /etc/systemd/resolved.conf.d/foyer-dns.conf <<EOF || true
+# Géré par Foyer (mode $mode_dns). Changer : Réglages › Confidentialité
 [Resolve]
 DNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net 2620:fe::9#dns.quad9.net
 FallbackDNS=
-DNSOverTLS=yes
+DNSOverTLS=$tls
 Domains=~.
 EOF
-activer_service systemd-resolved
+fi
 sudo systemctl restart systemd-resolved || true
 sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 

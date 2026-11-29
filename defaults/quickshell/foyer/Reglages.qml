@@ -1678,6 +1678,34 @@ Item {
                     valeur: "Signalés par la pastille dès qu'ils servent"
                 }
             }
+            // DNS : qui voit les sites que tu visites
+            Carte {
+                Layout.fillWidth: true
+                Etiquette { texte: "Noms des sites (DNS)" }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Theme.discret
+                    font.family: Theme.police
+                    font.pixelSize: 12
+                    text: "Souple : chiffré vers Quad9 quand le réseau le permet, sinon en clair, Internet ne coupe jamais. Strict : toujours chiffré, mais plus rien ne marche si le réseau le bloque. Réseau : celui de la box ou du Wi-Fi, utile pour les Wi-Fi d'hôtel ou de gare à page de connexion."
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    readonly property string mode: reglages.etat.confidentialite ? (reglages.etat.confidentialite.dns || "souple") : "souple"
+                    Repeater {
+                        model: [["souple", "Souple"], ["strict", "Strict"], ["reseau", "Réseau"]]
+                        delegate: Bouton {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            texte: modelData[1]
+                            plein: parent.mode === modelData[0]
+                            onClic: reglages.agir(["confidentialite", "dns=" + modelData[0]], () => reglages.lireEtat(), "Changement refusé.")
+                        }
+                    }
+                }
+            }
         }
     }
 

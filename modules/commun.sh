@@ -28,6 +28,17 @@ verifier_prerequis() {
     avertir "Seulement ${libre} Go libres sur le disque : ça peut être juste (10 Go conseillés)."
   fi
   info "Vérification de la connexion Internet…"
+  if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
+     && grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/foyer-dns.conf \
+     && timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
+    # DNS chiffré strict bloqué par ce réseau (port 853) : on passe en mode
+    # souple, sinon Foyer ne pourrait même pas se mettre à jour pour le corriger.
+    avertir "Ce réseau bloque le DNS chiffré strict : passage en mode souple (Réglages › Confidentialité)."
+    mkdir -p "$FOYER_CONFIG/foyer" && echo souple >"$FOYER_CONFIG/foyer/dns"
+    sudo sed -i 's/^DNSOverTLS=yes/DNSOverTLS=opportunistic/' /etc/systemd/resolved.conf.d/foyer-dns.conf
+    sudo systemctl restart systemd-resolved
+    sleep 2
+  fi
   if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
     if timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
       erreur "Internet répond, mais pas la résolution des noms (DNS). Voir « DNS chiffré » dans le README."
