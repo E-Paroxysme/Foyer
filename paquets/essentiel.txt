@@ -16,6 +16,8 @@ flatpak:me.proton.Mail
 flatpak:me.proton.Pass
 flatpak:com.protonvpn.www
 flatpak:com.github.tchx84.Flatseal
+# XWayland : applications encore en X11 (VLC 3, certains jeux, Steam…)
+xorg-xwayland
 # Firefox en plus de LibreWolf (sites qui demandent la lecture protégée : Netflix…)
 firefox
 firefox-i18n-fr
