@@ -1,0 +1,3 @@
+import QtQuick
+QtObject { property bool keepOnReload; property bool actionsSupported; property bool bodySupported; property bool bodyMarkupSupported; property bool imageSupported; property bool persistenceSupported; property bool bodyHyperlinksSupported; property bool actionIconsSupported; property bool inlineReplySupported
+  property var trackedNotifications: ({ values: [] }); signal notification(var n) }

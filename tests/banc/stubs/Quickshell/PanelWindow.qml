@@ -1,0 +1,12 @@
+import QtQuick
+import QtQuick.Window
+Window {
+  width: Number(Qt.application.arguments.length > 2 ? Qt.application.arguments[2] : 1366); height: Number(Qt.application.arguments.length > 3 ? Qt.application.arguments[3] : 768)
+  property Ancres anchors: Ancres {}
+  property Marges margins: Marges {}
+  property int exclusiveZone: 0
+  property var screen: null
+  property QtObject mask: null
+  property int implicitWidth: width
+  property int implicitHeight: height
+}

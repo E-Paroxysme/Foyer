@@ -272,6 +272,7 @@ ShellRoot {
                     border.color: champ.activeFocus ? racine.accent : racine.moduleBord
                     TextInput {
                         id: champ
+                        objectName: "champ"
                         anchors.fill: parent
                         anchors.leftMargin: 14
                         anchors.rightMargin: 14

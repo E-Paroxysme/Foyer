@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Tests des scripts Python de Foyer (bin/) : épingler, news d'Arch, veille
+mémoire, disposition du hub. Chaque test tourne dans un dossier personnel
+temporaire. Lancer : python3 -m unittest tests/test_scripts.py"""
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.request
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+BIN = RACINE / "bin"
+
+
+def charger(nom):
+    """Charge un script de bin/ comme un module (sans lancer main)."""
+    g = {"__name__": "test", "__file__": str(BIN / nom)}
+    exec(compile((BIN / nom).read_text(), nom, "exec"), g)
+    return g
+
+
+class DossierPerso(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        (self.home / ".config/foyer").mkdir(parents=True)
+        self.env = dict(os.environ, HOME=str(self.home), XDG_STATE_HOME=str(self.home / ".local/state"),
+                        XDG_CONFIG_HOME=str(self.home / ".config"), PATH="/usr/bin:/bin")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def lancer(self, *args):
+        return subprocess.run([sys.executable, *map(str, args)], env=self.env, capture_output=True, text=True)
+
+
+class Epingler(DossierPerso):
+    def setUp(self):
+        super().setUp()
+        (self.home / ".config/foyer/tuiles.json").write_text((RACINE / "defaults/foyer/tuiles.json").read_text())
+
+    def tuiles(self):
+        return json.loads((self.home / ".config/foyer/tuiles.json").read_text())["tuiles"]
+
+    def test_site_dossier_commande(self):
+        self.lancer(BIN / "foyer-epingler", "site", "pronote.index-education.net")
+        self.lancer(BIN / "foyer-epingler", "chemin", self.home)
+        self.lancer(BIN / "foyer-epingler", "auto", "foot -e htop")
+        types = [t["action"]["type"] for t in self.tuiles()[-3:]]
+        self.assertEqual(types, ["url", "dossier", "commande"])
+        self.assertTrue(self.tuiles()[-3]["action"]["cible"].startswith("https://"))
+
+    def test_pas_de_doublon(self):
+        self.lancer(BIN / "foyer-epingler", "site", "ent.fr")
+        n = len(self.tuiles())
+        r = self.lancer(BIN / "foyer-epingler", "site", "ent.fr")
+        self.assertEqual(len(self.tuiles()), n)
+        self.assertIn("déjà", r.stdout)
+
+    def test_ordre_et_retrait_par_identifiant(self):
+        self.lancer(BIN / "foyer-epingler", "ordre", "terminal,maj")
+        ids = [t["id"] for t in self.tuiles()]
+        self.assertEqual(ids[:2], ["terminal", "maj"])
+        self.assertEqual(sorted(ids), sorted(t["id"] for t in json.loads((RACINE / "defaults/foyer/tuiles.json").read_text())["tuiles"]))
+        self.lancer(BIN / "foyer-epingler", "retirer", "maj")
+        self.assertNotIn("maj", [t["id"] for t in self.tuiles()])
+
+    def test_ordre_invalide_refuse(self):
+        avant = self.tuiles()
+        r = self.lancer(BIN / "foyer-epingler", "ordre", "0,0,1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.tuiles(), avant)
+
+
+FLUX = """<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Pilote NVIDIA : intervention manuelle</title><link>https://archlinux.org/news/a/</link>
+<description>&lt;p&gt;Manual intervention is required before upgrading.&lt;/p&gt;</description><pubDate>{d1}</pubDate></item>
+<item><title>Nouvelle version de quelque chose</title><link>https://archlinux.org/news/b/</link>
+<description>Rien à faire.</description><pubDate>{d2}</pubDate></item>
+</channel></rss>"""
+
+
+class Nouvelles(DossierPerso):
+    def executer(self, flux, *args):
+        os.environ["XDG_STATE_HOME"] = str(self.home / ".local/state")
+        g = charger("foyer-nouvelles")
+        g["ETAT"] = self.home / ".local/state/foyer/nouvelles.json"
+
+        class R(io.BytesIO):
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+        ancien = urllib.request.urlopen
+        urllib.request.urlopen = (lambda *a, **k: R(flux.encode())) if flux is not None else \
+            (lambda *a, **k: (_ for _ in ()).throw(OSError("pas de réseau")))
+        sys.argv = ["foyer-nouvelles", *args]
+        sortie = io.StringIO()
+        ancien_stdout, sys.stdout = sys.stdout, sortie
+        try:
+            return g["main"](), sortie.getvalue()
+        finally:
+            sys.stdout = ancien_stdout
+            urllib.request.urlopen = ancien
+
+    def dates(self, j1, j2):
+        from datetime import datetime, timedelta, timezone
+        from email.utils import format_datetime
+        n = datetime.now(timezone.utc)
+        return format_datetime(n - timedelta(days=j1)), format_datetime(n - timedelta(days=j2))
+
+    def test_intervention_manuelle_code_11_puis_lu(self):
+        d1, d2 = self.dates(2, 3)
+        code, texte = self.executer(FLUX.format(d1=d1, d2=d2), "verifier")
+        self.assertEqual(code, 11)
+        self.assertIn("INTERVENTION MANUELLE", texte)
+        self.executer(FLUX.format(d1=d1, d2=d2), "lu")
+        self.assertEqual(self.executer(FLUX.format(d1=d1, d2=d2), "verifier")[0], 0)
+
+    def test_news_simple_code_10(self):
+        d1, d2 = self.dates(90, 3)   # la news « manuelle » est trop vieille (> 30 jours)
+        self.assertEqual(self.executer(FLUX.format(d1=d1, d2=d2), "verifier")[0], 10)
+
+    def test_pas_de_reseau_ne_bloque_pas(self):
+        self.assertEqual(self.executer(None, "verifier")[0], 0)
+
+
+class Memoire(unittest.TestCase):
+    def setUp(self):
+        self.g = charger("foyer-memoire")
+
+    def test_message_earlyoom(self):
+        l = 'sending SIGTERM to process 4242 uid 1000 "Isolated Web Co": oom_score 812, VmRSS 2311 MiB, cmdline "/usr/lib/firefox/firefox -contentproc -isForBrowser"'
+        m = self.g["EARLYOOM"].search(l)
+        self.assertEqual(m.group(3), "Isolated Web Co")
+        self.assertEqual(self.g["nom_lisible"](m.group(3), m.group(5)), ("un onglet de Firefox", True))
+
+    def test_message_noyau(self):
+        l = "Out of memory: Killed process 1234 (java) total-vm:5000kB, anon-rss:2048000kB, file-rss:0kB"
+        self.assertEqual(self.g["NOYAU"].search(l).group(2), "java")
+
+    def test_tailles(self):
+        self.assertEqual(self.g["taille"](2311), "2,3 Go")
+        self.assertEqual(self.g["taille"](512), "512 Mo")
+
+
+class Disposition(DossierPerso):
+    def test_modules_widgets_defaut(self):
+        f = self.home / ".config/foyer/disposition.json"
+        m = {"rangees": [["entete"], ["recherche"], ["cassette"]], "tiroir": ["meteo"], "position": "gauche"}
+        self.lancer(BIN / "foyer-reglages", "disposition", "modules=" + json.dumps(m))
+        d = json.loads(f.read_text())
+        self.assertEqual(d["position"], "gauche")
+        self.lancer(BIN / "foyer-reglages", "disposition", "widgets.musique=0")
+        d = json.loads(f.read_text())
+        self.assertNotIn("cassette", sum(d["rangees"], []))
+        self.assertIn("cassette", d["tiroir"])
+        self.lancer(BIN / "foyer-reglages", "disposition", "defaut")
+        d = json.loads(f.read_text())
+        self.assertNotIn("rangees", d)
+        self.assertIn("entete", d)   # les autres réglages restent
+
+
+if __name__ == "__main__":
+    unittest.main()

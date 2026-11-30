@@ -7,9 +7,12 @@
 # (on reviendrait sinon sans fin sur l'écran de connexion) : l'écran texte prend
 # le relais et dit quoi faire (Ctrl+Alt+F3 puis « foyer secours »).
 # Désactiver l'écran graphique : foyer connexion console
-ECHECS=/tmp/foyer-greeter-echecs
-LANCEMENT=/tmp/foyer-session-lancee
-COURTES=/tmp/foyer-session-courtes
+# (FOYER_GREETER_TMP : dossier des traces, pour les tests ; /tmp sinon)
+T="${FOYER_GREETER_TMP:-/tmp}"
+ECHECS=$T/foyer-greeter-echecs
+LANCEMENT=$T/foyer-session-lancee
+COURTES=$T/foyer-session-courtes
+JOURNAL=$T/foyer-greeter.log
 SESSION="uwsm start hyprland-uwsm.desktop"
 MESSAGE="Foyer : écran de connexion de secours (détails : /tmp/foyer-greeter.log)"
 
@@ -25,7 +28,7 @@ if [ -f "$LANCEMENT" ]; then
   if [ $((maintenant - debut)) -lt 20 ]; then
     c=$(( $(cat "$COURTES" 2>/dev/null || echo 0) + 1 ))
     echo "$c" >"$COURTES"
-    echo "=== $(date) : session arrêtée après $((maintenant - debut)) s (fois $c)" >>/tmp/foyer-greeter.log 2>/dev/null
+    echo "=== $(date) : session arrêtée après $((maintenant - debut)) s (fois $c)" >>"$JOURNAL" 2>/dev/null
   else
     rm -f "$COURTES"
   fi
@@ -51,10 +54,10 @@ export XDG_CACHE_HOME=/tmp/foyer-greeter-cache
 export QT_QPA_PLATFORM=wayland
 export LANG=fr_FR.UTF-8
 # Journal de chaque essai : /tmp/foyer-greeter.log (lisible après connexion)
-{ echo "=== $(date) essai $((n + 1))"; } >>/tmp/foyer-greeter.log 2>/dev/null
-cage -s -- qs -p /usr/share/foyer/greeter >>/tmp/foyer-greeter.log 2>&1
+{ echo "=== $(date) essai $((n + 1))"; } >>"$JOURNAL" 2>/dev/null
+cage -s -- qs -p /usr/share/foyer/greeter >>"$JOURNAL" 2>&1
 code=$?
-echo "=== code de sortie : $code" >>/tmp/foyer-greeter.log 2>/dev/null
+echo "=== code de sortie : $code" >>"$JOURNAL" 2>/dev/null
 # Une session lancée normalement fait quitter le greeter avec le code 0 (cage
 # rend le code de qs) ; tout autre code est compté comme un échec.
 if [ "$code" -ne 0 ]; then

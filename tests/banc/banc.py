@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Banc d'essai Foyer : charge l'interface Quickshell avec des modules factices
+et prend des captures. Usage : banc.py [theme] [scenario...]"""
+import json, os, re, shutil, subprocess, sys
+from PySide6.QtCore import QTimer, QUrl, QObject
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuick import QQuickWindow
+
+# Dépôt Foyer (deux dossiers au-dessus) ; travail et captures dans BANC_TRAVAIL
+# (par défaut tests/banc/travail, ignoré par git). Les modules factices de
+# Quickshell (Hyprland, Pipewire, Greetd…) sont dans stubs/.
+ICI = os.path.dirname(os.path.abspath(__file__))
+R = os.path.abspath(os.path.join(ICI, '..', '..'))
+B = os.environ.get('BANC_TRAVAIL', os.path.join(ICI, 'travail'))
+STUBS = os.path.join(ICI, 'stubs')
+os.makedirs(B, exist_ok=True)
+theme = sys.argv[1] if len(sys.argv) > 1 else 'atelier'
+scenarios = sys.argv[2:] or ['accueil']
+H = os.path.join(B, 'home')
+shutil.rmtree(os.path.join(B, 'conf'), ignore_errors=True)
+os.makedirs(os.path.join(B, 'conf'))
+for f in os.listdir(f'{R}/defaults/quickshell/foyer'):
+    if not f.endswith(('.qml', '.js', '.json')):
+        shutil.copy(f'{R}/defaults/quickshell/foyer/{f}', os.path.join(B, 'conf', f)); continue
+    src = open(f'{R}/defaults/quickshell/foyer/{f}').read()
+    if f.endswith('.qml'):
+        src = re.sub(r'^\s*Wlr(Layershell|KeyboardFocus)?\.[^\n]*$', '', src, flags=re.M)
+    open(os.path.join(B, 'conf', f), 'w').write(src)
+with open(os.path.join(B, 'conf', 'qmldir'), 'w') as q:
+    for f in sorted(os.listdir(os.path.join(B, 'conf'))):
+        if f.endswith('.qml') and f != 'shell.qml':
+            s0 = open(os.path.join(B, 'conf', f)).read()
+            q.write(('singleton ' if 'pragma Singleton' in s0 else '') + f[:-4] + ' 1.0 ' + f + '\n')
+os.makedirs(f'{H}/.config/quickshell/foyer', exist_ok=True)
+os.makedirs(f'{H}/.config/foyer', exist_ok=True)
+fusion = subprocess.run(['jq', '-s', '.[0] * .[1]', f'{R}/defaults/foyer/theme.json', f'{R}/defaults/themes/{theme}.json'], capture_output=True, text=True).stdout
+open(f'{H}/.config/quickshell/foyer/theme.json', 'w').write(fusion)
+for f in ('tuiles.json', 'disposition.json'):
+    shutil.copy(f'{R}/defaults/foyer/{f}', f'{H}/.config/foyer/{f}')
+
+os.environ['QML_XHR_ALLOW_FILE_READ'] = '1'
+app = QGuiApplication([sys.argv[0], H] + os.environ.get('ECRAN', '1366x768').split('x'))
+eng = QQmlApplicationEngine()
+eng.addImportPath(STUBS)
+erreurs = []
+eng.warnings.connect(lambda ws: [erreurs.append(w.toString()) or print('AVERT', w.toString()) for w in ws])
+eng.load(QUrl.fromLocalFile(os.path.join(B, 'conf', 'shell.qml')))
+racine = eng.rootObjects()[0]
+
+def fenetre(nom):
+    o = racine.property(nom)
+    return o
+
+def cap(o, nom):
+    img = o.grabWindow()
+    chemin = os.path.join(B, f'cap-{nom}.png')
+    img.save(chemin)
+    print('capture', chemin)
+
+etapes = []
+def plus_tard(ms, f):
+    etapes.append((ms, f))
+
+t = 900
+for sc in scenarios:
+    if sc == 'accueil':
+        plus_tard(t, lambda: fenetre('hub').setProperty('ouvert', True)); t += 1300
+        plus_tard(t, lambda: cap(fenetre('hub'), 'accueil')); t += 200
+    elif sc.startswith('js:'):
+        code = sc[3:]
+        def run(code=code):
+            fenetre('hub').setProperty('ouvert', True)
+            QObject  # noqa
+            eng.evaluate  # noqa
+        plus_tard(t, run); t += 200
+    elif sc.startswith('vue:'):
+        v = sc[4:]
+        plus_tard(t, lambda v=v: (fenetre('hub').setProperty('ouvert', True), fenetre('hub').setProperty('vue', v))); t += 1300
+        plus_tard(t, lambda v=v: cap(fenetre('hub'), 'vue-' + v)); t += 200
+    elif sc.startswith('appel:'):
+        # appel:objet.methode[:arg]
+        _, cible, *arg = sc.split(':')
+        obj, meth = cible.split('.')
+        def run(obj=obj, meth=meth, arg=arg):
+            from PySide6.QtCore import QMetaObject, Q_ARG, Qt
+            o = fenetre(obj)
+            if arg:
+                QMetaObject.invokeMethod(o, meth, Qt.DirectConnection, Q_ARG('QVariant', arg[0]))
+            else:
+                QMetaObject.invokeMethod(o, meth, Qt.DirectConnection)
+        plus_tard(t, run); t += 1300
+    elif sc.startswith('lire:'):
+        obj, prop = sc[5:].split('.')
+        plus_tard(t, lambda obj=obj, prop=prop: print('LIRE', prop, fenetre(obj).property(prop))); t += 100
+    elif sc.startswith('cap:'):
+        obj, nom = sc[4:].split('=')
+        plus_tard(t, lambda obj=obj, nom=nom: cap(fenetre(obj), nom)); t += 200
+    elif sc.startswith('obj:'):
+        # obj:fenetre/objectName.prop=json
+        cible, val = sc[4:].split('=', 1)
+        fen, reste = cible.split('/')
+        nomobj, prop = reste.split('.')
+        def run(fen=fen, nomobj=nomobj, prop=prop, val=val):
+            from PySide6.QtCore import QObject as QO
+            o = fenetre(fen).contentItem().findChild(QO, nomobj)
+            if o is None:
+                print('INTROUVABLE', nomobj)
+            else:
+                o.setProperty(prop, json.loads(val))
+        plus_tard(t, run); t += 700
+    elif sc.startswith('appelobj:'):
+        # appelobj:fenetre/objectName.methode
+        fen, reste = sc[9:].split('/')
+        nomobj, meth = reste.split('.')
+        def run(fen=fen, nomobj=nomobj, meth=meth):
+            from PySide6.QtCore import QObject as QO, QMetaObject, Qt
+            o = fenetre(fen).contentItem().findChild(QO, nomobj)
+            QMetaObject.invokeMethod(o, meth, Qt.DirectConnection)
+        plus_tard(t, run); t += 900
+    elif sc.startswith('prop:'):
+        # prop:objet.nom=valeur_json
+        cible, val = sc[5:].split('=', 1)
+        obj, nom = cible.split('.')
+        plus_tard(t, lambda obj=obj, nom=nom, val=val: fenetre(obj).setProperty(nom, json.loads(val))); t += 900
+for ms, f in etapes:
+    QTimer.singleShot(ms, f)
+QTimer.singleShot(t + 300, app.quit)
+app.exec()
+nb_erreurs = len([e for e in erreurs if 'Error' in e or 'is not' in e or 'Cannot' in e or 'non-existent' in e])
+print('ERREURS', nb_erreurs)
+sys.exit(1 if nb_erreurs else 0)

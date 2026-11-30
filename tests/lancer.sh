@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Tous les tests de Foyer. Lancer depuis n'importe où : tests/lancer.sh
+#   tests/lancer.sh rapide   sans le banc d'essai QML (pas besoin de PySide6)
+# Utilisé aussi par GitHub Actions (.github/workflows/tests.yml).
+set -uo pipefail
+ICI="$(cd "$(dirname "$0")" && pwd)"
+R="$(dirname "$ICI")"
+cd "$R"
+echecs=()
+etape() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
+verifier() { local nom="$1"; shift; if "$@"; then echo "ok   $nom"; else echo "ÉCHEC $nom"; echecs+=("$nom"); fi; }
+
+etape "Syntaxe des scripts"
+for f in install.sh live.sh modules/*.sh bin/foyer bin/foyer-installateur bin/foyer-secours bin/foyer-barres bin/foyer-capture; do
+  [[ -f "$f" ]] && verifier "bash -n $f" bash -n "$f"
+done
+verifier "sh -n foyer-greeter" sh -n defaults/greeter/foyer-greeter
+verifier "sh -n alerte-disque" sh -n defaults/systeme/alerte-disque
+for f in bin/*; do
+  head -1 "$f" | grep -q python && verifier "python $f" python3 -c "import ast,sys; ast.parse(open('$f').read())"
+done
+if command -v shellcheck >/dev/null; then
+  verifier "shellcheck (erreurs)" shellcheck -S error -x install.sh live.sh modules/*.sh bin/foyer bin/foyer-secours
+else
+  echo "(shellcheck absent : sauté)"
+fi
+
+etape "Disposition du hub (Disposition.js)"
+if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; else echo "(node absent : sauté)"; fi
+
+etape "Scripts Python (épingler, news, mémoire, disposition)"
+verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
+
+etape "Écran de connexion : pas de boucle"
+verifier "greeter_boucle.sh" bash tests/greeter_boucle.sh
+
+if [[ "${1:-}" != rapide ]]; then
+  etape "Banc d'essai QML (hub, tous les écrans, deux thèmes)"
+  export QT_QPA_PLATFORM=offscreen
+  for theme in atelier braise; do
+    verifier "hub $theme" python3 tests/banc/banc.py "$theme" accueil vue:reglages vue:applications vue:calendrier vue:mixeur vue:meteo vue:radio vue:logitheque appel:hub.modifier
+  done
+  verifier "écran de connexion" python3 tests/banc/greeter.py
+fi
+
+echo
+if ((${#echecs[@]})); then
+  printf '\033[1;31m%s test(s) en échec :\033[0m %s\n' "${#echecs[@]}" "${echecs[*]}"
+  exit 1
+fi
+printf '\033[1;32mTout est bon.\033[0m\n'
