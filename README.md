@@ -135,6 +135,15 @@ lance tout seul après la connexion.
 | Super + Maj + E / clic droit dans le hub | Modifier le hub : glisser les modules, tailles, position |
 | Super + Alt + B / F / Z | Projecteur : écran noir / image figée / loupe |
 
+### Applis web
+
+Réglages › Applications › **Applis web** : un site (ENT ÉCLAT-BFC, Pronote, Office,
+Outlook, Teams…) devient une application : sa propre fenêtre sans onglets ni barre
+d'adresse, son icône dans le hub, la recherche et Alt+Tab, et sa connexion gardée à
+part de ton navigateur. Chromium est installé à la première ouverture (seul
+navigateur qui sait ouvrir un site « en appli »). En ligne de commande :
+`foyer-webapp ajouter "Pronote" https://…/pronote/`.
+
 ### Écran 4K, écran tactile, pavé tactile
 
 - **Taille de l'affichage automatique** : Hyprland choisit selon la finesse de

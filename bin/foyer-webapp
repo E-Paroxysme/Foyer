@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Applis web : un site (Pronote, ENT, Office…) ouvert comme une
+# vraie application — sa fenêtre à lui (sans onglets ni barre d'adresse), son
+# icône dans le hub, la recherche et Alt+Tab, et sa connexion gardée à part de
+# ton navigateur (un profil par appli).
+#   foyer-webapp ajouter "Pronote" https://xxxx.index-education.net/pronote/
+#   foyer-webapp retirer pronote
+#   foyer-webapp liste
+#   foyer-webapp lancer pronote        (utilisé par le raccourci de l'appli)
+#   foyer-webapp modeles               (sites proposés dans Réglages)
+# Navigateur : Chromium (ou Chrome, Brave, Vivaldi, Edge s'ils sont là), seul à
+# savoir ouvrir un site en fenêtre d'application ; installé à la première appli.
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlparse
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "foyer/webapps.json"
+DONNEES = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+PROFILS = DONNEES / "foyer/webapps"
+APPLIS = DONNEES / "applications"
+FOYER_BIN = Path(__file__).resolve().parent
+NAVIGATEURS = ["chromium", "google-chrome-stable", "brave", "vivaldi-stable", "microsoft-edge-stable"]
+MODELES = [
+    {"nom": "ENT ÉCLAT-BFC", "url": "https://www.eclat-bfc.fr/", "aide": "ou l'adresse de ton établissement (…eclat-bfc.fr)"},
+    {"nom": "Pronote", "url": "", "aide": "adresse Pronote de ton établissement (…index-education.net/pronote/)"},
+    {"nom": "Office 365", "url": "https://www.office.com/", "aide": "Word, Excel, PowerPoint en ligne"},
+    {"nom": "Outlook", "url": "https://outlook.office.com/mail/", "aide": "messagerie Microsoft"},
+    {"nom": "Teams", "url": "https://teams.microsoft.com/", "aide": "réunions et équipes"},
+    {"nom": "Proton Mail", "url": "https://mail.proton.me/", "aide": "messagerie chiffrée"},
+]
+
+
+def lire():
+    try:
+        return json.loads(CONFIG.read_text())
+    except (OSError, ValueError):
+        return {"applis": []}
+
+
+def ecrire(d):
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+
+
+def ident(nom):
+    return re.sub(r"[^a-z0-9]+", "-", nom.lower().encode("ascii", "ignore").decode()).strip("-") or "appli"
+
+
+def prevenir(titre, texte):
+    try:
+        subprocess.run(["notify-send", "-a", "Foyer", titre, texte], stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+    print(texte)
+
+
+def navigateur():
+    for n in NAVIGATEURS:
+        if shutil.which(n):
+            return n
+    return None
+
+
+def classe_fenetre(url):
+    """Identifiant de fenêtre que Chromium donne à une appli « --app » (pour l'icône)."""
+    u = urlparse(url)
+    return f"chrome-{u.hostname or ''}__{u.path.strip('/').replace('/', '_')}-Default"
+
+
+def telecharger_icone(url, dest):
+    """Icône du site : apple-touch-icon (grande) sinon favicon. Rien si ça échoue."""
+    u = urlparse(url)
+    base = f"{u.scheme}://{u.hostname}"
+    for chemin in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico"):
+        try:
+            req = urllib.request.Request(base + chemin, headers={"User-Agent": "Mozilla/5.0 Foyer"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                donnees = r.read(2_000_000)
+            if len(donnees) > 100 and (donnees[:8] == b"\x89PNG\r\n\x1a\n" or donnees[:4] == b"\x00\x00\x01\x00"):
+                f = dest.with_suffix(".png" if donnees[:4] == b"\x89PNG" else ".ico")
+                f.write_bytes(donnees)
+                return str(f)
+        except Exception:
+            continue
+    return ""
+
+
+def ecrire_raccourci(app):
+    APPLIS.mkdir(parents=True, exist_ok=True)
+    texte = "\n".join([
+        "[Desktop Entry]",
+        "Type=Application",
+        f"Name={app['nom']}",
+        f"Comment=Appli web : {app['url']}",
+        f"Exec={FOYER_BIN / 'foyer-webapp'} lancer {app['id']}",
+        f"Icon={app.get('icone') or 'web-browser'}",
+        f"StartupWMClass={classe_fenetre(app['url'])}",
+        "Categories=Network;WebBrowser;",
+        "Keywords=web;site;foyer;",
+        "X-Foyer-Webapp=true",
+        "",
+    ])
+    (APPLIS / f"foyer-web-{app['id']}.desktop").write_text(texte)
+
+
+def ajouter(nom, url):
+    if not re.match(r"^[a-z]+://", url):
+        url = "https://" + url
+    if not urlparse(url).hostname:
+        sys.exit(f"Adresse invalide : {url}")
+    d = lire()
+    i = ident(nom)
+    d["applis"] = [a for a in d.get("applis", []) if a["id"] != i]
+    PROFILS.mkdir(parents=True, exist_ok=True)
+    app = {"id": i, "nom": nom, "url": url, "icone": telecharger_icone(url, PROFILS / f"{i}-icone")}
+    d["applis"].append(app)
+    ecrire(d)
+    ecrire_raccourci(app)
+    if not navigateur():
+        print("Chromium sera installé à la première ouverture (mot de passe demandé).")
+    prevenir("Appli web", f"« {nom} » est prête : dans la recherche du hub et Toutes les applications.")
+
+
+def retirer(i):
+    d = lire()
+    d["applis"] = [a for a in d.get("applis", []) if a["id"] != i]
+    ecrire(d)
+    (APPLIS / f"foyer-web-{i}.desktop").unlink(missing_ok=True)
+    shutil.rmtree(PROFILS / i, ignore_errors=True)
+    for f in PROFILS.glob(f"{i}-icone.*"):
+        f.unlink(missing_ok=True)
+    print(f"Appli web « {i} » retirée (et sa connexion oubliée).")
+
+
+def lancer(i):
+    app = next((a for a in lire().get("applis", []) if a["id"] == i), None)
+    if not app:
+        sys.exit(f"Appli web inconnue : {i}")
+    nav = navigateur()
+    if not nav:
+        prevenir("Appli web", "Installation de Chromium pour les applis web (mot de passe demandé)…")
+        if subprocess.run(["pkexec", "pacman", "-S", "--needed", "--noconfirm", "chromium"]).returncode != 0 or not navigateur():
+            prevenir("Appli web", f"Chromium n'a pas pu être installé : « {app['nom']} » s'ouvre dans ton navigateur.")
+            os.execvp("xdg-open", ["xdg-open", app["url"]])
+        nav = navigateur()
+    profil = PROFILS / i
+    profil.mkdir(parents=True, exist_ok=True)
+    os.execvp(nav, [nav, f"--app={app['url']}", f"--user-data-dir={profil}", "--no-first-run",
+                    "--no-default-browser-check", "--ozone-platform-hint=auto"])
+
+
+def main():
+    cmd, args = (sys.argv[1] if len(sys.argv) > 1 else "liste"), sys.argv[2:]
+    if cmd == "ajouter" and len(args) >= 2:
+        ajouter(args[0], args[1])
+    elif cmd == "retirer" and args:
+        retirer(args[0])
+    elif cmd == "lancer" and args:
+        lancer(args[0])
+    elif cmd == "liste":
+        print(json.dumps(lire().get("applis", []), ensure_ascii=False))
+    elif cmd == "modeles":
+        print(json.dumps(MODELES, ensure_ascii=False))
+    else:
+        sys.exit("usage : foyer-webapp ajouter <nom> <adresse> | retirer <id> | lancer <id> | liste | modeles")
+
+
+if __name__ == "__main__":
+    main()

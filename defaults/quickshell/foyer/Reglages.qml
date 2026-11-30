@@ -123,7 +123,12 @@ Item {
     function lireImages() { pImages.running = false; pImages.running = true; }
     function lireEcrans() { pEcrans.running = false; pEcrans.running = true; }
     function lireEnergie() { pEnergie.running = false; pEnergie.running = true; }
-    function lireDemarrage() { pDemarrage.running = false; pDemarrage.running = true; }
+    function lireDemarrage() { pDemarrage.running = false; pDemarrage.running = true; lireWebapps(); }
+    // Applis web (foyer-webapp)
+    readonly property string outilWeb: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-webapp"
+    property var webapps: []
+    property var modelesWeb: []
+    function lireWebapps() { pWeb.running = false; pWeb.running = true; if (!modelesWeb.length) { pModelesWeb.running = false; pModelesWeb.running = true; } }
     function lireInstantanes() { pInstantanes.running = false; pInstantanes.running = true; }
     function lireStockage() { pStockage.running = false; pStockage.running = true; }
     function lireImpression() { pImpression.running = false; pImpression.running = true; }
@@ -150,6 +155,8 @@ Item {
             }
         }
     }
+    Process { id: pWeb; command: [reglages.outilWeb, "liste"]; stdout: StdioCollector { onStreamFinished: reglages.webapps = reglages.json(text, []) } }
+    Process { id: pModelesWeb; command: [reglages.outilWeb, "modeles"]; stdout: StdioCollector { onStreamFinished: reglages.modelesWeb = reglages.json(text, []) } }
     Process { id: pImages; command: [reglages.outil, "images"]; stdout: StdioCollector { onStreamFinished: reglages.images = reglages.json(text, []) } }
     Process { id: pEcrans; command: [reglages.outil, "ecrans"]; stdout: StdioCollector { onStreamFinished: reglages.ecrans = reglages.json(text, []) } }
     Process { id: pEnergie; command: [reglages.outil, "energie-etat"]; stdout: StdioCollector { onStreamFinished: reglages.energieEtat = reglages.json(text, reglages.energieEtat) } }
@@ -250,7 +257,7 @@ Item {
         case "theme": return (etat.theme ? etat.theme.base : "braise").replace(/^./, c => c.toUpperCase());
         case "accessibilite": return Theme.animations ? "Texte, animations" : "Animations réduites";
         case "confidentialite": return "Fichiers récents, corbeille";
-        case "applications": return "Par défaut, démarrage";
+        case "applications": return "Par défaut, démarrage, applis web";
         case "agendas": return "Agendas branchés";
         case "systeme": return "Mises à jour, instantanés";
         case "imprimantes": return "Imprimantes, scanners";
@@ -1864,6 +1871,94 @@ Item {
                     }
                 }
             }
+
+            // --- Applis web : un site dans sa propre fenêtre, comme une appli ---
+            Etiquette { texte: "Applis web"; Layout.topMargin: 10 }
+            Text {
+                Layout.fillWidth: true
+                text: "Un site (Pronote, ENT, Office…) ouvert dans sa propre fenêtre, sans onglets ni barre d'adresse, avec son icône dans le hub, la recherche et Alt+Tab. Sa connexion est gardée à part de ton navigateur."
+                wrapMode: Text.WordWrap
+                color: Theme.discret
+                font.family: Theme.police
+                font.pixelSize: 12
+            }
+            Repeater {
+                model: reglages.webapps
+                delegate: Carte {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Ligne {
+                        titre: modelData.nom
+                        valeur: modelData.url.replace(/^https?:\/\//, "").replace(/\/$/, "")
+                        bouton: "Retirer"
+                        onAction: reglages.agirCmd([reglages.outilWeb, "retirer", modelData.id], () => reglages.lireWebapps())
+                    }
+                }
+            }
+            Carte {
+                id: ajoutWeb
+                Layout.fillWidth: true
+                property string aide: "Choisis un modèle ou tape un nom et une adresse"
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: reglages.modelesWeb
+                        delegate: Bouton {
+                            required property var modelData
+                            texte: modelData.nom
+                            onClic: {
+                                champNomWeb.text = modelData.nom;
+                                champUrlWeb.text = modelData.url;
+                                ajoutWeb.aide = modelData.aide;
+                                champUrlWeb.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    ChampWeb { id: champNomWeb; Layout.preferredWidth: 150; indication: "Nom" }
+                    ChampWeb { id: champUrlWeb; Layout.fillWidth: true; indication: "Adresse (https://…)" }
+                    Bouton {
+                        texte: "Ajouter"
+                        plein: champNomWeb.text.trim() !== "" && champUrlWeb.text.trim() !== ""
+                        onClic: {
+                            if (champNomWeb.text.trim() === "" || champUrlWeb.text.trim() === "")
+                                return;
+                            reglages.agirCmd([reglages.outilWeb, "ajouter", champNomWeb.text.trim(), champUrlWeb.text.trim()], () => reglages.lireWebapps());
+                            champNomWeb.text = "";
+                            champUrlWeb.text = "";
+                            ajoutWeb.aide = "Ajoutée : elle apparaît dans la recherche du hub.";
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: ajoutWeb.aide
+                    wrapMode: Text.WordWrap
+                    color: Theme.discret
+                    font.family: Theme.police
+                    font.pixelSize: 12
+                }
+            }
+        }
+    }
+    component ChampWeb: TextField {
+        property string indication
+        placeholderText: indication
+        placeholderTextColor: Theme.discret
+        color: Theme.texte
+        font.family: Theme.police
+        font.pixelSize: 13
+        implicitHeight: 36
+        leftPadding: 10
+        background: Rectangle {
+            radius: 10
+            color: Theme.voile(0.06)
+            border.width: parent.activeFocus ? 2 : 1
+            border.color: parent.activeFocus ? Theme.accent : Theme.trait
         }
     }
 

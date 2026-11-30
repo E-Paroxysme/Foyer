@@ -146,6 +146,34 @@ class Memoire(unittest.TestCase):
         self.assertEqual(self.g["taille"](512), "512 Mo")
 
 
+class Webapp(DossierPerso):
+    def setUp(self):
+        super().setUp()
+        self.env["XDG_DATA_HOME"] = str(self.home / ".local/share")
+
+    def test_ajouter_retirer(self):
+        r = self.lancer(BIN / "foyer-webapp", "ajouter", "Pronote", "lyc.index-education.net/pronote/")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        raccourci = self.home / ".local/share/applications/foyer-web-pronote.desktop"
+        texte = raccourci.read_text()
+        self.assertIn("Exec=", texte)
+        self.assertIn("lancer pronote", texte)
+        self.assertIn("StartupWMClass=chrome-lyc.index-education.net__pronote-Default", texte)
+        liste = json.loads(self.lancer(BIN / "foyer-webapp", "liste").stdout)
+        self.assertEqual(liste[0]["url"], "https://lyc.index-education.net/pronote/")
+        self.lancer(BIN / "foyer-webapp", "retirer", "pronote")
+        self.assertFalse(raccourci.exists())
+        self.assertEqual(json.loads(self.lancer(BIN / "foyer-webapp", "liste").stdout), [])
+
+    def test_adresse_invalide(self):
+        r = self.lancer(BIN / "foyer-webapp", "ajouter", "X", "https://")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_modeles(self):
+        m = json.loads(self.lancer(BIN / "foyer-webapp", "modeles").stdout)
+        self.assertTrue(any(x["nom"].startswith("ENT") for x in m))
+
+
 class Disposition(DossierPerso):
     def test_modules_widgets_defaut(self):
         f = self.home / ".config/foyer/disposition.json"
