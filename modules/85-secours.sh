@@ -24,7 +24,7 @@ if ! pacman -Q linux-lts >/dev/null 2>&1; then
   change=1
 fi
 # Pilotes compilés pour le noyau (NVIDIA…) : il leur faut aussi les en-têtes LTS.
-if pacman -Qq 2>/dev/null | grep -q -- '-dkms$' && ! pacman -Q linux-lts-headers >/dev/null 2>&1; then
+if grep -q -- '-dkms$' < <(pacman -Qq 2>/dev/null) && ! pacman -Q linux-lts-headers >/dev/null 2>&1; then
   info "Pilotes DKMS : en-têtes du noyau de secours"
   pacman_installer linux-lts-headers
 fi
@@ -36,7 +36,7 @@ if [[ -f /etc/default/grub ]] && pacman -Q grub >/dev/null 2>&1; then
       | sudo tee -a /etc/default/grub >/dev/null
     change=1
   fi
-  if [[ "$change" == 1 ]] || ! grep -q 'vmlinuz-linux-lts' /boot/grub/grub.cfg 2>/dev/null; then
+  if [[ "$change" == 1 ]] || ! sudo grep -q 'vmlinuz-linux-lts' /boot/grub/grub.cfg 2>/dev/null; then
     info "Menu de démarrage : ajout du noyau de secours"
     sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 \
       || avertir "grub-mkconfig a échoué : voir « sudo grub-mkconfig -o /boot/grub/grub.cfg »."

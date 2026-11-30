@@ -182,7 +182,9 @@ alleger_image() {
     sed -i '/^amdgpu$/d' "$FOYER_ETAT/demarrage-modules" 2>/dev/null || true
     change=0
   fi
-  if pacman -Qq 2>/dev/null | grep -qE '^nvidia(-[0-9]+xx)?(-open)?(-dkms)?$' \
+  # (grep sur une substitution, pas un tube : avec pipefail, grep -q qui s'arrête
+  # tôt peut faire échouer pacman par SIGPIPE et fausser le test)
+  if grep -qE '^nvidia(-[0-9]+xx)?(-open)?(-dkms)?$' < <(pacman -Qq 2>/dev/null) \
      && grep -qE '^HOOKS=.*\bkms\b' /etc/mkinitcpio.conf; then
     info "Image de démarrage : sans nouveau ni micrologiciels NVIDIA (pilote propriétaire)"
     sudo cp -n /etc/mkinitcpio.conf /etc/mkinitcpio.conf.avant-allegement 2>/dev/null || true

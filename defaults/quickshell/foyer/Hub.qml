@@ -157,7 +157,8 @@ PanelWindow {
             glisse = "";
             cibleGlisse = null;
             tuileGlissee = -1;
-            dispLocale = null;
+            // dispLocale reste jusqu'à la relecture du fichier (onDispositionChanged) :
+            // pas de retour visuel à l'ancienne disposition entre-temps.
         }
     }
     onDispositionChanged: {
@@ -180,7 +181,17 @@ PanelWindow {
         interval: 400
         onTriggered: hub.animerPlacement = false
     }
+    // Plusieurs changements rapprochés (clics sur +, crans) : une seule écriture,
+    // 400 ms après le dernier, pour que les écritures ne se doublent pas.
     function enregistrerDisposition() {
+        delaiEnregistrement.restart();
+    }
+    Timer {
+        id: delaiEnregistrement
+        interval: 400
+        onTriggered: hub.ecrireDisposition()
+    }
+    function ecrireDisposition() {
         const m = Disposition.pourFichier(disp);
         // Les anciennes cases de Réglages › Thème suivent
         m.widgets = { musique: modulePlace("cassette"), fenetres: modulePlace("fenetres"), instruments: modulePlace("instruments") };
@@ -287,16 +298,18 @@ PanelWindow {
             appliquer(Disposition.deplacerTouche(disp, de, vers), true);
             return;
         }
-        const ordre = tuiles.map((t, i) => i);
-        ordre.splice(vers, 0, ordre.splice(de, 1)[0]);
-        tuiles = ordre.map(i => tuiles[i]);       // tout de suite à l'écran ; le fichier suit
-        executer([epingler, "ordre", ordre.join(",")]);
+        const t = tuiles.slice();
+        t.splice(vers, 0, t.splice(de, 1)[0]);
+        tuiles = t;                               // tout de suite à l'écran ; le fichier suit
+        // Par identifiants : juste même si le fichier n'a pas encore été relu
+        if (t.every(x => x.id))
+            executer([epingler, "ordre", t.map(x => x.id).join(",")]);
     }
     function desepingler(i) {
         const t = tuiles.slice();
-        t.splice(i, 1);
+        const parti = t.splice(i, 1)[0];
         tuiles = t;
-        executer([epingler, "retirer", String(i)]);
+        executer([epingler, "retirer", parti && parti.id ? parti.id : String(i)]);
     }
     function epinglerResultat(r) {
         if (!r)

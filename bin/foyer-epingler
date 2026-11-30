@@ -7,8 +7,8 @@
 #   foyer-epingler site https://pronote.fr [Nom]
 #   foyer-epingler commande "foot -e htop" [Nom]
 #   foyer-epingler auto "<texte>"                  (devine : adresse, chemin ou commande)
-#   foyer-epingler retirer <rang>                  (rang dans la liste, à partir de 0)
-#   foyer-epingler ordre 3,0,1,2                   (nouvel ordre, par rangs)
+#   foyer-epingler retirer <id ou rang>            (identifiant, ou rang à partir de 0)
+#   foyer-epingler ordre maj,terminal,…            (nouvel ordre, par identifiants ou rangs)
 import json
 import mimetypes
 import os
@@ -136,15 +136,23 @@ def main():
             epingler_commande(t)
     elif cmd == "retirer" and args:
         d = lire()
-        i = int(args[0])
-        if 0 <= i < len(d.get("tuiles", [])):
+        tuiles = d.get("tuiles", [])
+        ids = [t.get("id") for t in tuiles]
+        i = ids.index(args[0]) if args[0] in ids else (int(args[0]) if args[0].isdigit() else -1)
+        if 0 <= i < len(tuiles):
             t = d["tuiles"].pop(i)
             ecrire(d)
             print(f"« {t.get('nom', '?')} » n'est plus épinglé.")
     elif cmd == "ordre" and args:
         d = lire()
         tuiles = d.get("tuiles", [])
-        rangs = [int(x) for x in args[0].split(",") if x.strip().isdigit()]
+        cles = [x.strip() for x in args[0].split(",") if x.strip()]
+        ids = [t.get("id") for t in tuiles]
+        if all(c in ids for c in cles) and len(set(cles)) == len(cles):
+            # Par identifiants : celles qui ne sont pas citées gardent leur place relative, à la fin
+            rangs = [ids.index(c) for c in cles] + [i for i, x in enumerate(ids) if x not in cles]
+        else:
+            rangs = [int(x) for x in cles if x.isdigit()]
         if sorted(rangs) != list(range(len(tuiles))):
             sys.exit("Ordre invalide (la liste a changé ?).")
         d["tuiles"] = [tuiles[i] for i in rangs]
