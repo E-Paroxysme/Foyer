@@ -55,6 +55,7 @@
     { "id": "net.supertuxkart.SuperTuxKart", "source": "flathub", "nom": "SuperTuxKart", "description": "Course de karts", "categorie": "jeux" },
     { "id": "org.libretro.RetroArch", "source": "flathub", "nom": "RetroArch", "description": "Émulateur de consoles rétro", "categorie": "jeux" },
 
+    { "id": "handy-bin", "source": "aur", "nom": "Handy", "description": "Dictée vocale hors ligne : une touche, tu parles, le texte s'écrit", "categorie": "outils", "aussi": ["handy"] },
     { "id": "it.mijorus.gearlever", "source": "flathub", "nom": "Gear Lever", "description": "Ranger les AppImage dans les applications", "categorie": "outils" },
     { "id": "com.usebottles.bottles", "source": "flathub", "nom": "Bottles", "description": "Lancer de petits logiciels Windows", "categorie": "outils" },
     { "id": "org.gnome.Boxes", "source": "flathub", "nom": "Boxes", "description": "Machines virtuelles (Windows, autres Linux)", "categorie": "outils" },

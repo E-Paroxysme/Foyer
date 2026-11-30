@@ -24,3 +24,15 @@ fi
 
 info "Clavier français dans la console"
 sudo localectl set-keymap fr 2>/dev/null || avertir "Impossible de régler le clavier de la console."
+
+# Extinction et redémarrage : on n'attend pas 90 s un programme qui traîne.
+# Les applications ont 10 s pour se fermer proprement, puis elles sont arrêtées.
+info "Extinction : 10 s maximum pour les programmes qui traînent"
+for portee in system user; do
+  ecrire_systeme "/etc/systemd/$portee.conf.d/foyer-arret.conf" <<'EOF' || true
+# Géré par Foyer
+[Manager]
+DefaultTimeoutStopSec=10s
+EOF
+done
+sudo systemctl daemon-reexec 2>/dev/null || true

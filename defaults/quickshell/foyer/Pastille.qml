@@ -69,6 +69,19 @@ PanelWindow {
             actionsSupported: true
             imageSupported: true
             onNotification: n => {
+                // Même message répété (même appli, même titre, même texte) :
+                // l'ancien disparaît, le nouveau porte « ×2 », « ×3 »…
+                const cleN = (n.appName || "") + "|" + (n.summary || "") + "|" + (n.body || "");
+                let fois = 1;
+                for (const v of (pastille.notifications || [])) {
+                    if (((v.appName || "") + "|" + (v.summary || "") + "|" + (v.body || "")) === cleN) {
+                        fois += pastille.repetitions[v.id] || 1;
+                        v.dismiss();
+                    }
+                }
+                const r = Object.assign({}, pastille.repetitions);
+                r[n.id] = fois;
+                pastille.repetitions = r;
                 n.tracked = true;
                 const a = Object.assign({}, pastille.arrivees);
                 a[n.id] = new Date();
@@ -83,7 +96,53 @@ PanelWindow {
         }
     }
 
-    readonly property var notifications: chargeurServeur.item ? chargeurServeur.item.trackedNotifications.values.slice().reverse() : []
+    property var notificationsEssai: null   // banc d'essai uniquement
+    readonly property var notifications: notificationsEssai || (chargeurServeur.item ? chargeurServeur.item.trackedNotifications.values.slice().reverse() : [])
+
+    property var repetitions: ({})
+
+    // Code de vérification (4 à 8 chiffres près de « code », « OTP »…) et lien
+    function codeDe(n) {
+        if (!n)
+            return "";
+        const t = (n.summary || "") + " " + (n.body || "");
+        const m = t.match(/(?:code|otp|pin|v[ée]rification|verification|confirmation|connexion)[^0-9]{0,40}(\d{3}[ -]?\d{3}|\d{4,8})/i)
+            || t.match(/(?:^|\s)(\d{6})(?:\s|$|[.,])/);
+        return m ? m[1].replace(/[ -]/g, "") : "";
+    }
+    function lienDe(n) {
+        if (!n)
+            return "";
+        const m = ((n.body || "") + " " + (n.summary || "")).match(/https?:\/\/[^\s"'<>]+/);
+        return m ? m[0] : "";
+    }
+    function copier(texte) {
+        Quickshell.execDetached(["wl-copy", texte]);
+        Quickshell.execDetached(["notify-send", "-a", "Foyer", "-t", "1500", "Copié", texte]);
+    }
+    function actionsDe(n) {
+        return n && n.actions ? n.actions.filter(a => a.identifier !== "default" && a.text) : [];
+    }
+
+    // Historique groupé par expéditeur : en-tête d'appli, puis ses notifications
+    readonly property var groupes: {
+        const ordre = [], par = {};
+        for (const n of notifications) {
+            const app = n.appName || "Système";
+            if (!par[app]) {
+                par[app] = [];
+                ordre.push(app);
+            }
+            par[app].push(n);
+        }
+        const res = [];
+        for (const app of ordre) {
+            res.push({ entete: true, app: app, nombre: par[app].length, notifs: par[app] });
+            for (const n of par[app])
+                res.push({ entete: false, n: n });
+        }
+        return res;
+    }
 
     function montrerNotif(n) {
         notifCourante = n;
@@ -296,7 +355,7 @@ PanelWindow {
     }
 
     function heure(n) {
-        const d = arrivees[n.id];
+        const d = n ? arrivees[n.id] : null;
         return d ? Qt.formatDateTime(d, "HH:mm") : "";
     }
 
@@ -684,10 +743,20 @@ PanelWindow {
                 }
             }
             Text {
-                text: "maintenant"
+                visible: pastille.codeDe(pastille.notifCourante) === ""
+                text: (pastille.repetitions[pastille.notifCourante ? pastille.notifCourante.id : -1] || 1) > 1 ? "×" + pastille.repetitions[pastille.notifCourante.id] : "maintenant"
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 12
+            }
+            Pilule {
+                visible: pastille.codeDe(pastille.notifCourante) !== ""
+                libelle: "Copier " + pastille.codeDe(pastille.notifCourante)
+                actif: true
+                onClic: {
+                    pastille.copier(pastille.codeDe(pastille.notifCourante));
+                    pastille.mode = "";
+                }
             }
         }
 
@@ -915,12 +984,57 @@ PanelWindow {
             height: parent.height - y - 18
             clip: true
             spacing: 8
-            model: pastille.notifications
-            delegate: Rectangle {
-                id: carteNotif
+            model: pastille.groupes
+            delegate: Item {
+                id: elementListe
                 required property var modelData
                 width: listeNotifs.width
-                height: contenuNotif.implicitHeight + 24
+                height: modelData.entete ? 30 : carteNotif.height
+                // En-tête de groupe : nom de l'appli, nombre, « effacer »
+                RowLayout {
+                    visible: elementListe.modelData.entete
+                    anchors.fill: parent
+                    anchors.leftMargin: 4
+                    anchors.topMargin: 6
+                    Text {
+                        text: elementListe.modelData.app || ""
+                        color: Theme.texte
+                        font.family: Theme.police
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        text: (elementListe.modelData.nombre || 0) > 1 ? String(elementListe.modelData.nombre) : ""
+                        color: Theme.discret
+                        font.family: Theme.police
+                        font.pixelSize: 12
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        visible: (elementListe.modelData.nombre || 0) > 1
+                        text: "Effacer"
+                        color: Theme.discret
+                        font.family: Theme.police
+                        font.pixelSize: 11
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                for (const n of elementListe.modelData.notifs.slice())
+                                    n.dismiss();
+                            }
+                        }
+                    }
+                }
+            Rectangle {
+                id: carteNotif
+                visible: !elementListe.modelData.entete
+                readonly property var modelData: elementListe.modelData.entete ? null : elementListe.modelData.n
+                readonly property string code: pastille.codeDe(modelData)
+                readonly property string lien: pastille.lienDe(modelData)
+                readonly property var actions: pastille.actionsDe(modelData)
+                width: listeNotifs.width
+                height: modelData ? contenuNotif.implicitHeight + 24 : 0
                 radius: 16
                 color: zoneNotif.containsMouse ? Theme.carteChoisie : Theme.carte
 
@@ -944,13 +1058,21 @@ PanelWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             Text {
-                                text: carteNotif.modelData.appName || carteNotif.modelData.summary
+                                text: carteNotif.modelData ? (carteNotif.modelData.summary || carteNotif.modelData.appName || "") : ""
                                 color: Theme.texte
                                 font.family: Theme.police
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
+                            }
+                            Text {
+                                visible: carteNotif.modelData && (pastille.repetitions[carteNotif.modelData.id] || 1) > 1
+                                text: carteNotif.modelData ? "×" + (pastille.repetitions[carteNotif.modelData.id] || 1) : ""
+                                color: Theme.accent
+                                font.family: Theme.policeMono
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
                             }
                             Text {
                                 text: pastille.heure(carteNotif.modelData)
@@ -960,14 +1082,45 @@ PanelWindow {
                             }
                         }
                         Text {
-                            text: [carteNotif.modelData.appName ? carteNotif.modelData.summary : "", carteNotif.modelData.body].filter(s => s).join(" — ")
+                            visible: text !== ""
+                            text: carteNotif.modelData ? (carteNotif.modelData.body || "") : ""
                             color: Theme.discret
                             font.family: Theme.police
                             font.pixelSize: 13
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
+                        }
+                        // Code, lien et boutons d'action, utilisables sur la carte
+                        Flow {
+                            visible: carteNotif.code !== "" || carteNotif.lien !== "" || carteNotif.actions.length > 0
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 6
+                            Pilule {
+                                visible: carteNotif.code !== ""
+                                libelle: "Copier " + carteNotif.code
+                                actif: true
+                                onClic: pastille.copier(carteNotif.code)
+                            }
+                            Pilule {
+                                visible: carteNotif.lien !== ""
+                                libelle: "Ouvrir le lien"
+                                onClic: {
+                                    Quickshell.execDetached(["xdg-open", carteNotif.lien]);
+                                    pastille.historique = false;
+                                }
+                            }
+                            Repeater {
+                                model: carteNotif.actions
+                                delegate: Pilule {
+                                    required property var modelData
+                                    libelle: modelData.text
+                                    onClic: modelData.invoke()
+                                }
+                            }
                         }
                     }
                     Bouton {
@@ -979,11 +1132,13 @@ PanelWindow {
                 }
                 MouseArea {
                     id: zoneNotif
+                    z: -1
                     anchors.fill: parent
                     anchors.rightMargin: 48
                     hoverEnabled: true
-                    onClicked: pastille.ouvrirNotif(carteNotif.modelData)
+                    onClicked: if (carteNotif.modelData) pastille.ouvrirNotif(carteNotif.modelData)
                 }
+            }
             }
         }
     }
