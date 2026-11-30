@@ -10,9 +10,20 @@ source "$FOYER_DIR/modules/commun.sh"
 
 # ------------------------------ Micrologiciels -------------------------------
 info "Micrologiciels : fwupd"
-pacman_installer fwupd
-[[ -d /sys/firmware/efi ]] && pacman_installer fwupd-efi
+pacman -Q fwupd >/dev/null 2>&1 || pacman_installer fwupd
+[[ -d /sys/firmware/efi ]] && { pacman -Q fwupd-efi >/dev/null 2>&1 || pacman_installer fwupd-efi; }
 activer_service fwupd-refresh.timer
+
+# Secure Boot actif ? (la liste de révocation « UEFI dbx » ne sert qu'avec lui)
+secure_boot() {
+  local v
+  v="$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')"
+  [[ "$v" == 1 ]]
+}
+
+# Une mise à jour déjà refusée (« PLUS TARD ») n'est plus proposée : une ligne
+# la rappelle, « fwupdmgr update » l'installe quand tu veux.
+refuses="$FOYER_ETAT/micrologiciels-refuses"
 if command -v fwupdmgr >/dev/null; then
   fwupdmgr refresh >/dev/null 2>&1 || true
   maj="$(fwupdmgr get-updates --json 2>/dev/null | python3 -c '
@@ -25,9 +36,22 @@ for a in d.get("Devices", []):
     for r in a.get("Releases", [])[:1]:
         print(a.get("Name", "?") + " : " + a.get("Version", "?") + " → " + r.get("Version", "?"))
 ' 2>/dev/null || true)"
-  if [[ -n "$maj" ]]; then
-    info "Mises à jour de micrologiciel disponibles :"
-    sed 's/^/      /' <<<"$maj"
+  nouvelles="" anciennes="" ignorees=""
+  while IFS= read -r ligne; do
+    [[ -z "$ligne" ]] && continue
+    if [[ "$ligne" == "UEFI dbx"* ]] && ! secure_boot; then
+      ignorees+="$ligne"$'\n'
+    elif grep -qxF "$ligne" "$refuses" 2>/dev/null; then
+      anciennes+="$ligne"$'\n'
+    else
+      nouvelles+="$ligne"$'\n'
+    fi
+  done <<<"$maj"
+  [[ -n "$ignorees" ]] && info "Liste de révocation UEFI (dbx) ignorée : Secure Boot est désactivé, elle ne sert à rien ici"
+  [[ -n "$anciennes" ]] && info "Micrologiciel(s) en attente, déjà proposé(s) : $(tr '\n' ';' <<<"${anciennes%$'\n'}" | sed 's/;/ ; /g') — « fwupdmgr update » pour installer"
+  if [[ -n "$nouvelles" ]]; then
+    info "Nouvelles mises à jour de micrologiciel :"
+    sed '/^$/d; s/^/      /' <<<"$nouvelles"
     if [[ -t 0 ]] && command -v gum >/dev/null \
        && gum confirm --default=false --affirmative "INSTALLER" --negative "PLUS TARD" \
             "Installer ces micrologiciels ? (portable branché sur secteur ; l'installation se termine au redémarrage)"; then
@@ -35,16 +59,17 @@ for a in d.get("Devices", []):
         && avertir "Micrologiciel prêt : redémarre (sur secteur) pour terminer. Le PC peut redémarrer deux fois." \
         || avertir "Installation du micrologiciel impossible : voir « fwupdmgr update »."
     else
-      info "Plus tard : « fwupdmgr update »"
+      printf '%s' "$nouvelles" >>"$refuses"
+      info "Plus tard : ne sera plus proposé ; « fwupdmgr update » pour l'installer"
     fi
-  else
+  elif [[ -z "$maj" ]]; then
     info "Micrologiciels à jour (ou non publiés par le fabricant sur LVFS)"
   fi
 fi
 
 # --------------------------------- Disques -----------------------------------
 info "Disques : surveillance (smartd)"
-pacman_installer smartmontools
+pacman -Q smartmontools >/dev/null 2>&1 || pacman_installer smartmontools
 sudo install -d -m 755 /usr/local/lib/foyer
 sudo install -m 755 "$FOYER_DIR/defaults/systeme/alerte-disque" /usr/local/lib/foyer/alerte-disque
 if sudo smartctl --scan 2>/dev/null | grep -q '^/dev'; then
@@ -64,7 +89,7 @@ fi
 
 # --------------------------------- Mémoire -----------------------------------
 info "Mémoire pleine : earlyoom ferme un programme avant que tout ne se fige"
-pacman_installer earlyoom
+pacman -Q earlyoom >/dev/null 2>&1 || pacman_installer earlyoom
 # Jamais le bureau lui-même (compositeur, hub, son, session) ; d'abord les onglets.
 if ecrire_systeme /etc/systemd/system/earlyoom.service.d/foyer.conf <<'CONF'
 # Géré par Foyer
