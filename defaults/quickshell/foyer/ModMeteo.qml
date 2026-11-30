@@ -68,7 +68,7 @@ CadreModule {
             Text {
                 text: mod.pret ? Math.round(mod.donnees.actuel.temperature) + "°" : ""
                 color: mod.encre
-                font.family: Theme.retro ? Theme.policeMono : Theme.police
+                font.family: Theme.policeDonnees
                 font.pixelSize: mod.cran === 0 ? 26 : 34
                 font.weight: Font.DemiBold
                 font.letterSpacing: -1
@@ -141,7 +141,7 @@ CadreModule {
                 width: 40
                 height: 58
                 radius: 8
-                color: Theme.retro ? Theme.creux : Theme.carte
+                color: Theme.fondCreux
                 Column {
                     anchors.centerIn: parent
                     spacing: 2

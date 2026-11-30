@@ -69,7 +69,11 @@ fois** sur les machines déjà installées (renommer un réglage…).
 
 Quickshell (QML). `shell.qml` crée les fenêtres : `Hub.qml` (Super), `Pastille.qml`
 (notifications, volume…), `Securite.qml` (Ctrl+Alt+Suppr), `Apercu.qml` (Super+W)…
-`Theme.qml` lit `~/.config/quickshell/foyer/theme.json` (écrit par le module thème).
+`Theme.qml` lit `~/.config/quickshell/foyer/theme.json` (écrit par le module thème). Pour
+qu'un élément s'accorde aux thèmes rétro et classiques sans « Theme.retro ? … : … »,
+utiliser les jetons : `encreModule`, `paleModule`, `fondModule`, `fondCreux`,
+`bordModule`, `bordTouche`, `arrondiModule`, `policeDonnees`, et `accentTexte`
+pour de l'accent en couleur de texte (contraste AA).
 
 **Hub** : l'accueil est fait de modules (`ModuleHub` + contenu) placés par
 `Disposition.js` (fonctions pures : normaliser le fichier, placer, cible du

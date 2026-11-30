@@ -13,11 +13,11 @@ Item {
     // Hauteur de la case dans sa ligne (modules côte à côte) : le fond s'étire
     // jusque-là, sans changer la hauteur mesurée du module.
     property real hauteurFond: 0
-    property color teinte: Theme.retro ? Theme.module : Theme.carte
+    property color teinte: Theme.fondModule
     signal ouvrir
     default property alias contenu: colonne.data
-    readonly property color encre: Theme.retro ? Theme.encre : Theme.texte
-    readonly property color pale: Theme.retro ? Theme.etiquette : Theme.discret
+    readonly property color encre: Theme.encreModule
+    readonly property color pale: Theme.paleModule
 
     Layout.fillWidth: true
     implicitHeight: colonne.implicitHeight + (titre ? tete.height + 8 : 0) + 2 * marge
@@ -25,7 +25,7 @@ Item {
         id: fond
         width: parent.width
         height: Math.max(parent.height, cadre.hauteurFond)
-        radius: Theme.retro ? 16 : Theme.arrondiCarte
+        radius: Theme.arrondiModule
         color: cadre.teinte
         border.width: 1
         border.color: Theme.retro ? Theme.moduleBord : (zoneTitre.containsMouse ? Theme.accent : Theme.trait)

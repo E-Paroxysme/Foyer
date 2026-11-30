@@ -44,7 +44,7 @@ CadreModule {
             placeholderText: "Une idée, une liste, un numéro…"
             placeholderTextColor: mod.pale
             color: mod.encre
-            font.family: Theme.retro ? Theme.policeMono : Theme.police
+            font.family: Theme.policeDonnees
             font.pixelSize: 13
             wrapMode: TextArea.Wrap
             selectByMouse: true

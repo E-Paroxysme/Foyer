@@ -71,7 +71,7 @@ CadreModule {
             radius: 8
             color: Theme.retro ? Theme.toucheHaut : Theme.carteChoisie
             border.width: 1
-            border.color: Theme.retro ? Theme.toucheBord : Theme.trait
+            border.color: Theme.bordTouche
             Rectangle {
                 width: parent.width
                 height: 14
@@ -92,7 +92,7 @@ CadreModule {
                 y: 16
                 text: mod.maintenant.getDate()
                 color: mod.encre
-                font.family: Theme.retro ? Theme.policeMono : Theme.police
+                font.family: Theme.policeDonnees
                 font.pixelSize: 24
                 font.weight: Font.DemiBold
             }

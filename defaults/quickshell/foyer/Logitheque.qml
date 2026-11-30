@@ -25,10 +25,10 @@ Item {
     property var etats: ({})            // « source:id » -> installé (après une action)
 
     // Couleurs : celles d'Atelier en rétro, du thème sinon
-    readonly property color cEncre: Theme.retro ? Theme.encre : Theme.texte
-    readonly property color cEtiquette: Theme.retro ? Theme.etiquette : Theme.discret
-    readonly property color cModule: Theme.retro ? Theme.module : Theme.carte
-    readonly property color cBord: Theme.retro ? Theme.moduleBord : Theme.trait
+    readonly property color cEncre: Theme.encreModule
+    readonly property color cEtiquette: Theme.paleModule
+    readonly property color cModule: Theme.fondModule
+    readonly property color cBord: Theme.bordModule
     readonly property color cCreux: Theme.retro ? Theme.creux : Theme.voile(0.06)
 
     function ouvrir() {

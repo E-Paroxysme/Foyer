@@ -21,10 +21,10 @@ PanelWindow {
     readonly property string home: Quickshell.env("HOME")
     // Couleurs du gestionnaire : celles d'Atelier en rétro, du thème sinon
     readonly property color cFond: Theme.retro ? Theme.coque : Theme.panneau
-    readonly property color cBord: Theme.retro ? Theme.toucheBord : Theme.trait
-    readonly property color cEncre: Theme.retro ? Theme.encre : Theme.texte
-    readonly property color cEtiquette: Theme.retro ? Theme.etiquette : Theme.discret
-    readonly property color cCreux: Theme.retro ? Theme.creux : Theme.carte
+    readonly property color cBord: Theme.bordTouche
+    readonly property color cEncre: Theme.encreModule
+    readonly property color cEtiquette: Theme.paleModule
+    readonly property color cCreux: Theme.fondCreux
 
     visible: ouvert
     color: "transparent"

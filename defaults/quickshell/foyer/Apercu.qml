@@ -129,7 +129,7 @@ PanelWindow {
                     radius: Theme.retro ? 14 : 12
                     color: Theme.retro ? Theme.module : Theme.panneau
                     border.width: choisie ? 2.5 : 1
-                    border.color: choisie ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                    border.color: choisie ? Theme.accent : Theme.bordModule
                     scale: zone.pressed ? 0.98 : 1
                     Behavior on scale { NumberAnimation { duration: 90 } }
 

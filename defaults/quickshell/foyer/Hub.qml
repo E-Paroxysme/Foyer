@@ -1110,7 +1110,7 @@ PanelWindow {
         topRightRadius: hub.position === "store" ? 0 : Theme.arrondiPanneau
         color: Theme.panneau
         border.width: 1
-        border.color: Theme.retro ? Theme.toucheBord : Theme.trait
+        border.color: Theme.bordTouche
         clip: true
         transform: [
             Scale {
@@ -1218,7 +1218,7 @@ PanelWindow {
                     visible: hub.edition
                     Layout.fillWidth: true
                     implicitHeight: colEdition.implicitHeight + 24
-                    radius: Theme.retro ? 16 : Theme.arrondiCarte
+                    radius: Theme.arrondiModule
                     color: Theme.retro ? Theme.toucheSombre : Theme.carteChoisie
                     border.width: 1
                     border.color: Theme.accent
@@ -1544,13 +1544,13 @@ PanelWindow {
                             placeholderText: Theme.retro ? "CHERCHER — APPLI, RÉGLAGE, CALCUL, « : » POUR LES EMOJIS" : "Rechercher"
                             placeholderTextColor: Theme.discret
                             color: Theme.texte
-                            font.family: Theme.retro ? Theme.policeMono : Theme.police
+                            font.family: Theme.policeDonnees
                             font.pixelSize: Theme.retro ? 15 : 21
                             font.letterSpacing: Theme.retro ? 0.5 : 0
                             leftPadding: Theme.retro ? 40 : 52
                             background: Rectangle {
                                 radius: Theme.retro ? 12 : 18
-                                color: Theme.retro ? Theme.creux : Theme.carte
+                                color: Theme.fondCreux
                                 border.width: recherche.activeFocus && hub.curseur < 0 ? 2 : 1
                                 border.color: recherche.activeFocus && hub.curseur < 0 ? Theme.accent : (Theme.retro ? Qt.darker(Theme.creux, 1.08) : Theme.trait)
                                 // Ombre intérieure (en creux)
@@ -2075,10 +2075,10 @@ PanelWindow {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: vuInstr.implicitHeight + 20
-                                    radius: Theme.retro ? 16 : Theme.arrondiCarte
-                                    color: Theme.retro ? Theme.module : Theme.carte
+                                    radius: Theme.arrondiModule
+                                    color: Theme.fondModule
                                     border.width: 1
-                                    border.color: Theme.retro ? Theme.moduleBord : Theme.trait
+                                    border.color: Theme.bordModule
                                     Vumetre {
                                         id: vuInstr
                                         x: 10
@@ -2103,17 +2103,17 @@ PanelWindow {
                                 visible: modInstruments.width >= 420
                                 Layout.preferredWidth: modInstruments.cran === 0 ? 112 : 132
                                 Layout.fillHeight: true
-                                radius: Theme.retro ? 16 : Theme.arrondiCarte
-                                color: Theme.retro ? Theme.module : Theme.carte
+                                radius: Theme.arrondiModule
+                                color: Theme.fondModule
                                 border.width: 1
-                                border.color: Theme.retro ? Theme.moduleBord : Theme.trait
+                                border.color: Theme.bordModule
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
                                     spacing: 8
                                     Text {
                                         text: "MÉMOIRE"
-                                        color: Theme.retro ? Theme.etiquette : Theme.discret
+                                        color: Theme.paleModule
                                         font.family: Theme.policeMono
                                         font.pixelSize: 10
                                         font.letterSpacing: 2
@@ -2129,7 +2129,7 @@ PanelWindow {
                                     }
                                     Text {
                                         text: (hub.sondes.memUtilisee / 1073741824).toFixed(1).replace(".", ",") + " / " + Math.round(hub.sondes.memTotale / 1073741824) + " Go"
-                                        color: Theme.retro ? Theme.encre : Theme.texte
+                                        color: Theme.encreModule
                                         font.family: Theme.policeMono
                                         font.pixelSize: modInstruments.cran === 0 ? 10 : 11
                                         font.weight: Font.DemiBold
@@ -2227,7 +2227,7 @@ PanelWindow {
                             spacing: 6
                             Text {
                                 text: Theme.retro ? "AJOUTER UNE TOUCHE" : "Ajouter une touche"
-                                color: Theme.retro ? Theme.etiquette : Theme.discret
+                                color: Theme.paleModule
                                 font.family: Theme.policeEtiquette
                                 font.pixelSize: 10
                                 font.letterSpacing: Theme.retro ? 1.5 : 0
@@ -2243,9 +2243,9 @@ PanelWindow {
                                         width: rangAjout.implicitWidth + 20
                                         height: 30
                                         radius: 8
-                                        color: zoneAjout.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : (Theme.retro ? Theme.creux : Theme.carte)
+                                        color: zoneAjout.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : Theme.fondCreux
                                         border.width: 1
-                                        border.color: zoneAjout.containsMouse ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                                        border.color: zoneAjout.containsMouse ? Theme.accent : Theme.bordModule
                                         Row {
                                             id: rangAjout
                                             anchors.centerIn: parent
@@ -2261,12 +2261,12 @@ PanelWindow {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 trace: ajoutBas.modelData.trace
                                                 taille: 14
-                                                couleur: Theme.retro ? Theme.encre : Theme.texte
+                                                couleur: Theme.encreModule
                                             }
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: Theme.retro ? ajoutBas.modelData.texte : ajoutBas.modelData.nom
-                                                color: Theme.retro ? Theme.encre : Theme.texte
+                                                color: Theme.encreModule
                                                 font.family: Theme.policeEtiquette
                                                 font.pixelSize: 10
                                                 font.letterSpacing: Theme.retro ? 1 : 0
@@ -2308,8 +2308,8 @@ PanelWindow {
                             // En rétro : petites touches à LED (allumée = bureau actuel).
                             Text {
                                 text: Theme.retro ? "BUREAUX" : "Bureaux"
-                                color: Theme.retro ? Theme.etiquette : Theme.discret
-                                font.family: Theme.retro ? Theme.policeMono : Theme.police
+                                color: Theme.paleModule
+                                font.family: Theme.policeDonnees
                                 font.pixelSize: Theme.retro ? 10 : 12
                                 font.letterSpacing: Theme.retro ? 1.5 : 0
                             }
@@ -2455,9 +2455,9 @@ PanelWindow {
                                         width: 44
                                         height: 44
                                         radius: 12
-                                        color: choisie ? Theme.carteChoisie : (zoneIco.containsMouse ? Theme.carteChoisie : (Theme.retro ? Theme.creux : Theme.carte))
+                                        color: choisie ? Theme.carteChoisie : (zoneIco.containsMouse ? Theme.carteChoisie : Theme.fondCreux)
                                         border.width: choisie || modelData.fenetre.activated ? 2 : 1
-                                        border.color: choisie || modelData.fenetre.activated ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                                        border.color: choisie || modelData.fenetre.activated ? Theme.accent : Theme.bordModule
                                         Image {
                                             anchors.centerIn: parent
                                             width: 26
@@ -2522,9 +2522,9 @@ PanelWindow {
                                         Layout.preferredWidth: 1
                                         Layout.preferredHeight: (grilleVignettes.width / grilleVignettes.columns) * 0.56 + 34
                                         radius: Theme.retro ? 12 : Theme.arrondiLigne
-                                        color: choisie || zoneVign.containsMouse ? Theme.carteChoisie : (Theme.retro ? Theme.module : Theme.carte)
+                                        color: choisie || zoneVign.containsMouse ? Theme.carteChoisie : Theme.fondModule
                                         border.width: choisie ? 2 : 1
-                                        border.color: choisie || zoneVign.containsMouse ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                                        border.color: choisie || zoneVign.containsMouse ? Theme.accent : Theme.bordModule
                                         Rectangle {
                                             id: cadreVign
                                             x: 6
@@ -2558,7 +2558,7 @@ PanelWindow {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: vign.modelData.fenetre.title || vign.modelData.fenetre.appId
-                                                color: Theme.retro ? Theme.encre : Theme.texte
+                                                color: Theme.encreModule
                                                 font.family: Theme.police
                                                 font.pixelSize: 12
                                                 elide: Text.ElideRight
@@ -2566,7 +2566,7 @@ PanelWindow {
                                             Text {
                                                 visible: vign.modelData.bureau > 0
                                                 text: vign.modelData.bureau
-                                                color: Theme.retro ? Theme.etiquette : Theme.discret
+                                                color: Theme.paleModule
                                                 font.family: Theme.policeMono
                                                 font.pixelSize: 10
                                             }
@@ -2772,7 +2772,7 @@ PanelWindow {
                         y: c && c.plein ? c.y : 0
                         width: c && c.plein ? c.w : 0
                         height: c && c.plein ? c.h : 0
-                        radius: Theme.retro ? 16 : Theme.arrondiCarte
+                        radius: Theme.arrondiModule
                         color: Qt.rgba(0.1, 0.1, 0.1, 0.35)
                         z: 40
                         Rectangle {
@@ -2848,10 +2848,10 @@ PanelWindow {
                     visible: hub.edition
                     Layout.fillWidth: true
                     implicitHeight: colTiroir.implicitHeight + 28
-                    radius: Theme.retro ? 16 : Theme.arrondiCarte
-                    color: Theme.retro ? Theme.creux : Theme.carte
+                    radius: Theme.arrondiModule
+                    color: Theme.fondCreux
                     border.width: hub.glisse !== "" && hub.cibleGlisse && hub.cibleGlisse.zone === "tiroir" ? 2 : 1
-                    border.color: hub.glisse !== "" && hub.cibleGlisse && hub.cibleGlisse.zone === "tiroir" ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                    border.color: hub.glisse !== "" && hub.cibleGlisse && hub.cibleGlisse.zone === "tiroir" ? Theme.accent : Theme.bordModule
                     ColumnLayout {
                         id: colTiroir
                         x: 14
@@ -2862,7 +2862,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Text {
                                 text: "TIROIR"
-                                color: Theme.retro ? Theme.encre : Theme.texte
+                                color: Theme.encreModule
                                 font.family: Theme.policeMono
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
@@ -2871,7 +2871,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: hub.disp.tiroir.length ? "glisse un module dans le hub, ou touche +" : "tous les modules sont dans le hub"
-                                color: Theme.retro ? Theme.etiquette : Theme.discret
+                                color: Theme.paleModule
                                 font.family: Theme.police
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -2892,7 +2892,7 @@ PanelWindow {
                                     opacity: hub.glisse === modelData ? 0.35 : 1
                                     color: zonePuce.containsMouse ? (Theme.retro ? Theme.toucheHaut : Theme.carteChoisie) : (Theme.retro ? Theme.module : Theme.bouton)
                                     border.width: 1
-                                    border.color: zonePuce.containsMouse ? Theme.accent : (Theme.retro ? Theme.toucheBord : Theme.trait)
+                                    border.color: zonePuce.containsMouse ? Theme.accent : Theme.bordTouche
                                     Column {
                                         id: colPuce
                                         x: 12
@@ -2900,7 +2900,7 @@ PanelWindow {
                                         spacing: 2
                                         Text {
                                             text: "⠿ " + puce.infos.nom
-                                            color: Theme.retro ? Theme.encre : Theme.texte
+                                            color: Theme.encreModule
                                             font.family: Theme.policeMono
                                             font.pixelSize: 11
                                             font.weight: Font.DemiBold
@@ -2908,7 +2908,7 @@ PanelWindow {
                                         }
                                         Text {
                                             text: puce.infos.aide
-                                            color: Theme.retro ? Theme.etiquette : Theme.discret
+                                            color: Theme.paleModule
                                             font.family: Theme.police
                                             font.pixelSize: 11
                                         }
@@ -2959,11 +2959,11 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.topMargin: 4
                             implicitHeight: 1
-                            color: Theme.retro ? Theme.moduleBord : Theme.trait
+                            color: Theme.bordModule
                         }
                         Text {
                             text: "ÉPINGLER AU HUB"
-                            color: Theme.retro ? Theme.encre : Theme.texte
+                            color: Theme.encreModule
                             font.family: Theme.policeMono
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -2979,15 +2979,15 @@ PanelWindow {
                                 Layout.preferredHeight: 38
                                 placeholderText: "Adresse d'un site, dossier (~/Documents/…) ou commande"
                                 placeholderTextColor: Theme.discret
-                                color: Theme.retro ? Theme.encre : Theme.texte
+                                color: Theme.encreModule
                                 font.family: Theme.police
                                 font.pixelSize: 13
                                 leftPadding: 12
                                 background: Rectangle {
                                     radius: 10
-                                    color: Theme.retro ? Theme.module : Theme.carte
+                                    color: Theme.fondModule
                                     border.width: champEpingle.activeFocus ? 2 : 1
-                                    border.color: champEpingle.activeFocus ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                                    border.color: champEpingle.activeFocus ? Theme.accent : Theme.bordModule
                                 }
                                 onAccepted: hub.epinglerTexte(text)
                                 Keys.onEscapePressed: hub.echap()
@@ -3017,7 +3017,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: "Aussi : clic droit sur une appli (Toutes les applications) ou sur un résultat de recherche ; dans Fichiers, clic droit › Scripts › Épingler au hub. Les touches se réordonnent en les glissant, ✕ les désépingle."
                             wrapMode: Text.WordWrap
-                            color: Theme.retro ? Theme.etiquette : Theme.discret
+                            color: Theme.paleModule
                             font.family: Theme.police
                             font.pixelSize: 11
                         }
@@ -3090,7 +3090,7 @@ PanelWindow {
             radius: 12
             color: Theme.retro ? Theme.toucheHaut : Theme.panneau
             border.width: 1
-            border.color: Theme.retro ? Theme.toucheBord : Theme.trait
+            border.color: Theme.bordTouche
             function montrer(p) {
                 x = Math.min(p.x, panneau.width - width - 8);
                 y = Math.min(p.y, panneau.height - height - 8);
@@ -3113,7 +3113,7 @@ PanelWindow {
                             x: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: (Theme.retro ? "▸ " : "") + modelData[0]
-                            color: Theme.retro ? Theme.encre : Theme.texte
+                            color: Theme.encreModule
                             font.family: Theme.police
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -3123,7 +3123,7 @@ PanelWindow {
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData[1]
-                            color: Theme.retro ? Theme.etiquette : Theme.discret
+                            color: Theme.paleModule
                             font.family: Theme.policeMono
                             font.pixelSize: 10
                         }

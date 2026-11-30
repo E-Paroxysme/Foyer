@@ -112,7 +112,7 @@ CadreModule {
             Layout.fillWidth: true
             Layout.preferredHeight: 30
             radius: 8
-            color: joue ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : (zoneSt.containsMouse ? (Theme.retro ? Theme.creux : Theme.carteChoisie) : "transparent")
+            color: joue ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18) : (zoneSt.containsMouse ? (Theme.fondCreuxChoisie) : "transparent")
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 8

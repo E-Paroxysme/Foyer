@@ -69,15 +69,15 @@ Item {
     Rectangle {
         visible: m.edition && m.hauteurContenu === 0
         anchors.fill: parent
-        radius: Theme.retro ? 16 : Theme.arrondiCarte
-        color: Theme.retro ? Theme.creux : Theme.carte
+        radius: Theme.arrondiModule
+        color: Theme.fondCreux
         Text {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: 8
             width: parent.width - 24
             horizontalAlignment: Text.AlignHCenter
             text: m.cle === "cassette" ? "Apparaît quand une musique joue" : "Rien à montrer pour l'instant"
-            color: Theme.retro ? Theme.etiquette : Theme.discret
+            color: Theme.paleModule
             font.family: Theme.policeEtiquette
             font.pixelSize: 11
             elide: Text.ElideRight
@@ -97,7 +97,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: (Theme.retro ? 16 : Theme.arrondiCarte) + 4
+            radius: Theme.arrondiModule + 4
             color: m.contenuVivant ? "transparent" : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, zoneGlisse.containsMouse ? 0.10 : 0.04)
             border.width: m.auClavier ? 3 : (zoneGlisse.containsMouse || zoneBarre.containsMouse || m.racine.redim === m.cle ? 2 : 1.5)
             border.color: m.partage || zoneGlisse.containsMouse || zoneBarre.containsMouse ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)

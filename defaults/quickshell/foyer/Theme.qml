@@ -103,6 +103,17 @@ Singleton {
     readonly property color ledJaune: rgba(v("retro.ledJaune", "#f2b705"))
     readonly property color ecranLed: rgba(v("retro.ecranLed", "#1d1c19"))
 
+    // --- Jetons « module » : la même chose dans les thèmes rétro et les autres ---
+    // (au lieu d'écrire « Theme.retro ? Theme.encre : Theme.texte » partout)
+    readonly property color encreModule: retro ? encre : texte          // texte principal d'un module
+    readonly property color paleModule: retro ? etiquette : discret     // étiquettes, textes secondaires
+    readonly property color fondModule: retro ? module : carte          // fond d'un module, d'une carte
+    readonly property color fondCreux: retro ? creux : carte            // zone en creux (champs, cases)
+    readonly property color bordModule: retro ? moduleBord : trait      // bord d'un module
+    readonly property color bordTouche: retro ? toucheBord : trait      // bord d'une touche, d'une puce
+    readonly property real arrondiModule: retro ? 16 : arrondiCarte
+    readonly property string policeDonnees: retro ? policeMono : police // chiffres, valeurs
+
     // --- Police, formes, mouvement --------------------------------------------
     readonly property string police: v("police.interface", "Geist")
     readonly property string policeMono: v("police.mono", "GeistMono Nerd Font")
