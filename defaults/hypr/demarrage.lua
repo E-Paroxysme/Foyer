@@ -17,6 +17,8 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("systemctl --user start hyprpolkitagent")
 	-- Thème des applications GTK (police, accent, curseur, boutons des fenêtres)
 	hl.exec_cmd("sh " .. os.getenv("HOME") .. "/.config/foyer/session-theme.sh")
+	-- Clavier à l'écran (écrans tactiles) : prêt mais caché ; touche CLAVIER de l'atelier
+	hl.exec_cmd("sh -c 'command -v wvkbd-deskintl >/dev/null && exec uwsm app -s b -- wvkbd-deskintl --hidden -L 280'")
 	-- Historique du presse-papier : vidé à chaque ouverture de session, puis enregistré
 	hl.exec_cmd("sh -c 'cliphist wipe; exec uwsm app -s b -- wl-paste --watch cliphist store'")
 end)

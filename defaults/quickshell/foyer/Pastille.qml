@@ -421,7 +421,7 @@ PanelWindow {
     // --- Luminosité (appelée par les touches, via IPC) --------------------------
     Process {
         id: lireLum
-        command: ["brightnessctl", "-m"]
+        command: [Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-luminosite", "-m"]
         stdout: SplitParser {
             onRead: data => {
                 const champs = data.split(",");

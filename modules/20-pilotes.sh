@@ -53,6 +53,13 @@ if grep -qi nvidia <<<"$gpu"; then
   fi
 fi
 
+# Écran tactile : clavier à l'écran (caché, touche CLAVIER de l'atelier du hub)
+if grep -qs 'ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* 2>/dev/null; then
+  info "Écran tactile détecté : clavier à l'écran (wvkbd)"
+  command -v wvkbd-deskintl >/dev/null || aur_installer wvkbd-deskintl \
+    || avertir "Clavier à l'écran non installé (paquet AUR wvkbd-deskintl)."
+fi
+
 mkdir -p "$FOYER_CONFIG/foyer"
 echo "$profil" >"$FOYER_CONFIG/foyer/profil-graphique"
 info "Profil graphique : $profil"

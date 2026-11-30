@@ -94,7 +94,8 @@ PanelWindow {
         { id: "capture", texte: "CAPTURE", nom: "Capture", trace: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" },
         { id: "calendrier", texte: "AGENDA", nom: "Agenda", trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
         { id: "reglages", texte: "RÉGLAGES", nom: "Réglages", trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
-        { id: "verrou", texte: "VERROU", nom: "Verrouiller", trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" }
+        { id: "verrou", texte: "VERROU", nom: "Verrouiller", trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
+        { id: "clavier", texte: "CLAVIER", nom: "Clavier à l'écran", trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
     ]
     function retirerTouche(i) {
         appliquer(Disposition.retirerTouche(disp, i), true);
@@ -349,6 +350,10 @@ PanelWindow {
             break;
         case "reglages":
             ouvrirReglages("accueil");
+            break;
+        case "clavier":
+            // Clavier à l'écran (wvkbd, installé si l'écran est tactile) : afficher / cacher
+            Quickshell.execDetached(["sh", "-c", "pkill -RTMIN -x wvkbd-deskintl || notify-send -a Foyer \"Clavier à l'écran\" \"Pas installé : il s'installe tout seul quand l'écran est tactile.\""]);
             break;
         case "verrou":
             ouvert = false;

@@ -133,6 +133,7 @@ Item {
         pAgendas.command = [outilAgenda, "mois", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")];
         pAgendas.running = true;
     }
+    property int screenpad: -1            // luminosité du ScreenPad ASUS (-1 : pas de ScreenPad)
     function json(texte, defaut) {
         try { return JSON.parse(texte); } catch (e) { return defaut; }
     }
@@ -145,7 +146,7 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 const d = reglages.json(text, null);
-                if (d) { reglages.lum = d.valeur; reglages.lumDispo = d.disponible; }
+                if (d) { reglages.lum = d.valeur; reglages.lumDispo = d.disponible; reglages.screenpad = d.screenpad === undefined ? -1 : d.screenpad; }
             }
         }
     }
@@ -1054,6 +1055,28 @@ Item {
                     }
                 }
             }
+            // ScreenPad (écran du pavé tactile des Zenbook) : luminosité, 0 % = éteint
+            Carte {
+                Layout.fillWidth: true
+                visible: reglages.screenpad >= 0
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "ScreenPad (écran du pavé tactile)"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: reglages.screenpad > 0 ? reglages.screenpad + " %" : "éteint"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+                }
+                Curseur {
+                    Layout.fillWidth: true
+                    de: 0; a: 100
+                    valeur: Math.max(0, reglages.screenpad)
+                    onDeplace: v => { reglages.screenpad = v; spDelai.restart(); }
+                    onLache: v => { reglages.screenpad = v; spDelai.restart(); }
+                    Timer {
+                        id: spDelai
+                        interval: 150
+                        onTriggered: reglages.agir(["luminosite", "screenpad", reglages.screenpad])
+                    }
+                }
+            }
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
@@ -1089,8 +1112,8 @@ Item {
                 Layout.fillWidth: true
                 LigneSegments {
                     titre: "Taille de l'affichage"
-                    choix: [{ nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
-                    valeur: reglages.r("ecran.echelle", 1)
+                    choix: [{ nom: "Auto", valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
+                    valeur: reglages.r("ecran.echelle", "auto")
                     onChoisi: v => reglages.agir(["entrees", "echelle=" + v], () => reglages.lireEtat())
                 }
             }
@@ -1647,8 +1670,8 @@ Item {
                 }
                 LigneSegments {
                     titre: "Taille de tout l'affichage"
-                    choix: [{ nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
-                    valeur: reglages.r("ecran.echelle", 1)
+                    choix: [{ nom: "Auto", valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
+                    valeur: reglages.r("ecran.echelle", "auto")
                     onChoisi: v => reglages.agir(["entrees", "echelle=" + v], () => reglages.lireEtat())
                 }
                 LigneInter {

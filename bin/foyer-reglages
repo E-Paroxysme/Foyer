@@ -24,7 +24,8 @@ DEFAUTS = {
     "veille": {"ecran": 300, "verrou": 600, "suspension": 1200},
     "entrees": {"sensibilite": 0.0, "defilementNaturel": True, "tapClic": True, "vitesseRepetition": 35,
                 "dispositions": [{"code": "fr", "variante": ""}]},
-    "ecran": {"echelle": 1.0},
+    # « auto » : Hyprland choisit selon la finesse de l'écran (2 sur un 4K de portable)
+    "ecran": {"echelle": "auto"},
     "ecrans": {},
     "nuit": {"mode": "non", "temperature": 4500, "debut": "21:00", "fin": "07:00"},
     "avion": False,
@@ -261,9 +262,17 @@ def cmd_bt_action(a):
 # --- Écran, énergie, veille ----------------------------------------------------------
 def cmd_luminosite(a):
     if a.args:
-        sys.exit(lancer(["brightnessctl", "-q", "set", f"{int(a.args[0])}%"]))
-    m = sortie(["brightnessctl", "-m"]).strip().split(",")
-    print(json.dumps({"disponible": len(m) > 3, "valeur": int(m[3].rstrip("%")) if len(m) > 3 else 100}))
+        if a.args[0] == "screenpad":
+            # foyer-reglages luminosite screenpad <0-100> (0 : éteint)
+            sys.exit(lancer([str(FOYER_DIR / "bin/foyer-luminosite"), "--screenpad", "-q", "set", f"{int(a.args[1])}%"]))
+        sys.exit(lancer([str(FOYER_DIR / "bin/foyer-luminosite"), "-q", "set", f"{int(a.args[0])}%"]))
+    m = sortie([str(FOYER_DIR / "bin/foyer-luminosite"), "-m"]).strip().split(",")
+    res = {"disponible": len(m) > 3, "valeur": int(m[3].rstrip("%")) if len(m) > 3 else 100}
+    # Écran secondaire ASUS (ScreenPad) : luminosité à part, 0 = éteint
+    if Path("/sys/class/backlight/asus_screenpad").exists():
+        sp = sortie([str(FOYER_DIR / "bin/foyer-luminosite"), "--screenpad", "-m"]).strip().split(",")
+        res["screenpad"] = int(sp[3].rstrip("%")) if len(sp) > 3 else 0
+    print(json.dumps(res))
 
 
 def ecrire_veille(r):
@@ -300,6 +309,16 @@ def cmd_energie(a):
     sys.exit(lancer(["powerprofilesctl", "set", a.args[0]]))
 
 
+def echelle_txt(v):
+    """Échelle pour hl.monitor : « auto » ou un nombre (1, 1.25…)."""
+    if str(v).strip().lower() == "auto":
+        return "auto"
+    try:
+        return f"{float(v):g}"
+    except (TypeError, ValueError):
+        return "auto"
+
+
 def ecrire_entrees(r):
     e, ec = r["entrees"], r["ecran"]
     disp = e.get("dispositions") or [{"code": "fr", "variante": ""}]
@@ -315,14 +334,14 @@ def ecrire_entrees(r):
               f"\t\t\ttap_to_click = {str(bool(e['tapClic'])).lower()},",
               "\t\t},", "\t},", "})",
               "-- Écrans : réglage général, puis un réglage par écran choisi dans le hub.",
-              "hl.monitor({", '\toutput = "",', '\tmode = "preferred",', '\tposition = "auto",', f'\tscale = "{float(ec["echelle"]):g}",', "})"]
+              "hl.monitor({", '\toutput = "",', '\tmode = "preferred",', '\tposition = "auto",', f'\tscale = "{echelle_txt(ec["echelle"])}",', "})"]
     for nom, m in sorted(r.get("ecrans", {}).items()):
         lignes += ["hl.monitor({", f'\toutput = "{nom}",']
         if m.get("actif") is False:
             lignes += ["\tdisabled = true,", "})"]
             continue
         lignes += [f'\tmode = "{m.get("mode") or "preferred"}",', f'\tposition = "{m.get("position") or "auto"}",',
-                   f'\tscale = "{float(m.get("echelle") or ec["echelle"]):g}",', f'\ttransform = {int(m.get("rotation", 0))},']
+                   f'\tscale = "{echelle_txt(m.get("echelle") or ec["echelle"])}",', f'\ttransform = {int(m.get("rotation", 0))},']
         if m.get("recopie"):
             lignes.append(f'\tmirror = "{m["recopie"]}",')
         lignes.append("})")
@@ -340,7 +359,7 @@ def cmd_entrees(a):
         elif cle == "vitesseRepetition":
             r["entrees"][cle] = int(val)
         elif cle == "echelle":
-            r["ecran"]["echelle"] = float(val)
+            r["ecran"]["echelle"] = "auto" if val == "auto" else float(val)
         elif cle == "dispositions":
             # fr,us(intl) → [{code: fr}, {code: us, variante: intl}]
             liste = []
@@ -586,7 +605,7 @@ def cmd_ecran(a):
         if cle == "actif":
             m["actif"] = val in ("1", "true")
         elif cle in ("echelle",):
-            m[cle] = float(val)
+            m[cle] = "auto" if val == "auto" else float(val)
         elif cle == "rotation":
             m[cle] = int(val)
         elif cle in ("mode", "position", "recopie"):

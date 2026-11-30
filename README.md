@@ -135,6 +135,17 @@ lance tout seul après la connexion.
 | Super + Maj + E / clic droit dans le hub | Modifier le hub : glisser les modules, tailles, position |
 | Super + Alt + B / F / Z | Projecteur : écran noir / image figée / loupe |
 
+### Écran 4K, écran tactile, pavé tactile
+
+- **Taille de l'affichage automatique** : Hyprland choisit selon la finesse de
+  l'écran (2 sur un 4K de portable). Réglages › Écran pour forcer 100–200 %.
+- **Pavé tactile** : 3 doigts gauche/droite pour changer de bureau, 4 doigts vers
+  le haut pour le hub, vers le bas pour toutes les fenêtres.
+- **Écran tactile** : toucher = clic, glisser = défiler ; clavier à l'écran
+  (installé seulement si l'écran est tactile) avec la touche CLAVIER de l'atelier.
+- **ScreenPad** (Zenbook) : luminosité ou extinction dans Réglages › Écran ; les
+  touches de luminosité agissent toujours sur l'écran principal.
+
 ### Personnaliser le hub
 
 Clic droit dans le hub › **Modifier le hub** (ou Super + Maj + E, ou Réglages › Thème) :

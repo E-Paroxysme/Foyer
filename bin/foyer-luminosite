@@ -1,0 +1,17 @@
+#!/bin/sh
+# Géré par Foyer. brightnessctl sur l'écran principal, jamais sur un écran
+# secondaire de portable (ScreenPad ASUS…), que brightnessctl peut prendre par
+# défaut s'il vient en premier. « --screenpad » : agit sur le ScreenPad.
+#   foyer-luminosite -q set +5%     foyer-luminosite -m     foyer-luminosite --screenpad set 0
+if [ "$1" = "--screenpad" ]; then
+  shift
+  [ -e /sys/class/backlight/asus_screenpad ] || { echo "Pas de ScreenPad" >&2; exit 1; }
+  exec brightnessctl -d asus_screenpad "$@"
+fi
+for d in /sys/class/backlight/*; do
+  n="$(basename "$d")"
+  case "$n" in asus_screenpad|\*) continue ;; esac
+  # Les pilotes « firmware »/« platform » d'abord ? intel_backlight, amdgpu_bl0… conviennent.
+  exec brightnessctl -d "$n" "$@"
+done
+exec brightnessctl "$@"
