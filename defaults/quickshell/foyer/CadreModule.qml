@@ -48,7 +48,7 @@ Item {
         height: 14
         Text {
             text: Theme.retro ? cadre.titre : cadre.titre.charAt(0) + cadre.titre.slice(1).toLowerCase()
-            color: zoneTitre.containsMouse ? Theme.accent : cadre.pale
+            color: zoneTitre.containsMouse ? Theme.accentTexte : cadre.pale
             font.family: Theme.policeEtiquette
             font.pixelSize: Theme.retro ? 10 : 12
             font.weight: Theme.retro ? Font.Normal : Font.DemiBold

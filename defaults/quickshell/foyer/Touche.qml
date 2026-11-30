@@ -101,7 +101,7 @@ Item {
                 visible: touche.image != "" && imageTouche.status !== Image.Ready && touche.initiale !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: touche.initiale
-                color: Theme.accent
+                color: Theme.accentTexte
                 font.family: Theme.policeMono
                 font.pixelSize: touche.tailleIcone * 0.8
                 font.weight: Font.DemiBold

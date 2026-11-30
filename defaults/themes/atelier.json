@@ -10,7 +10,8 @@
     "panneau": "#eeece7",
     "fondTerminal": "#f4f2ee",
     "succes": "#3f8a3a",
-    "danger": "#d63a1c"
+    "danger": "#b8301a",
+    "accentTexte": "#b23a0a"
   },
   "transparence": {
     "panneau": 0.98,
@@ -18,7 +19,7 @@
     "carte": 0.045,
     "carteChoisie": 0.09,
     "trait": 0.16,
-    "discret": 0.62,
+    "discret": 0.66,
     "terminal": 0.98
   },
   "police": {
@@ -45,8 +46,8 @@
     "toucheOmbre": "#b9b4aa",
     "toucheSombre": "#2b2a28",
     "encre": "#1c1c1a",
-    "etiquette": "#6b6760",
-    "ledEteinte": "#cfcac0",
+    "etiquette": "#625e57",
+    "ledEteinte": "#c2bcb1",
     "afficheur": "#f2b705",
     "encreAfficheur": "#2e2000",
     "cadran": "#f6efd9",

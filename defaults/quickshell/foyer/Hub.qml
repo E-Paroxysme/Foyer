@@ -1482,7 +1482,7 @@ PanelWindow {
                                     anchors.leftMargin: Theme.retro ? 16 : 20
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: Theme.retro ? "▸" : "⌕"
-                                    color: Theme.retro ? Theme.accent : Theme.discret
+                                    color: Theme.retro ? Theme.accentTexte : Theme.discret
                                     font.pixelSize: Theme.retro ? 16 : 24
                                     font.weight: Font.Bold
                                 }
@@ -2163,7 +2163,7 @@ PanelWindow {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "+"
-                                                color: Theme.accent
+                                                color: Theme.accentTexte
                                                 font.pixelSize: 14
                                                 font.weight: Font.Bold
                                             }

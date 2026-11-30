@@ -959,7 +959,7 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: "Le service d'impression (CUPS) n'est pas démarré. « foyer update » l'installe et le lance."
-                    color: Theme.accent; font.family: Theme.police; font.pixelSize: 12
+                    color: Theme.accentTexte; font.family: Theme.police; font.pixelSize: 12
                 }
                 Text {
                     visible: !!reglages.impression && colImp.d.service && colImp.d.imprimantes.length === 0
@@ -1970,7 +1970,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: reglages.stockage ? reglages.octets(reglages.stockage.libre) + " libres" : ""
-                        color: reglages.stockage && reglages.stockage.libre < 6e9 ? Theme.accent : Theme.discret
+                        color: reglages.stockage && reglages.stockage.libre < 6e9 ? Theme.accentTexte : Theme.discret
                         font.family: Theme.police; font.pixelSize: 12
                     }
                     Bouton {

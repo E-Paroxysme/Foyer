@@ -197,7 +197,7 @@ Item {
             MouseArea {
                 id: zoneRetirer
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -12        // 44 px au doigt (écran tactile)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: m.racine.retirerModule(m.cle)
@@ -233,7 +233,7 @@ Item {
             MouseArea {
                 id: zoneTaille
                 anchors.fill: parent
-                anchors.margins: -4
+                anchors.margins: -9         // 44 px au doigt
                 hoverEnabled: true
                 preventStealing: true
                 cursorShape: Qt.SizeFDiagCursor

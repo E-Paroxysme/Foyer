@@ -427,7 +427,7 @@ Item {
                 }
                 Text {
                     text: "+  Brancher un agenda (CalDAV ou lien iCal)"
-                    color: Theme.accent
+                    color: Theme.accentTexte
                     font.family: Theme.police
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -616,7 +616,7 @@ Item {
                         spacing: 8
                         Text {
                             text: agenda.edition ? "✎" : "+"
-                            color: Theme.accent
+                            color: Theme.accentTexte
                             font.family: Theme.police
                             font.pixelSize: 18
                             font.weight: Font.DemiBold

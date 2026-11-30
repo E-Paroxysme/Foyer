@@ -62,7 +62,7 @@ Item {
         MouseArea {
             id: zoneX
             anchors.fill: parent
-            anchors.margins: -3
+            anchors.margins: -8         // ~36 px : les touches sont serrées
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: e.genre === "atelier" ? e.racine.retirerTouche(e.index) : e.racine.desepingler(e.index)

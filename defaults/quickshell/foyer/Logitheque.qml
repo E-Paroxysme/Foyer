@@ -157,7 +157,7 @@ Item {
                 spacing: 10
                 Text {
                     text: "▸"
-                    color: Theme.accent
+                    color: Theme.accentTexte
                     font.family: Theme.policeMono
                     font.pixelSize: 15
                     font.weight: Font.DemiBold

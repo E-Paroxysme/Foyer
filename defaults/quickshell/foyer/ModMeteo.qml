@@ -42,7 +42,7 @@ CadreModule {
         Layout.fillWidth: true
         text: Theme.retro ? "CHOISIR UNE VILLE ▸" : "Choisir une ville ›"
         elide: Text.ElideRight
-        color: Theme.accent
+        color: Theme.accentTexte
         font.family: Theme.policeEtiquette
         font.pixelSize: 12
         font.letterSpacing: Theme.retro ? 1.5 : 0

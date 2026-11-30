@@ -67,6 +67,9 @@ Singleton {
     readonly property color accent: rgba(v("couleurs.accent", "#e8875a"))
     readonly property color accentClair: rgba(v("couleurs.accentClair", "#f6c27f"))
     readonly property color accentFonce: rgba(v("couleurs.accentFonce", "#d9603b"))
+    // Accent utilisé comme couleur de TEXTE : plus foncé dans les thèmes clairs pour
+    // rester lisible (contraste ≥ 4,5:1, WCAG AA). Par défaut : l'accent.
+    readonly property color accentTexte: rgba(v("couleurs.accentTexte", v("couleurs.accent", "#e8875a")))
     readonly property color texte: rgba(v("couleurs.texte", "#f5f0eb"))
     readonly property color discret: rgba(v("couleurs.texte", "#f5f0eb"), v("transparence.discret", 0.64))
     readonly property color panneau: rgba(v("couleurs.panneau", "#1c1714"), eco ? v("transparence.panneauEco", 0.94) : v("transparence.panneau", 0.86))

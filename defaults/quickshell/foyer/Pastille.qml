@@ -1069,7 +1069,7 @@ PanelWindow {
                             Text {
                                 visible: carteNotif.modelData && (pastille.repetitions[carteNotif.modelData.id] || 1) > 1
                                 text: carteNotif.modelData ? "×" + (pastille.repetitions[carteNotif.modelData.id] || 1) : ""
-                                color: Theme.accent
+                                color: Theme.accentTexte
                                 font.family: Theme.policeMono
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
