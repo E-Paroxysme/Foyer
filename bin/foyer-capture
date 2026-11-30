@@ -1,0 +1,31 @@
+#!/bin/sh
+# Géré par Foyer. Capture d'écran :
+#   foyer-capture            zone à choisir à la souris (Échap : tout l'écran)
+#   foyer-capture ecran      tout l'écran
+# L'image va dans Images/Captures et dans le presse-papier (Ctrl+V pour la
+# coller), avec une notification et un petit son si les sons sont activés.
+dossier="$(xdg-user-dir PICTURES 2>/dev/null)"
+[ -n "$dossier" ] && [ "$dossier" != "$HOME" ] || dossier="$HOME/Images"
+dossier="$dossier/Captures"
+mkdir -p "$dossier"
+fichier="$dossier/capture-$(date +%Y-%m-%d-%H%M%S).png"
+
+if [ "${1:-}" = ecran ]; then
+  grim "$fichier" || exit 1
+else
+  zone="$(slurp -d -b '#1c1c1a55' -c '#ff5a1fff' -s '#ff5a1f22' -w 2 2>/dev/null)"
+  if [ -n "$zone" ]; then grim -g "$zone" "$fichier" || exit 1
+  else grim "$fichier" || exit 1; fi
+fi
+
+wl-copy --type image/png <"$fichier"
+son="$HOME/.local/share/foyer/defaults/sons/capture.wav"
+if grep -q '"actifs": *true' "${XDG_CONFIG_HOME:-$HOME/.config}/foyer/reglages.json" 2>/dev/null && [ -f "$son" ]; then
+  pw-play "$son" >/dev/null 2>&1 &
+fi
+action="$(notify-send -a Capture -i "$fichier" "Capture d'écran" "Copiée ; enregistrée dans Images › Captures" \
+  -A ouvrir=Ouvrir -A dossier="Voir le dossier" 2>/dev/null)"
+case "$action" in
+  ouvrir) xdg-open "$fichier" ;;
+  dossier) xdg-open "$dossier" ;;
+esac

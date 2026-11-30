@@ -39,8 +39,12 @@ hl.bind("SUPER + period", hl.dsp.exec_cmd("qs -c foyer ipc call hub caracteres")
 hl.bind("SUPER + semicolon", hl.dsp.exec_cmd("qs -c foyer ipc call hub caracteres"))
 
 -- Captures d'écran (dans le dossier Images)
-hl.bind("Print", hl.dsp.exec_cmd("sh -c 'grim \"$(xdg-user-dir PICTURES)/capture-$(date +%F-%H%M%S).png\"'"))
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))
+-- Impr. écran : zone à choisir (Échap = tout l'écran) ; Maj : tout l'écran ;
+-- Super + Maj + S pour les claviers sans touche Impr. écran (comme sous Windows).
+local capture = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-capture"
+hl.bind("Print", hl.dsp.exec_cmd(capture))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(capture .. " ecran"))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(capture))
 
 -- Déplacement entre fenêtres
 hl.bind("SUPER + left", hl.dsp.focus({ direction = "left" }))

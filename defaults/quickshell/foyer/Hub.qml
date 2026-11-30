@@ -307,6 +307,7 @@ PanelWindow {
         const p = hub.pastille;
         const actions = [
             ["eveille", p && p.eveille ? "Ne plus rester éveillé" : "Rester éveillé", "☕", "rester eveille veille caffeine empecher ecran allume reveil", p && p.eveille ? "Actif : la veille est bloquée" : "Bloque la mise en veille"],
+            ["capture", "Capture d'écran", "▣", "capture ecran impression impr screenshot copie image", "Impr. écran"],
             ["enregistrer", p && p.enregistre ? "Arrêter l'enregistrement" : "Enregistrer l'écran", "⏺", "enregistrer enregistrement video ecran filmer capture tutoriel", "Super + Alt + R"],
             ["enregistrer-zone", "Enregistrer une zone de l'écran", "⬚", "enregistrer enregistrement video zone partie filmer", "Super + Alt + Maj + R"],
             ["projection", "Affichage du projecteur", "⧉", "projecteur videoprojecteur dupliquer etendre recopie affichage presentation second ecran", "Super + P"],
@@ -496,6 +497,7 @@ PanelWindow {
             }
             if (hub.pastille) {
                 if (r.valeur === "eveille") hub.pastille.eveille = !hub.pastille.eveille;
+                else if (r.valeur === "capture") Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec " + hub.home + "/.local/share/foyer/bin/foyer-capture"]);
                 else if (r.valeur === "enregistrer") Qt.callLater(() => hub.pastille.enregistrer(false));
                 else if (r.valeur === "enregistrer-zone") Qt.callLater(() => hub.pastille.enregistrer(true));
                 else if (r.valeur === "projection") Qt.callLater(() => hub.pastille.projection());
