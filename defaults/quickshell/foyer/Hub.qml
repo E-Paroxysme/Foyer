@@ -158,6 +158,8 @@ PanelWindow {
             glisse = "";
             cibleGlisse = null;
             tuileGlissee = -1;
+            choisiClavier = "";
+            tenuClavier = false;
             // dispLocale reste jusqu'à la relecture du fichier (onDispositionChanged) :
             // pas de retour visuel à l'ancienne disposition entre-temps.
         }
@@ -834,7 +836,66 @@ PanelWindow {
     }
 
     // --- Clavier ------------------------------------------------------------
+    // --- Mode édition au clavier ----------------------------------------------
+    // Rien ne change à la souris. Au clavier : flèches = choisir un module ;
+    // Entrée = le prendre (flèches = le déplacer, Maj+←/→ = plus ou moins large,
+    // + / − = plus ou moins haut), Entrée ou Échap = le poser ; Suppr = tiroir.
+    property string choisiClavier: ""
+    property bool tenuClavier: false
+    function clavierEdition(sens, mods) {
+        const liste = Disposition.ordre(disp).filter(c => modules[c] && modules[c].visible);
+        if (!liste.length)
+            return true;
+        if (choisiClavier === "" || liste.indexOf(choisiClavier) < 0) {
+            choisiClavier = liste[0];
+            tenuClavier = false;
+            return true;
+        }
+        if (tenuClavier) {
+            const t = tailleDe(choisiClavier);
+            if ((mods & Qt.ShiftModifier) && (sens === "g" || sens === "d"))
+                changerTaille(choisiClavier, t.h, t.l + (sens === "d" ? 1 : -1), true);
+            else
+                appliquer(Disposition.deplacer(disp, choisiClavier, sens), true);
+            return true;
+        }
+        // Choisir : ←/→ dans l'ordre de lecture, ↑/↓ d'une ligne à l'autre
+        const i = liste.indexOf(choisiClavier);
+        if (sens === "g" || sens === "d") {
+            choisiClavier = liste[Math.max(0, Math.min(liste.length - 1, i + (sens === "d" ? 1 : -1)))];
+        } else {
+            const r = disp.rangees.findIndex(x => x.indexOf(choisiClavier) >= 0);
+            for (let k = r + (sens === "b" ? 1 : -1); k >= 0 && k < disp.rangees.length; k += (sens === "b" ? 1 : -1)) {
+                const cible = disp.rangees[k].find(c => liste.indexOf(c) >= 0);
+                if (cible) {
+                    choisiClavier = cible;
+                    break;
+                }
+            }
+        }
+        const m = modules[choisiClavier];
+        if (m)
+            defileur.contentY = Math.max(0, Math.min(defileur.contentHeight - defileur.height, m.y + zoneModules.y - 60));
+        return true;
+    }
+    function toucheEdition(event) {
+        if (!edition || choisiClavier === "")
+            return false;
+        const t = tailleDe(choisiClavier);
+        if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
+            changerTaille(choisiClavier, t.h + 1, t.l, true);
+            return true;
+        }
+        if (event.key === Qt.Key_Minus) {
+            changerTaille(choisiClavier, t.h - 1, t.l, true);
+            return true;
+        }
+        return false;
+    }
+
     function bas() {
+        if (edition)
+            return clavierEdition("b", 0);
         if (enRecherche) {
             selection = Math.min(selection + 1, resultats.length - 1);
             return;
@@ -856,6 +917,8 @@ PanelWindow {
     }
 
     function haut() {
+        if (edition)
+            return clavierEdition("h", 0);
         if (enRecherche) {
             selection = Math.max(selection - 1, 0);
             return;
@@ -868,7 +931,9 @@ PanelWindow {
         else curseur = curseur - colonnes >= 0 ? curseur - colonnes : -1;
     }
 
-    function lateral(sens) {
+    function lateral(sens, mods) {
+        if (edition)
+            return clavierEdition(sens < 0 ? "g" : "d", mods || 0);
         if (vue === "calendrier") {
             vueCalendrier.decaler(sens);
             return true;
@@ -880,6 +945,11 @@ PanelWindow {
     }
 
     function valider() {
+        if (edition) {
+            if (choisiClavier !== "")
+                tenuClavier = !tenuClavier;
+            return;
+        }
         if (enRecherche) {
             activer(resultats[selection]);
         } else if (curseur >= 0 && curseur < nbTuiles) {
@@ -895,6 +965,14 @@ PanelWindow {
     }
 
     function fermerChoix() {
+        if (edition) {
+            if (choisiClavier !== "" && !Disposition.CATALOGUE[choisiClavier].fixe) {
+                retirerModule(choisiClavier);
+                choisiClavier = "";
+                tenuClavier = false;
+            }
+            return true;
+        }
         if (enRecherche || curseur < nbTuiles)
             return false;
         const f = fenetresVisibles[curseur - nbTuiles];
@@ -909,7 +987,10 @@ PanelWindow {
             return;
         }
         if (edition) {
-            actionEdition("terminer");
+            if (tenuClavier)
+                tenuClavier = false;        // poser le module tenu
+            else
+                actionEdition("terminer");
             return;
         }
         if (["applications", "mixeur", "radio", "calculatrice", "meteo", "logitheque"].includes(vue)) {
@@ -1503,8 +1584,12 @@ PanelWindow {
                             Keys.onUpPressed: hub.haut()
                             Keys.onTabPressed: hub.bas()
                             Keys.onBacktabPressed: hub.haut()
-                            Keys.onLeftPressed: event => event.accepted = hub.lateral(-1)
-                            Keys.onRightPressed: event => event.accepted = hub.lateral(1)
+                            Keys.onLeftPressed: event => event.accepted = hub.lateral(-1, event.modifiers)
+                            Keys.onRightPressed: event => event.accepted = hub.lateral(1, event.modifiers)
+                            Keys.onPressed: event => {
+                                if (hub.toucheEdition(event))
+                                    event.accepted = true;
+                            }
                             Keys.onDeletePressed: event => event.accepted = hub.fermerChoix()
                             Keys.onReturnPressed: hub.valider()
                             Keys.onEnterPressed: hub.valider()

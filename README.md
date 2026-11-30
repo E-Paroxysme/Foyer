@@ -174,6 +174,10 @@ Clic droit dans le hub › **Modifier le hub** (ou Super + Maj + E, ou Réglages
   hub), un site ou une commande (champ « Épingler au hub » du mode édition). En mode
   édition, les touches se réordonnent en les glissant ; ✕ les désépingle.
 
+Au clavier aussi (mode édition) : flèches pour choisir un module, Entrée pour le
+prendre puis flèches pour le déplacer (Maj+←/→ : largeur, + / − : hauteur),
+Entrée pour le poser, Suppr pour le ranger, Échap pour terminer.
+
 Tout est enregistré dans `~/.config/foyer/disposition.json` (et les touches dans
 `tuiles.json`) : facile à sauvegarder ou à copier sur un autre PC.
 

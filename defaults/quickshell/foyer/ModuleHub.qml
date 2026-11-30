@@ -26,6 +26,9 @@ Item {
     readonly property bool edition: racine.edition
     readonly property var infos: Disposition.CATALOGUE[cle]
     readonly property bool partage: racine.voisinsDe(cle) > 1
+    // Choisi au clavier (flèches) ; « tenu » : Entrée, les flèches le déplacent
+    readonly property bool auClavier: racine.choisiClavier === cle
+    readonly property bool tenu: auClavier && racine.tenuClavier
 
     // Visible dès qu'il est placé (sinon son contenu ne se mesure pas) ; un contenu
     // vide (lecteur sans musique) lui donne une hauteur nulle et le hub le saute.
@@ -96,7 +99,7 @@ Item {
             anchors.fill: parent
             radius: (Theme.retro ? 16 : Theme.arrondiCarte) + 4
             color: m.contenuVivant ? "transparent" : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, zoneGlisse.containsMouse ? 0.10 : 0.04)
-            border.width: zoneGlisse.containsMouse || zoneBarre.containsMouse || m.racine.redim === m.cle ? 2 : 1.5
+            border.width: m.auClavier ? 3 : (zoneGlisse.containsMouse || zoneBarre.containsMouse || m.racine.redim === m.cle ? 2 : 1.5)
             border.color: m.partage || zoneGlisse.containsMouse || zoneBarre.containsMouse ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
         }
 
@@ -131,7 +134,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 8
                 width: parent.width - 14
-                text: "⠿ " + m.infos.nom + " · " + (m.width < 280 ? ["P", "N", "G"] : ["PETIT", "NORMAL", "GRAND"])[m.cran] + (m.partage ? " · ×" + m.part : "")
+                text: (m.tenu ? "✥ " : "⠿ ") + m.infos.nom + " · " + (m.width < 280 ? ["P", "N", "G"] : ["PETIT", "NORMAL", "GRAND"])[m.cran] + (m.partage ? " · ×" + m.part : "")
                 color: Theme.surAccent
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -154,9 +157,33 @@ Item {
                 onCanceled: m.racine.annulerGlisse()
             }
         }
+        // Au clavier : rappel des touches
+        Rectangle {
+            visible: m.auClavier
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 10
+            z: 2
+            height: 22
+            width: Math.min(aideClavier.implicitWidth + 18, parent.width - 50)
+            radius: 6
+            color: Theme.accent
+            Text {
+                id: aideClavier
+                anchors.centerIn: parent
+                width: parent.width - 12
+                horizontalAlignment: Text.AlignHCenter
+                text: m.tenu ? "←↑↓→ déplacer · Maj+←/→ largeur · + − hauteur · Entrée poser"
+                             : "Entrée prendre · + − hauteur · Suppr tiroir · Échap terminer"
+                color: Theme.surAccent
+                font.family: Theme.policeMono
+                font.pixelSize: 10
+                elide: Text.ElideRight
+            }
+        }
         // Variante actuelle, en clair : au survol et pendant qu'on change la taille
         Rectangle {
-            visible: (zoneGlisse.containsMouse || zoneTaille.containsMouse || m.racine.redim === m.cle) && parent.height > 70
+            visible: !m.auClavier && (zoneGlisse.containsMouse || zoneTaille.containsMouse || m.racine.redim === m.cle) && parent.height > 70
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 10

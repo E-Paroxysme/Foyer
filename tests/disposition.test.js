@@ -5,7 +5,7 @@ const path = require("path");
 const assert = require("assert");
 const src = fs.readFileSync(path.join(__dirname, "../defaults/quickshell/foyer/Disposition.js"), "utf8")
     .replace(".pragma library", "");
-const D = new Function(src + "\nreturn { CATALOGUE, ORDRE, ATELIER_DEFAUT, normaliser, parDefaut, placer, cible, deposer, retirer, ajouter, redimensionner, deplacerTouche, retirerTouche, ajouterTouche };")();
+const D = new Function(src + "\nreturn { deplacer, ordre, CATALOGUE, ORDRE, ATELIER_DEFAUT, normaliser, parDefaut, placer, cible, deposer, retirer, ajouter, redimensionner, deplacerTouche, retirerTouche, ajouterTouche };")();
 
 let ok = 0;
 function test(nom, f) {
@@ -94,5 +94,16 @@ test("atelier : réordonner, retirer, ajouter", () => {
     d = D.deplacerTouche(d, 0, 1); assert.deepStrictEqual(d.atelier, ["radio", "mixeur"]);
     d = D.ajouterTouche(d, "capture"); assert.deepStrictEqual(d.atelier, ["radio", "mixeur", "capture"]);
     d = D.retirerTouche(d, 0); assert.deepStrictEqual(d.atelier, ["mixeur", "capture"]);
+});
+test("clavier : déplacer un module d'un cran", () => {
+    let d = D.normaliser({ rangees: [["entete"], ["recherche"], ["meteo", "radio"], ["touches"]] }, true);
+    assert.deepStrictEqual(D.deplacer(d, "meteo", "d").rangees[2], ["radio", "meteo"]);
+    assert.strictEqual(D.deplacer(d, "meteo", "g"), null);
+    const h = D.deplacer(d, "radio", "h").rangees;
+    assert.deepStrictEqual(h.slice(2, 4), [["radio"], ["meteo"]]);
+    const b = D.deplacer(d, "touches", "h").rangees;
+    assert.deepStrictEqual(b.slice(2, 4), [["touches"], ["meteo", "radio"]]);
+    assert.strictEqual(D.deplacer(d, "entete", "h"), null);
+    assert.deepStrictEqual(D.ordre(d).slice(0, 4), ["entete", "recherche", "meteo", "radio"]);
 });
 console.log(`\n${ok} test(s) réussi(s)`);

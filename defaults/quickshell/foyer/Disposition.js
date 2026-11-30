@@ -168,6 +168,39 @@ function ajouter(disp, id) {
     return ligneSeule(disp, id, disp.rangees.length);
 }
 
+// Au clavier (mode édition) : déplacer un module d'un cran.
+// "g"/"d" : échange avec son voisin dans la ligne ; "h"/"b" : s'il partage sa
+// ligne, il en sort (seul, juste au-dessus ou en dessous) ; s'il est seul, sa
+// ligne passe avant la précédente ou après la suivante. Rend null si rien ne bouge.
+function deplacer(disp, id, sens) {
+    var n = copie(disp);
+    var r = n.rangees.findIndex(function (x) { return x.indexOf(id) >= 0; });
+    if (r < 0) return null;
+    var ligne = n.rangees[r], i = ligne.indexOf(id);
+    if (sens === "g" || sens === "d") {
+        var j = sens === "g" ? i - 1 : i + 1;
+        if (j < 0 || j >= ligne.length) return null;
+        ligne[i] = ligne[j];
+        ligne[j] = id;
+        return n;
+    }
+    if (ligne.length > 1) {
+        ligne.splice(i, 1);
+        n.rangees.splice(sens === "h" ? r : r + 1, 0, [id]);
+        return n;
+    }
+    var k = sens === "h" ? r - 1 : r + 1;
+    if (k < 0 || k >= n.rangees.length) return null;
+    n.rangees[r] = n.rangees[k];
+    n.rangees[k] = [id];
+    return n;
+}
+
+// Ordre de lecture des modules placés (pour la sélection au clavier)
+function ordre(disp) {
+    return disp.rangees.reduce(function (a, r) { return a.concat(r); }, []);
+}
+
 // Touches de l'atelier : réordonner, retirer, ajouter
 function deplacerTouche(disp, de, vers) {
     var n = copie(disp);
