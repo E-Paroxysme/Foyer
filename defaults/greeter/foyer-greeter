@@ -19,6 +19,8 @@ export XKB_DEFAULT_LAYOUT=fr
 # Machines virtuelles et cartes sans accélération : curseur logiciel, rendu
 # logiciel permis. Cache de Quickshell hors du dossier personnel du greeter.
 export WLR_NO_HARDWARE_CURSORS=1
+# cage ne dessine pas de bordures : sans ça, Qt ajoute sa propre barre « quickshell »
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export WLR_RENDERER_ALLOW_SOFTWARE=1
 export XDG_CACHE_HOME=/tmp/foyer-greeter-cache
 export QT_QPA_PLATFORM=wayland

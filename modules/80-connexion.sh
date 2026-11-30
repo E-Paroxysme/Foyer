@@ -121,6 +121,52 @@ EOF
   fi
 }
 
+# Démarrage sans texte : pilote graphique chargé tôt (le mot de passe du disque
+# s'affiche alors dans l'écran animé, pas en mode texte), messages du noyau et
+# de systemd masqués sauf erreur, menu GRUB caché (Échap pour l'afficher).
+# Ce qui est ajouté est noté dans demarrage-params / demarrage-modules pour
+# pouvoir tout retirer avec « foyer demarrage texte ».
+PARAMS_PROPRES=(quiet splash loglevel=3 rd.udev.log_level=3 rd.systemd.show_status=auto systemd.show_status=auto vt.global_cursor_default=0)
+demarrage_propre() {
+  local mot changement=0 ok=1 gpu mod
+  touch "$FOYER_ETAT/demarrage-params" "$FOYER_ETAT/demarrage-modules"
+  for mot in "${PARAMS_PROPRES[@]}"; do
+    grep -qxF "$mot" "$FOYER_ETAT/demarrage-params" && continue
+    grep -qwF -- "$mot" /proc/cmdline && continue
+    if modifier_parametres ajouter "$mot"; then
+      echo "$mot" >>"$FOYER_ETAT/demarrage-params"
+      changement=1
+    else
+      ok=0
+    fi
+  done
+  [[ "$ok" == 1 ]] || avertir "Chargeur de démarrage non reconnu : ajoute « ${PARAMS_PROPRES[*]} » aux paramètres du noyau à la main."
+  gpu="$(lspci -nn | grep -Ei 'vga|3d|display' || true)"
+  for mod in i915 amdgpu; do
+    case "$mod" in
+      i915) grep -qi intel <<<"$gpu" || continue ;;
+      amdgpu) grep -Eqi 'amd|ati|radeon' <<<"$gpu" || continue ;;
+    esac
+    grep -qE "^MODULES=.*\b$mod\b" /etc/mkinitcpio.conf && continue
+    sudo sed -i -E "s/^MODULES=\(([^)]*)\)/MODULES=(\1 $mod)/; s/^MODULES=\( /MODULES=(/" /etc/mkinitcpio.conf
+    echo "$mod" >>"$FOYER_ETAT/demarrage-modules"
+    changement=1
+  done
+  if [[ -f /etc/default/grub ]] && ! grep -q '^GRUB_TIMEOUT_STYLE=hidden' /etc/default/grub; then
+    sudo cp /etc/default/grub /etc/default/grub.avant-foyer-menu
+    if grep -q '^#\?GRUB_TIMEOUT_STYLE=' /etc/default/grub; then
+      sudo sed -i 's/^#\?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/' /etc/default/grub
+    else
+      echo 'GRUB_TIMEOUT_STYLE=hidden' | sudo tee -a /etc/default/grub >/dev/null
+    fi
+    sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
+    echo grub-menu >>"$FOYER_ETAT/demarrage-modules"
+    [[ -f /etc/default/grub ]] && pacman -Q grub >/dev/null 2>&1 && echo grub >"$FOYER_ETAT/.grub-a-regenerer"
+    changement=1
+  fi
+  [[ "$changement" == 1 ]]
+}
+
 case "$DEMARRAGE" in
   anime)
     if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then
@@ -130,6 +176,9 @@ case "$DEMARRAGE" in
         info "Nouvel écran de démarrage"
         sudo rm -f /usr/share/plymouth/themes/foyer/*
         sudo install -m 644 "$FOYER_DIR"/defaults/plymouth/* /usr/share/plymouth/themes/foyer/
+        regenerer
+      elif demarrage_propre; then
+        info "Démarrage plus discret (pilote graphique tôt, messages masqués, menu caché)"
         regenerer
       fi
       garder_image
@@ -159,16 +208,8 @@ case "$DEMARRAGE" in
         else
           sudo plymouth-set-default-theme foyer
           : >"$FOYER_ETAT/demarrage-params"
-          for mot in quiet splash; do
-            if ! grep -qwE "$mot" /proc/cmdline; then
-              echo "$mot" >>"$FOYER_ETAT/demarrage-params"
-            fi
-          done
-          ok=1
-          while read -r mot; do
-            [[ -n "$mot" ]] && { modifier_parametres ajouter "$mot" || ok=0; }
-          done <"$FOYER_ETAT/demarrage-params"
-          [[ "$ok" == 1 ]] || avertir "Chargeur de démarrage non reconnu : ajoute « quiet splash » aux paramètres du noyau à la main."
+          : >"$FOYER_ETAT/demarrage-modules"
+          demarrage_propre || true
           garder_image
           regenerer
           echo plymouth >"$FOYER_ETAT/demarrage-active"
@@ -181,13 +222,21 @@ case "$DEMARRAGE" in
     if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then
       info "Retour au démarrage en texte"
       sudo sed -i -E '/^HOOKS=/ s/ plymouth\b//' /etc/mkinitcpio.conf
+      while read -r mod; do
+        case "$mod" in
+          grub-menu)
+            sudo sed -i 's/^GRUB_TIMEOUT_STYLE=hidden/GRUB_TIMEOUT_STYLE=menu/; s/^GRUB_TIMEOUT=2$/GRUB_TIMEOUT=5/' /etc/default/grub
+            echo grub >"$FOYER_ETAT/.grub-a-regenerer" ;;
+          ?*) sudo sed -i -E "/^MODULES=/ s/ ?\b$mod\b//" /etc/mkinitcpio.conf ;;
+        esac
+      done <"$FOYER_ETAT/demarrage-modules" 2>/dev/null || true
       while read -r mot; do
         [[ -n "$mot" ]] && modifier_parametres retirer "$mot" || true
       done <"$FOYER_ETAT/demarrage-params" 2>/dev/null || true
       sudo rm -f /etc/systemd/system/plymouth-quit.service.d/foyer.conf
       sudo systemctl daemon-reload 2>/dev/null || true
       regenerer
-      rm -f "$FOYER_ETAT/demarrage-active" "$FOYER_ETAT/demarrage-params"
+      rm -f "$FOYER_ETAT/demarrage-active" "$FOYER_ETAT/demarrage-params" "$FOYER_ETAT/demarrage-modules"
     fi
     ;;
   "") ;;
