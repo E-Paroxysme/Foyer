@@ -81,6 +81,10 @@ glisser-déposer). La disposition vit dans `~/.config/foyer/disposition.json`,
 écrite par `foyer-reglages disposition modules=…` (une écriture regroupée 400 ms
 après le dernier changement). Les touches épinglées : `tuiles.json`, via `foyer-epingler`.
 **Hub.qml est la source** (les anciens scripts de génération ne servent plus).
+Morceaux sortis de Hub.qml (chacun reçoit le hub par `hub: soiMeme` : écrire
+`hub: hub` viserait la propriété du morceau lui-même) : `BarreEdition`,
+`TiroirEdition`, `ReperesGlisser`, `MenuHub`, `ModFenetres`, `ModAtelier`, et les
+modules `Mod*.qml`. Prochains candidats : en-tête, recherche, touches, musique.
 
 **Écran de connexion** : `defaults/greeter/shell.qml` dans `cage`, lancé par
 `foyer-greeter` (greetd). Il lance la session par `uwsm start hyprland-uwsm.desktop`
