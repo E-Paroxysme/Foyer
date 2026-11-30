@@ -1,10 +1,11 @@
 // Géré par Foyer. Un module du hub (en-tête, recherche, cassette, météo…) :
 // le hub le place (x, y, largeur) d'après disposition.json. En mode édition, il
 // se couvre d'un cadre : barre pour le glisser, ✕ pour le ranger dans le tiroir,
-// coin ◢ pour changer sa taille (vers le bas : petit / normal / grand ; vers la
+// poignée du coin pour changer sa taille (vers le bas : petit / normal / grand ; vers la
 // droite : part de la ligne quand il la partage).
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import "Disposition.js" as Disposition
 
 Item {
@@ -203,28 +204,30 @@ Item {
             }
         }
 
-        // ◢ : taille par crans
+        // Poignée du coin : taille par crans
         Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             width: 26
             height: 26
-            Canvas {
+            // Poignée de la maquette : deux traits en biais dans le coin
+            Shape {
                 id: coin
-                anchors.fill: parent
-                anchors.margins: 5
-                property color teinte: zoneTaille.pressed || zoneTaille.containsMouse ? Theme.accent : (Theme.retro ? Theme.etiquette : Theme.discret)
-                onTeinteChanged: requestPaint()
-                onPaint: {
-                    const c = getContext("2d");
-                    c.reset();
-                    c.fillStyle = teinte;
-                    c.beginPath();
-                    c.moveTo(width, 0);
-                    c.lineTo(width, height);
-                    c.lineTo(0, height);
-                    c.closePath();
-                    c.fill();
+                x: parent.width - 16
+                y: parent.height - 16
+                width: 12
+                height: 12
+                preferredRendererType: Shape.CurveRenderer
+                readonly property color teinte: zoneTaille.pressed || zoneTaille.containsMouse || m.racine.redim === m.cle ? Theme.accent : (Theme.retro ? "#8a857c" : Theme.discret)
+                ShapePath {
+                    strokeColor: coin.teinte
+                    strokeWidth: 1.6
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathMove { x: 11; y: 3 }
+                    PathLine { x: 3; y: 11 }
+                    PathMove { x: 11; y: 7 }
+                    PathLine { x: 7; y: 11 }
                 }
             }
             MouseArea {

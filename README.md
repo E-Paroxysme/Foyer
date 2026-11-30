@@ -138,7 +138,7 @@ Clic droit dans le hub › **Modifier le hub** (ou Super + Maj + E, ou Réglages
   bureaux, fenêtres, calendrier, météo, radio, disque, notes, mixeur) : sur le côté
   d'un autre pour les mettre **côte à côte** (3 par ligne au plus ; s'ils ne tiennent
   pas, l'un passe à la ligne), au-dessus ou en dessous pour le mettre seul.
-- **Coin ◢** : vers le bas petit / normal / grand (chaque module a sa version :
+- **Poignée du coin** (deux petits traits en biais) : vers le bas petit / normal / grand (chaque module a sa version :
   cassette réduite à l'afficheur, mini-vumètres, fenêtres en icônes ou en vignettes,
   météo heure par heure…) ; vers la droite, plus de place dans la ligne.
 - **✕** range le module dans le **tiroir** ; on l'en ressort en le glissant ou avec « + ».

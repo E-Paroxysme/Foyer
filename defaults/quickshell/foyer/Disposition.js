@@ -28,6 +28,10 @@ var CATALOGUE = {
 };
 var ORDRE = ["entete", "recherche", "touches", "cassette", "instruments", "bas", "bureaux", "fenetres",
              "calendrier", "meteo", "radio", "disque", "notes", "mixeur"];
+// Touches du module « atelier » : celles qu'on peut choisir, et celles d'origine.
+var ATELIER_TOUTES = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque",
+                      "applications", "capture", "calendrier", "reglages", "verrou"];
+var ATELIER_DEFAUT = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque"];
 var POSITIONS = ["centre", "gauche", "droite", "store", "large"];
 var FL = [0.6, 1, 1.15];       // largeur minimale selon le cran de hauteur
 var MAX_PAR_LIGNE = 3;
@@ -103,7 +107,10 @@ function normaliser(d, retro) {
         var h = Math.round(Number(src[id].h)), l = Math.round(Number(src[id].l));
         tailles[id] = { h: isNaN(h) ? 1 : Math.max(0, Math.min(2, h)), l: isNaN(l) ? 1 : Math.max(1, Math.min(3, l)) };
     }
-    return { rangees: propres, tiroir: t, tailles: tailles,
+    var atelier = liste(d.atelier) ? liste(d.atelier).filter(function (id, i, l) {
+        return ATELIER_TOUTES.indexOf(id) >= 0 && l.indexOf(id) === i;
+    }) : ATELIER_DEFAUT.slice();
+    return { rangees: propres, tiroir: t, tailles: tailles, atelier: atelier,
              position: POSITIONS.indexOf(d.position) >= 0 ? d.position : "centre" };
 }
 
@@ -159,6 +166,23 @@ function retirer(disp, id) {
 
 function ajouter(disp, id) {
     return ligneSeule(disp, id, disp.rangees.length);
+}
+
+// Touches de l'atelier : réordonner, retirer, ajouter
+function deplacerTouche(disp, de, vers) {
+    var n = copie(disp);
+    n.atelier.splice(vers, 0, n.atelier.splice(de, 1)[0]);
+    return n;
+}
+function retirerTouche(disp, i) {
+    var n = copie(disp);
+    n.atelier.splice(i, 1);
+    return n;
+}
+function ajouterTouche(disp, id) {
+    var n = copie(disp);
+    if (n.atelier.indexOf(id) < 0) n.atelier.push(id);
+    return n;
 }
 
 function redimensionner(disp, id, h, l) {
@@ -320,5 +344,5 @@ function deposer(disp, glisse, zone) {
 
 // Pour enregistrer : seulement ce qui compte, dans un ordre lisible.
 function pourFichier(disp) {
-    return { rangees: disp.rangees, tiroir: disp.tiroir, tailles: disp.tailles, position: disp.position };
+    return { rangees: disp.rangees, tiroir: disp.tiroir, tailles: disp.tailles, atelier: disp.atelier, position: disp.position };
 }

@@ -53,15 +53,15 @@ Item {
 
         // Graduations : tous les 5, longues tous les 20
         Repeater {
-            model: vu.mini ? 0 : 21
+            model: 21
             delegate: Rectangle {
                 id: grad
                 required property int index
                 readonly property bool longue: index % 4 === 0
                 x: vu.pivotX - width / 2
                 y: vu.pivotY - vu.rayon
-                width: longue ? 1.6 : 1
-                height: longue ? 12 : 7
+                width: longue ? (vu.mini ? 1.3 : 1.6) : 1
+                height: longue ? (vu.mini ? 7 : 12) : (vu.mini ? 4 : 7)
                 color: index >= 16 ? Theme.zoneRouge : "#3d3a34"
                 transform: Rotation {
                     origin.x: grad.width / 2
@@ -71,26 +71,26 @@ Item {
             }
         }
         Repeater {
-            model: vu.mini ? [] : [0, 20, 40, 60, 80, 100]
+            model: vu.mini ? [0, 50, 100] : [0, 20, 40, 60, 80, 100]
             delegate: Text {
                 required property var modelData
                 readonly property real a: (-50 + modelData) * Math.PI / 180
-                x: vu.pivotX + (vu.rayon - 22) * Math.sin(a) - width / 2
-                y: vu.pivotY - (vu.rayon - 22) * Math.cos(a) - height / 2
+                readonly property real r: vu.rayon - (vu.mini ? 14 : 22)
+                x: vu.pivotX + r * Math.sin(a) - width / 2
+                y: vu.pivotY - r * Math.cos(a) - height / 2
                 text: modelData
                 color: modelData >= 80 ? "#c2321a" : "#3d3a34"
                 font.family: Theme.policeMono
-                font.pixelSize: 8
+                font.pixelSize: vu.mini ? 7 : 8
             }
         }
         Text {
-            visible: !vu.mini
-            y: vu.pivotY - vu.rayon * 0.52
-            x: vu.mini ? 8 : (parent.width - width) / 2
+            y: vu.pivotY - vu.rayon * (vu.mini ? 0.5 : 0.52)
+            x: (parent.width - width) / 2
             text: vu.nom
             color: "#3d3a34"
             font.family: Theme.policeMono
-            font.pixelSize: 10
+            font.pixelSize: vu.mini ? 8 : 10
             font.weight: Font.DemiBold
             font.letterSpacing: 2
         }
@@ -133,7 +133,7 @@ Item {
         anchors.bottom: parent.bottom
         Text {
             width: parent.width / 2
-            text: (vu.mini ? vu.nom + " " : "") + Math.round(vu.valeur) + " %"
+            text: Math.round(vu.valeur) + " %"
             color: Theme.encre
             font.family: Theme.policeMono
             font.pixelSize: 11

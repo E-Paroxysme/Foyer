@@ -7,6 +7,8 @@ Item {
     required property var racine
     required property int index
     required property Item grille         // la grille des touches (pour trouver la cible)
+    property string genre: "tuile"        // « tuile » (touches épinglées) ou « atelier »
+    readonly property bool tenue: racine.tuileGlissee === index && racine.genreGlisse === genre
     visible: racine.edition
     z: 10
 
@@ -17,7 +19,7 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: Theme.accent
-        visible: e.racine.tuileCible === e.index && e.racine.tuileGlissee !== e.index
+        visible: e.racine.genreGlisse === e.genre && e.racine.tuileCible === e.index && !e.tenue
     }
     MouseArea {
         id: zone
@@ -26,6 +28,7 @@ Item {
         preventStealing: true
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPressed: {
+            e.racine.genreGlisse = e.genre;
             e.racine.tuileGlissee = e.index;
             e.racine.tuileCible = -1;
         }
@@ -62,7 +65,7 @@ Item {
             anchors.margins: -3
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: e.racine.desepingler(e.index)
+            onClicked: e.genre === "atelier" ? e.racine.retirerTouche(e.index) : e.racine.desepingler(e.index)
         }
     }
 }

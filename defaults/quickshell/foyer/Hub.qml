@@ -77,17 +77,31 @@ PanelWindow {
     property point pointeur: Qt.point(0, 0)  // dans zoneModules
     property string redim: ""               // module dont on change la taille
     property int tuileGlissee: -1
+    property string genreGlisse: "tuile"     // « tuile » ou « atelier »
     property int tuileCible: -1
     readonly property string epingler: home + "/.local/share/foyer/bin/foyer-epingler"
-    readonly property var touchesBas: [
+    readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
+    readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
+    readonly property var touchesAtelier: [
         { id: "mixeur", texte: "MIXEUR", nom: "Mixeur", trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4" },
         { id: "radio", texte: "RADIO", nom: "Radio", led: true, trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4" },
         { id: "calculatrice", texte: "CALCUL", nom: "Calcul", trace: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
         { id: "meteo", texte: meteo ? "MÉTÉO " + Math.round(meteo.actuel.temperature) + "°" : "MÉTÉO", nom: meteo ? Math.round(meteo.actuel.temperature) + "°" : "Météo", trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z" },
         { id: "envoi", texte: "ENVOI", nom: "Envoi", trace: "M4 12l16-8-6 16-3-7zM11 13l9-9" },
         { id: "fenetres", texte: "FENÊTRES", nom: "Fenêtres", trace: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z" },
-        { id: "logitheque", texte: "APPLIS", nom: "Applis", trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2" }
+        { id: "logitheque", texte: "APPLIS", nom: "Applis", trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2" },
+        { id: "applications", texte: "TOUTES", nom: "Toutes les applis", trace: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z" },
+        { id: "capture", texte: "CAPTURE", nom: "Capture", trace: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" },
+        { id: "calendrier", texte: "AGENDA", nom: "Agenda", trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
+        { id: "reglages", texte: "RÉGLAGES", nom: "Réglages", trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
+        { id: "verrou", texte: "VERROU", nom: "Verrouiller", trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" }
     ]
+    function retirerTouche(i) {
+        appliquer(Disposition.retirerTouche(disp, i), true);
+    }
+    function ajouterTouche(id) {
+        appliquer(Disposition.ajouterTouche(disp, id), true);
+    }
 
     function modulePlace(cle) {
         return disp.rangees.some(r => r.indexOf(cle) >= 0);
@@ -269,6 +283,10 @@ PanelWindow {
         tuileCible = -1;
         if (de < 0 || vers < 0 || de === vers)
             return;
+        if (genreGlisse === "atelier") {
+            appliquer(Disposition.deplacerTouche(disp, de, vers), true);
+            return;
+        }
         const ordre = tuiles.map((t, i) => i);
         ordre.splice(vers, 0, ordre.splice(de, 1)[0]);
         tuiles = ordre.map(i => tuiles[i]);       // tout de suite à l'écran ; le fichier suit
@@ -305,6 +323,23 @@ PanelWindow {
             break;
         case "fenetres":
             Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "fenetres"]);
+            break;
+        case "applications":
+            ouvrirApplications();
+            break;
+        case "capture":
+            ouvert = false;
+            Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec " + home + "/.local/share/foyer/bin/foyer-capture"]);
+            break;
+        case "calendrier":
+            ouvrirCalendrier();
+            break;
+        case "reglages":
+            ouvrirReglages("accueil");
+            break;
+        case "verrou":
+            ouvert = false;
+            Quickshell.execDetached(["loginctl", "lock-session"]);
             break;
         default:
             ouvrirVue(id);
@@ -1196,7 +1231,7 @@ PanelWindow {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "Glisse un module : sur le côté d'un autre pour les mettre côte à côte (3 au plus), au-dessus ou en dessous pour le mettre seul sur sa ligne. Coin ◢ : vers le bas petit / normal / grand, vers la droite plus large. ✕ le range dans le tiroir."
+                            text: "Glisse un module : sur le côté d'un autre pour les mettre côte à côte (3 au plus), au-dessus ou en dessous pour le mettre seul sur sa ligne. Poignée en bas à droite : vers le bas petit / normal / grand, vers la droite plus large. ✕ le range dans le tiroir."
                             wrapMode: Text.WordWrap
                             color: Theme.retro ? "#c9c4ba" : Theme.discret
                             font.family: Theme.police
@@ -1639,7 +1674,7 @@ PanelWindow {
                                     Layout.preferredWidth: grilleRetro.case_
                                     Layout.maximumWidth: grilleRetro.case_
                                     implicitHeight: colTouche.implicitHeight
-                                    opacity: hub.tuileGlissee === index ? 0.4 : 1
+                                    opacity: hub.tuileGlissee === index && hub.genreGlisse === "tuile" ? 0.4 : 1
                                     ColumnLayout {
                                     id: colTouche
                                     width: parent.width
@@ -1706,7 +1741,7 @@ PanelWindow {
                                     readonly property string icone: hub.iconeTuile(modelData)
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: [64, 96, 120][modTouches.cran]
-                                    opacity: hub.tuileGlissee === index ? 0.4 : 1
+                                    opacity: hub.tuileGlissee === index && hub.genreGlisse === "tuile" ? 0.4 : 1
                                     radius: Theme.arrondiCarte
                                     color: choisie ? Theme.carteChoisie : Theme.carte
                                     border.width: choisie || zoneTuile.containsMouse ? 2 : 1
@@ -1949,7 +1984,7 @@ PanelWindow {
                                         nom: parent.modelData.nom
                                         valeur: parent.modelData.valeur
                                         detail: modInstruments.cran === 0 && modInstruments.width < 420 ? "" : parent.modelData.detail
-                                        hauteurCadran: [56, 104, Math.max(104, Math.min(150, width * 0.6))][modInstruments.cran]
+                                        hauteurCadran: [64, 104, Math.max(104, Math.min(150, width * 0.6))][modInstruments.cran]
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -2004,6 +2039,7 @@ PanelWindow {
                         id: modBas
                         cle: "bas"
                         racine: hub
+                        contenuVivant: true
                         // Touches de l'atelier : mixeur, radio, calcul, météo, envoi,
                         // fenêtres, logithèque. Passent sur deux lignes si c'est étroit.
                         GridLayout {
@@ -2019,6 +2055,8 @@ PanelWindow {
                                 delegate: Item {
                                     id: toucheBas
                                     required property var modelData
+                                    required property int index
+                                    opacity: hub.tuileGlissee === index && hub.genreGlisse === "atelier" ? 0.4 : 1
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     implicitHeight: grilleBas.hauteur
@@ -2065,6 +2103,78 @@ PanelWindow {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: hub.actionBas(toucheBas.modelData.id)
+                                        }
+                                    }
+                                    // Mode édition : glisser pour réordonner, ✕ pour retirer
+                                    TuileEdition {
+                                        anchors.fill: parent
+                                        racine: hub
+                                        index: toucheBas.index
+                                        grille: grilleBas
+                                        genre: "atelier"
+                                    }
+                                }
+                            }
+                        }
+                        // Mode édition : les touches qu'on peut ajouter à l'atelier
+                        ColumnLayout {
+                            visible: hub.edition && hub.touchesAjoutables.length > 0
+                            Layout.fillWidth: true
+                            Layout.topMargin: 12
+                            spacing: 6
+                            Text {
+                                text: Theme.retro ? "AJOUTER UNE TOUCHE" : "Ajouter une touche"
+                                color: Theme.retro ? Theme.etiquette : Theme.discret
+                                font.family: Theme.policeEtiquette
+                                font.pixelSize: 10
+                                font.letterSpacing: Theme.retro ? 1.5 : 0
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Repeater {
+                                    model: hub.touchesAjoutables
+                                    delegate: Rectangle {
+                                        id: ajoutBas
+                                        required property var modelData
+                                        width: rangAjout.implicitWidth + 20
+                                        height: 30
+                                        radius: 8
+                                        color: zoneAjout.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2) : (Theme.retro ? Theme.creux : Theme.carte)
+                                        border.width: 1
+                                        border.color: zoneAjout.containsMouse ? Theme.accent : (Theme.retro ? Theme.moduleBord : Theme.trait)
+                                        Row {
+                                            id: rangAjout
+                                            anchors.centerIn: parent
+                                            spacing: 6
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "+"
+                                                color: Theme.accent
+                                                font.pixelSize: 14
+                                                font.weight: Font.Bold
+                                            }
+                                            Icone {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                trace: ajoutBas.modelData.trace
+                                                taille: 14
+                                                couleur: Theme.retro ? Theme.encre : Theme.texte
+                                            }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Theme.retro ? ajoutBas.modelData.texte : ajoutBas.modelData.nom
+                                                color: Theme.retro ? Theme.encre : Theme.texte
+                                                font.family: Theme.policeEtiquette
+                                                font.pixelSize: 10
+                                                font.letterSpacing: Theme.retro ? 1 : 0
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: zoneAjout
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: hub.ajouterTouche(ajoutBas.modelData.id)
                                         }
                                     }
                                 }

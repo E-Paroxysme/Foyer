@@ -463,12 +463,12 @@ def cmd_disposition(a):
                 m = json.loads(val)
             except ValueError:
                 sys.exit("modules : JSON illisible")
-            for k in ("rangees", "tiroir", "tailles", "position", "widgets"):
+            for k in ("rangees", "tiroir", "tailles", "position", "widgets", "atelier"):
                 if k in m:
                     d[k] = m[k]
         elif cle == "defaut":
             # « PAR DÉFAUT » : modules et position d'origine (le hub les recalcule).
-            for k in ("rangees", "tiroir", "tailles", "position", "widgets"):
+            for k in ("rangees", "tiroir", "tailles", "position", "widgets", "atelier"):
                 d.pop(k, None)
         elif cle == "position":
             d["position"] = val
