@@ -15,6 +15,8 @@ PanelWindow {
     property var applis: []
     property string choisie: ""
     property string confirmer: ""             // action à confirmer (redémarrer, éteindre…)
+    property string origine: ""               // « hub » : Retour rouvre le hub
+    property bool depuisMenu: false           // gestionnaire ouvert depuis le menu
     property date maintenant: new Date()
     readonly property string home: Quickshell.env("HOME")
     // Couleurs du gestionnaire : celles d'Atelier en rétro, du thème sinon
@@ -37,8 +39,10 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: ouvert ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    function montrer(v) {
+    function montrer(v, depuis) {
         vue = v || "menu";
+        origine = depuis || "";
+        depuisMenu = false;
         confirmer = "";
         maintenant = new Date();
         ouvert = true;
@@ -46,6 +50,17 @@ PanelWindow {
         Qt.callLater(() => fond.forceActiveFocus());
         if (vue === "taches")
             lireApplis.running = true;
+    }
+    // Retour du gestionnaire : vers le menu s'il vient de là, sinon on ferme
+    // (et on rouvre le hub s'il vient des vumètres).
+    function retour() {
+        if (vue === "taches" && depuisMenu) {
+            vue = "menu";
+            return;
+        }
+        ouvert = false;
+        if (origine === "hub")
+            Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "hub", "ouvrir"]);
     }
     function action(nom) {
         const commandes = {
@@ -123,7 +138,7 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: {
             if (securite.vue === "taches")
-                securite.vue = "menu";
+                securite.retour();
             else
                 securite.ouvert = false;
         }
@@ -210,6 +225,7 @@ PanelWindow {
                             allumee: led
                             onClic: {
                                 if (modelData.id === "taches") {
+                                    securite.depuisMenu = true;
                                     securite.vue = "taches";
                                     lireApplis.running = true;
                                 } else
@@ -257,7 +273,7 @@ PanelWindow {
                     detail: securite.applis.length + " APPLIS"
                     couleurTitre: securite.cEncre
                     couleurDetail: securite.cEtiquette
-                    onRetour: securite.vue = "menu"
+                    onRetour: securite.retour()
                 }
                 RowLayout {
                     Layout.fillWidth: true

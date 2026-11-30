@@ -20,6 +20,20 @@ Item {
     property real arrondi: 12
     property int tailleTexte: 11
     property real tailleIcone: 22
+    // Ajustement automatique quand l'inscription ne tient pas : lettres moins
+    // espacées, puis icône masquée, puis texte un peu plus petit.
+    TextMetrics {
+        id: mesure
+        font.family: Theme.policeMono
+        font.pixelSize: touche.tailleTexte
+        font.weight: Font.DemiBold
+        text: touche.texte
+    }
+    readonly property real placeTexte: width - 16 - (trace !== "" ? tailleIcone + 7 : 0)
+    readonly property int serrage: texte === "" || width <= 0 ? 0
+        : (mesure.advanceWidth + 1.2 * texte.length <= placeTexte ? 0
+        : (mesure.advanceWidth + 0.2 * texte.length <= placeTexte ? 1
+        : (mesure.advanceWidth + 0.2 * texte.length <= width - 16 ? 2 : 3)))
     readonly property bool appuyee: (zone.pressed && actif) || enfoncee
     readonly property color encre: accent ? Theme.surAccent : (sombre ? "#f2f0ea" : Theme.encre)
     signal clic
@@ -77,7 +91,7 @@ Item {
             anchors.centerIn: parent
             spacing: 7
             Icone {
-                visible: touche.trace !== ""
+                visible: touche.trace !== "" && touche.serrage < 2
                 anchors.verticalCenter: parent.verticalCenter
                 trace: touche.trace
                 taille: touche.tailleIcone
@@ -116,9 +130,9 @@ Item {
                 text: touche.texte
                 color: touche.encre
                 font.family: Theme.policeMono
-                font.pixelSize: touche.tailleTexte
+                font.pixelSize: touche.serrage === 3 ? touche.tailleTexte - 1 : touche.tailleTexte
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1.2
+                font.letterSpacing: touche.serrage === 0 ? 1.2 : 0.2
             }
         }
     }

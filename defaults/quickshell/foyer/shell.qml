@@ -138,6 +138,13 @@ ShellRoot {
             if (racine.securite)
                 racine.securite.montrer("taches");
         }
+        // Ouvert depuis les vumètres du hub : « Retour » ramène au hub.
+        function tachesDepuisHub(): void {
+            if (racine.hub)
+                racine.hub.ouvert = false;
+            if (racine.securite)
+                racine.securite.montrer("taches", "hub");
+        }
         function fenetres(): void {
             if (racine.hub)
                 racine.hub.ouvert = false;

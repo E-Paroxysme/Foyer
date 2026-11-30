@@ -1432,7 +1432,7 @@ PanelWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         hub.ouvert = false;
-                                        hub.executer(["qs", "-c", "foyer", "ipc", "call", "systeme", "taches"]);
+                                        hub.executer(["qs", "-c", "foyer", "ipc", "call", "systeme", "tachesDepuisHub"]);
                                     }
                                 }
                             }
@@ -1484,7 +1484,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: "MIXEUR"
                             trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: hub.ouvrirVue("mixeur")
                         }
                         Touche {
@@ -1493,7 +1494,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: "RADIO"
                             trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             led: true
                             allumee: Radio.enEcoute
                             onClic: hub.ouvrirVue("radio")
@@ -1504,7 +1506,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: "CALCUL"
                             trace: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: hub.ouvrirVue("calculatrice")
                         }
                         Touche {
@@ -1513,7 +1516,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: hub.meteo ? "MÉTÉO " + Math.round(hub.meteo.actuel.temperature) + "°" : "MÉTÉO"
                             trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: hub.ouvrirVue("meteo")
                         }
                         // Envoi de fichiers entre appareils (LocalSend)
@@ -1523,7 +1527,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: "ENVOI"
                             trace: "M4 12l16-8-6 16-3-7zM11 13l9-9"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: {
                                 hub.ouvert = false;
                                 Quickshell.execDetached(["uwsm", "app", "--", "flatpak", "run", "org.localsend.localsend_app"]);
@@ -1535,7 +1540,8 @@ PanelWindow {
                             implicitHeight: 40
                             texte: "FENÊTRES"
                             trace: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "fenetres"])
                         }
                         // Logithèque : installer des applications
@@ -1543,9 +1549,10 @@ PanelWindow {
                             Layout.preferredWidth: 1
                             Layout.fillWidth: true
                             implicitHeight: 40
-                            texte: "LOGICIELS"
+                            texte: "APPLIS"
                             trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2"
-                            tailleIcone: 16
+                            tailleIcone: 14
+                            tailleTexte: 10
                             onClic: hub.ouvrirVue("logitheque")
                         }
                     }
@@ -1565,44 +1572,75 @@ PanelWindow {
                         }
                         Item { Layout.fillWidth: true }
                         // Bureaux : un clic y va ; « + » en ouvre un nouveau.
+                        // En rétro : petites touches à LED (allumée = bureau actuel).
                         Text {
-                            text: "Bureaux"
-                            color: Theme.discret
-                            font.family: Theme.police
-                            font.pixelSize: 12
+                            text: Theme.retro ? "BUREAUX" : "Bureaux"
+                            color: Theme.retro ? Theme.etiquette : Theme.discret
+                            font.family: Theme.retro ? Theme.policeMono : Theme.police
+                            font.pixelSize: Theme.retro ? 10 : 12
+                            font.letterSpacing: Theme.retro ? 1.5 : 0
                         }
                         Repeater {
                             model: (Hyprland.workspaces ? Hyprland.workspaces.values : []).filter(w => w.id > 0).sort((a, b) => a.id - b.id)
-                            delegate: Rectangle {
+                            delegate: Item {
+                                id: caseBureau
                                 required property var modelData
                                 readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === modelData.id
-                                implicitWidth: 32
-                                implicitHeight: 32
-                                radius: 16
-                                color: actuel ? Theme.accent : (zoneBureau.containsMouse ? Theme.carteChoisie : Theme.carte)
-                                border.width: 1
-                                border.color: Theme.trait
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: parent.modelData.id
-                                    color: parent.actuel ? Theme.surAccent : Theme.texte
-                                    font.family: Theme.police
-                                    font.pixelSize: 13
-                                    font.weight: Font.DemiBold
+                                implicitWidth: Theme.retro ? 44 : 32
+                                implicitHeight: Theme.retro ? 34 : 32
+                                function aller() {
+                                    hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + modelData.id + " })"]);
+                                    hub.ouvert = false;
                                 }
-                                MouseArea {
-                                    id: zoneBureau
+                                Touche {
+                                    visible: Theme.retro
                                     anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + parent.modelData.id + " })"]);
-                                        hub.ouvert = false;
+                                    arrondi: 8
+                                    tailleTexte: 12
+                                    texte: String(caseBureau.modelData.id)
+                                    led: true
+                                    allumee: caseBureau.actuel
+                                    onClic: caseBureau.aller()
+                                }
+                                Rectangle {
+                                    visible: !Theme.retro
+                                    anchors.fill: parent
+                                    radius: 16
+                                    color: caseBureau.actuel ? Theme.accent : (zoneBureau.containsMouse ? Theme.carteChoisie : Theme.carte)
+                                    border.width: 1
+                                    border.color: Theme.trait
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: caseBureau.modelData.id
+                                        color: caseBureau.actuel ? Theme.surAccent : Theme.texte
+                                        font.family: Theme.police
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
+                                    MouseArea {
+                                        id: zoneBureau
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: caseBureau.aller()
                                     }
                                 }
                             }
                         }
+                        Touche {
+                            visible: Theme.retro
+                            implicitWidth: 34
+                            implicitHeight: 34
+                            arrondi: 8
+                            glyphe: "+"
+                            tailleIcone: 20
+                            onClic: {
+                                hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"empty\" })"]);
+                                hub.ouvert = false;
+                            }
+                        }
                         Bouton {
+                            visible: !Theme.retro
                             glyphe: "+"
                             rond: true
                             onClic: {
