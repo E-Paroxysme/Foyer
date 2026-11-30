@@ -16,6 +16,8 @@
 #   foyer history            liste les versions installées sur cet ordinateur
 #   foyer rollback           revient à la version précédente de Foyer
 #   foyer rollback <version> revient à une version précise (voir : foyer history)
+#   foyer secours            le bureau ne s'ouvre plus : menu de dépannage (depuis Ctrl+Alt+F3)
+#   foyer nouvelles          les dernières news d'Arch Linux
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -253,6 +255,34 @@ retour_arriere() {
   fi
 }
 
+# News d'Arch Linux avant de mettre à jour le système : si Arch annonce une
+# intervention manuelle, on s'arrête par défaut (la lire, puis relancer).
+verifier_nouvelles() {
+  [[ -n "${FOYER_SANS_NEWS:-}" ]] && return 0
+  local code=0
+  python3 "$FOYER_DIR/bin/foyer-nouvelles" verifier || code=$?
+  case "$code" in
+    10|11)
+      if [[ -t 0 ]] && command -v gum >/dev/null; then
+        if [[ "$code" == 11 ]]; then
+          if ! gum confirm --default=false --affirmative "CONTINUER" --negative "ARRÊTER" \
+               "Une news demande sans doute une action à la main. Continuer la mise à jour quand même ?"; then
+            echo "  Mise à jour arrêtée. Lis la news, fais ce qu'elle demande, puis relance : foyer update"
+            exit 0
+          fi
+        else
+          gum confirm --affirmative "CONTINUER" --negative "ARRÊTER" "Continuer la mise à jour ?" || exit 0
+        fi
+      elif [[ "$code" == 11 ]]; then
+        avertir "News d'Arch Linux à lire avant de mettre à jour (intervention manuelle probable) : mise à jour du système arrêtée."
+        echo "  Pour passer outre : FOYER_SANS_NEWS=1 foyer update"
+        exit 1
+      fi
+      python3 "$FOYER_DIR/bin/foyer-nouvelles" lu || true
+      ;;
+  esac
+}
+
 version_courte() {
   git -C "$FOYER_DIR" log -1 --format='Foyer %h du %cd' --date=format:'%d/%m/%Y %H:%M' 2>/dev/null \
     || echo "Foyer (version inconnue)"
@@ -291,6 +321,8 @@ case "$cmd" in
       export FOYER_RELANCE=$$   # « exec » garde le même numéro de processus
       exec bash "$FOYER_DIR/bin/foyer" "$@"
     fi
+    # Les news ne concernent que la mise à jour du système (module depots)
+    [[ -z "${2:-}" || "${2:-}" == depots ]] && verifier_nouvelles
     if [[ -n "${2:-}" ]]; then
       f="$(lister_modules | grep -E "/[0-9]{2}-$2\.sh$" || true)"
       [[ -n "$f" ]] || erreur "Module inconnu : $2 (voir : foyer modules)"
@@ -379,12 +411,18 @@ case "$cmd" in
     grep -qxF "$2" "$FOYER_CONFIG/foyer/groupes" 2>/dev/null || echo "$2" >>"$FOYER_CONFIG/foyer/groupes"
     succes "Groupe « $2 » installé."
     ;;
+  secours)
+    exec bash "$FOYER_DIR/bin/foyer-secours"
+    ;;
+  nouvelles|news)
+    python3 "$FOYER_DIR/bin/foyer-nouvelles" liste
+    ;;
   aide|-h|--help)
-    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *)
     printf 'Commande inconnue : « %s »\n\n' "$cmd" >&2
-    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

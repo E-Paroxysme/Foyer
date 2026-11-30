@@ -317,6 +317,30 @@ remplacés à chaque mise à jour.
 - Historique du presse-papier vidé à chaque session.
 - LibreWolf, suite Proton, Flatseal, Metadata Cleaner installés.
 
+## Santé de la machine
+
+- **News d'Arch Linux** : `foyer update` les affiche avant de mettre le système à
+  jour. Si l'une demande une intervention manuelle, la mise à jour s'arrête par
+  défaut (`foyer nouvelles` pour les relire).
+- **Micrologiciels** (fwupd) : BIOS/UEFI, SSD… proposés pendant `foyer update`
+  quand le fabricant les publie (pas toutes les marques le font).
+- **Disques** (smartd) : notification si un disque montre un signe de faiblesse.
+- **Mémoire pleine** (earlyoom) : plutôt que de laisser l'ordinateur se figer, un
+  programme est fermé (d'abord un onglet de navigateur, jamais le bureau) et une
+  notification dit lequel et pourquoi. Historique : `~/.local/state/foyer/memoire.log`.
+
+## Quand le bureau ne s'ouvre plus
+
+- **Écran de connexion** : si la session s'arrête juste après la connexion deux
+  fois de suite, l'écran de connexion texte prend le relais au lieu de boucler.
+- **`foyer secours`** : depuis une console (Ctrl+Alt+F3, connexion), un menu à
+  chiffres : rapport d'erreurs, ouvrir le bureau en voyant les messages, écran
+  de connexion texte, mettre ses réglages de côté, couper les barres de titre,
+  revenir à la version précédente de Foyer, Wi-Fi, mise à jour, instantanés.
+- **Noyau de secours** (linux-lts) : Échap pendant le démarrage › Options
+  avancées › linux-lts, si une mise à jour du noyau ou d'un pilote empêche de
+  démarrer. Pour ne pas l'installer : `echo non > ~/.config/foyer/noyau-secours`.
+
 ## Revenir en arrière
 
 Un instantané du système est pris avant et après chaque installation de paquets.

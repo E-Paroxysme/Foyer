@@ -1,0 +1,13 @@
+# Géré par Foyer : dit quel programme a été fermé quand la mémoire était pleine.
+[Unit]
+Description=Foyer : avertir quand un programme est fermé faute de mémoire
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/share/foyer/bin/foyer-memoire
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

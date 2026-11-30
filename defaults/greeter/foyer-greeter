@@ -3,13 +3,38 @@
 # Foyer dans le compositeur cage. Si l'écran graphique échoue deux fois de suite
 # (démarrage raté, plantage), on passe sur tuigreet, l'écran de connexion texte,
 # pour ne jamais rester bloqué dehors.
+# Même chose si la SESSION s'arrête juste après la connexion deux fois de suite
+# (on reviendrait sinon sans fin sur l'écran de connexion) : l'écran texte prend
+# le relais et dit quoi faire (Ctrl+Alt+F3 puis « foyer secours »).
 # Désactiver l'écran graphique : foyer connexion console
 ECHECS=/tmp/foyer-greeter-echecs
+LANCEMENT=/tmp/foyer-session-lancee
+COURTES=/tmp/foyer-session-courtes
 SESSION="uwsm start hyprland-uwsm.desktop"
+MESSAGE="Foyer : écran de connexion de secours (détails : /tmp/foyer-greeter.log)"
 
 texte() {
-  exec tuigreet --time --remember --asterisks --greeting "Foyer : écran de connexion de secours (détails : /tmp/foyer-greeter.log)" --cmd "$SESSION"
+  exec tuigreet --time --remember --asterisks --greeting "$MESSAGE" --cmd "$SESSION"
 }
+
+# La dernière session lancée depuis l'écran graphique a-t-elle tenu ?
+maintenant=$(date +%s)
+if [ -f "$LANCEMENT" ]; then
+  debut=$(cat "$LANCEMENT" 2>/dev/null || echo 0)
+  rm -f "$LANCEMENT"
+  if [ $((maintenant - debut)) -lt 20 ]; then
+    c=$(( $(cat "$COURTES" 2>/dev/null || echo 0) + 1 ))
+    echo "$c" >"$COURTES"
+    echo "=== $(date) : session arrêtée après $((maintenant - debut)) s (fois $c)" >>/tmp/foyer-greeter.log 2>/dev/null
+  else
+    rm -f "$COURTES"
+  fi
+fi
+if [ "$(cat "$COURTES" 2>/dev/null || echo 0)" -ge 2 ]; then
+  rm -f "$COURTES"
+  MESSAGE="La session s'est arrêtée juste après la connexion. Essaie ici ; sinon Ctrl+Alt+F3, connexion, puis : foyer secours"
+  texte
+fi
 
 n=$(cat "$ECHECS" 2>/dev/null || echo 0)
 [ "$n" -ge 2 ] && texte
@@ -36,5 +61,7 @@ if [ "$code" -ne 0 ]; then
   echo $((n + 1)) >"$ECHECS"
 else
   rm -f "$ECHECS"
+  # Session lancée : on note l'heure, le prochain passage dira si elle a tenu.
+  date +%s >"$LANCEMENT"
 fi
 exit "$code"

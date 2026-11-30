@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Veille de la session : quand la mémoire vive est pleine,
+# earlyoom (ou, en dernier recours, le noyau) ferme un programme pour que
+# l'ordinateur ne se fige pas. Ce script dit lequel et pourquoi, par une
+# notification, et le note dans ~/.local/state/foyer/memoire.log.
+# Essai : foyer-memoire essai
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+JOURNAL = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "foyer/memoire.log"
+EARLYOOM = re.compile(r'sending SIG\w+ to process (\d+) uid (\d+) "([^"]+)":.*?VmRSS (\d+) MiB(?:, cmdline "([^"]*)")?')
+NIVEAU = re.compile(r"mem avail:\s*(\d+) of\s*(\d+) MiB")
+NOYAU = re.compile(r"Out of memory: Killed process (\d+) \(([^)]+)\).*?anon-rss:(\d+)kB")
+DOSSIERS_APPS = [Path.home() / ".local/share/applications", Path("/var/lib/flatpak/exports/share/applications"),
+                 Path.home() / ".local/share/flatpak/exports/share/applications", Path("/usr/share/applications")]
+
+
+def nom_lisible(nom, cmdline):
+    c = (cmdline or "").lower()
+    for nav, joli in (("librewolf", "LibreWolf"), ("firefox", "Firefox")):
+        if nav in c and "-contentproc" in c:
+            return f"un onglet de {joli}", True
+    if "--type=renderer" in c:
+        for nav, joli in (("chromium", "Chromium"), ("chrome", "Chrome"), ("brave", "Brave"), ("electron", "une appli")):
+            if nav in c:
+                return (f"un onglet de {joli}" if joli != "une appli" else "une page d'une appli"), True
+        return "un onglet du navigateur", True
+    # Nom de l'appli d'après son raccourci (.desktop), sinon le nom du programme
+    prog = Path((cmdline or nom).split(" ")[0]).name or nom
+    for d in DOSSIERS_APPS:
+        try:
+            for f in d.glob("*.desktop"):
+                t = f.read_text(errors="ignore")
+                m = re.search(r"^Exec=(\S+)", t, re.M)
+                if m and Path(m.group(1)).name == prog:
+                    n = re.search(r"^Name=(.+)$", t, re.M)
+                    if n:
+                        return n.group(1).strip(), False
+        except OSError:
+            continue
+    return nom[:1].upper() + nom[1:], False
+
+
+def taille(mio):
+    return f"{mio / 1024:.1f} Go".replace(".", ",") if mio >= 1024 else f"{mio} Mo"
+
+
+def prevenir(nom, cmdline, mio, niveau):
+    joli, onglet = nom_lisible(nom, cmdline)
+    titre = f"Mémoire pleine : {joli} fermé"
+    reste = f" (il restait {niveau} de mémoire libre)" if niveau else ""
+    texte = (f"La mémoire vive était saturée{reste} et l'ordinateur allait se figer : Foyer a fermé "
+             f"{'« ' + joli + ' »' if not onglet else joli}, qui en utilisait {taille(mio)}. "
+             "Le reste de ta session est intact. "
+             + ("Recharge la page si besoin ; " if onglet else "")
+             + "pour éviter que ça revienne, garde moins d'onglets ou d'applis ouverts en même temps.")
+    JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+    with JOURNAL.open("a") as j:
+        j.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} fermé : {nom} ({taille(mio)}){reste} — {cmdline or ''}\n")
+    subprocess.run(["notify-send", "-u", "critical", "-a", "Foyer", "-i", "dialog-warning", titre, texte])
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "essai":
+        prevenir("firefox", "/usr/lib/firefox/firefox -contentproc -isForBrowser", 2300, "3 %")
+        return
+    uid = str(os.getuid())
+    niveau = ""
+    # earlyoom (service système) et le noyau : lisibles par le groupe wheel
+    p = subprocess.Popen(["journalctl", "-f", "-n0", "-o", "cat", "-u", "earlyoom.service", "+", "_TRANSPORT=kernel"],
+                         stdout=subprocess.PIPE, text=True, errors="ignore")
+    for ligne in p.stdout:
+        m = NIVEAU.search(ligne)
+        if m:
+            dispo, total = int(m.group(1)), int(m.group(2))
+            niveau = f"{round(100 * dispo / max(1, total))} %"
+            continue
+        m = EARLYOOM.search(ligne)
+        if m and m.group(2) == uid:
+            prevenir(m.group(3), m.group(5), int(m.group(4)), niveau)
+            continue
+        m = NOYAU.search(ligne)
+        if m:
+            prevenir(m.group(2), "", int(m.group(3)) // 1024, "")
+
+
+if __name__ == "__main__":
+    main()

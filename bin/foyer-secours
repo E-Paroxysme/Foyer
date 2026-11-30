@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Géré par Foyer. « foyer secours » : quand le bureau ne s'ouvre plus. Se lance
+# depuis une console (Ctrl+Alt+F3, connexion, puis « foyer secours ») et ne
+# dépend ni du bureau ni de la souris : un menu à chiffres.
+set -uo pipefail
+FOYER_DIR="${FOYER_DIR:-$HOME/.local/share/foyer}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/foyer"
+ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/foyer"
+RAPPORT="$HOME/foyer-secours.txt"
+
+gras() { printf '\033[1m%s\033[0m\n' "$*"; }
+pause() { printf '\n  Entrée pour revenir au menu… '; read -r _; }
+confirmer() { local r; printf '  %s [o/N] ' "$1"; read -r r; [[ "$r" == [oOyY]* ]]; }
+
+rapport() {
+  {
+    echo "=== Foyer secours — $(date '+%d/%m/%Y %H:%M') — $(uname -r)"
+    echo; echo "=== Paquets clés"
+    pacman -Q hyprland uwsm quickshell greetd linux linux-lts 2>&1
+    echo; echo "=== Place sur le disque"
+    df -h / /home /boot 2>&1
+    echo; echo "=== Erreurs de la session (ce démarrage)"
+    journalctl --user -b -p warning -n 60 --no-pager 2>&1
+    echo; echo "=== Erreurs de la session précédente (démarrage d'avant)"
+    journalctl --user -b -1 -p err -n 30 --no-pager 2>&1
+    echo; echo "=== Dernier rapport de plantage de Hyprland"
+    local crash
+    crash="$(ls -t "$HOME"/.cache/hyprland/hyprlandCrashReport* 2>/dev/null | head -1)"
+    if [[ -n "$crash" ]]; then echo "$crash"; head -40 "$crash"; else echo "aucun"; fi
+    echo; echo "=== Écran de connexion (/tmp/foyer-greeter.log)"
+    tail -25 /tmp/foyer-greeter.log 2>&1
+    echo; echo "=== Journal de Foyer"
+    tail -20 "$ETAT/journal.log" 2>&1
+  } >"$RAPPORT" 2>&1
+  echo "  Rapport écrit dans $RAPPORT (q pour quitter la lecture)."
+  sleep 1
+  less -R "$RAPPORT"
+}
+
+mettre_de_cote() {
+  local dossier="$CONFIG/de-cote-$(date +%F-%H%M%S)" f bouge=0
+  mkdir -p "$dossier"
+  for f in perso.lua disposition.json tuiles.json theme.json; do
+    [[ -f "$CONFIG/$f" ]] && mv "$CONFIG/$f" "$dossier/" && bouge=1 && echo "  $f → $dossier/"
+  done
+  if [[ "$bouge" == 1 ]]; then
+    echo "  Réglages mis de côté : Foyer repart des réglages d'origine."
+    echo "  Pour les remettre : mv $dossier/* $CONFIG/"
+  else
+    rmdir "$dossier"; echo "  Aucun réglage personnel à mettre de côté."
+  fi
+}
+
+while true; do
+  clear
+  gras "  FOYER — SECOURS"
+  echo "  Le bureau ne s'ouvre plus ? Dans l'ordre, ça règle presque tout :"
+  echo
+  echo "   1  Voir ce qui ne va pas (rapport d'erreurs, à photographier ou envoyer)"
+  echo "   2  Ouvrir le bureau d'ici (les erreurs restent affichées s'il échoue)"
+  echo "   3  Écran de connexion texte, plus simple (ou revenir au graphique)"
+  echo "   4  Mettre de côté mes réglages (perso.lua, hub, tuiles, thème)"
+  echo "   5  Couper les barres de titre (extension hyprbars)"
+  echo "   6  Revenir à la version précédente de Foyer"
+  echo "   7  Se connecter au Wi-Fi"
+  echo "   8  Mettre à jour Foyer et le système"
+  echo "   9  Revenir à un état d'avant une mise à jour (instantanés)"
+  echo "   0  Redémarrer"
+  echo "   q  Quitter"
+  echo
+  printf '  Choix : '
+  read -r choix
+  echo
+  case "$choix" in
+    1) rapport ;;
+    2)
+      echo "  Ouverture du bureau… (en cas d'échec, le message s'affiche ici)"
+      uwsm start hyprland-uwsm.desktop
+      echo; echo "  Le bureau s'est fermé (code $?)."; pause ;;
+    3)
+      actuel="$(cat "$CONFIG/connexion" 2>/dev/null || echo graphique)"
+      if [[ "$actuel" == console ]]; then
+        confirmer "Écran de connexion texte en place. Revenir à l'écran graphique ?" && "$FOYER_DIR/bin/foyer" connexion graphique
+      else
+        confirmer "Passer à l'écran de connexion texte (tuigreet) ?" && "$FOYER_DIR/bin/foyer" connexion console
+      fi
+      pause ;;
+    4) confirmer "Mettre de côté tes réglages personnels (rien n'est effacé) ?" && mettre_de_cote; pause ;;
+    5)
+      rm -f "$ETAT/barres-actives"
+      echo "  Barres de titre coupées. Pour les remettre : foyer update barres"; pause ;;
+    6) "$FOYER_DIR/bin/foyer" rollback; pause ;;
+    7) if command -v nmtui >/dev/null; then nmtui connect; else nmcli device wifi list; fi ;;
+    8) "$FOYER_DIR/bin/foyer" update; pause ;;
+    9)
+      if command -v snapper >/dev/null; then
+        sudo snapper -c root list 2>/dev/null | tail -12
+        echo
+        echo "  Pour démarrer sur un de ces états : redémarre, appuie sur Échap pendant le"
+        echo "  démarrage, puis « Arch Linux snapshots » et choisis l'état d'avant le problème."
+        echo "  (Cet état est en lecture seule : si tout marche ainsi, on le rendra définitif.)"
+      else
+        echo "  Instantanés non installés sur cette machine."
+      fi
+      pause ;;
+    0) confirmer "Redémarrer maintenant ?" && systemctl reboot ;;
+    q|Q) exit 0 ;;
+  esac
+done

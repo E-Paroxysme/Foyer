@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Les news d'Arch Linux (archlinux.org/news) avant une mise à
+# jour : quand Arch annonce une intervention manuelle (paquet à remplacer,
+# pilote qui change…), on le voit AVANT de tout mettre à jour.
+#   foyer-nouvelles verifier   affiche les news pas encore lues ; code de sortie :
+#                              0 rien de neuf (ou site injoignable), 10 news,
+#                              11 news qui demandent une intervention manuelle
+#   foyer-nouvelles lu         les marque comme lues
+#   foyer-nouvelles liste      les 5 dernières, lues ou non
+import html
+import json
+import re
+import sys
+import textwrap
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+import os
+
+FLUX = "https://archlinux.org/feeds/news/"
+ETAT = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "foyer/nouvelles.json"
+# Mots qui, dans le titre ou le texte, veulent dire « à faire à la main »
+MANUEL = re.compile(r"manual intervention|requires? (?:manual|user) |intervention|must be (?:replaced|removed)|"
+                    r"before upgrading|will need to|needs? to be (?:replaced|removed)|action required", re.I)
+
+
+def lire_flux():
+    req = urllib.request.Request(FLUX, headers={"User-Agent": "foyer-nouvelles"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        racine = ET.fromstring(r.read())
+    news = []
+    for item in racine.iter("item"):
+        titre = (item.findtext("title") or "").strip()
+        date = parsedate_to_datetime(item.findtext("pubDate"))
+        texte = html.unescape(re.sub(r"<[^>]+>", " ", item.findtext("description") or ""))
+        texte = re.sub(r"\s+", " ", texte).strip()
+        news.append({"titre": titre, "date": date, "lien": (item.findtext("link") or "").strip(), "texte": texte,
+                     "manuel": bool(MANUEL.search(titre + " " + texte))})
+    return sorted(news, key=lambda n: n["date"], reverse=True)
+
+
+def derniere_lue():
+    try:
+        return datetime.fromisoformat(json.loads(ETAT.read_text())["lu"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def marquer(date):
+    ETAT.parent.mkdir(parents=True, exist_ok=True)
+    ETAT.write_text(json.dumps({"lu": date.isoformat()}) + "\n")
+
+
+def afficher(n):
+    marque = "  ⚠ INTERVENTION MANUELLE PROBABLE" if n["manuel"] else ""
+    print(f"\n  \033[1m{n['date']:%d/%m/%Y} — {n['titre']}\033[0m{marque}")
+    resume = n["texte"] if len(n["texte"]) < 700 else n["texte"][:700].rsplit(" ", 1)[0] + "…"
+    print(textwrap.indent(textwrap.fill(resume, 88), "    "))
+    print(f"    {n['lien']}")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "verifier"
+    try:
+        news = lire_flux()
+    except Exception as e:  # pas de réseau, site en panne : on ne bloque pas la mise à jour
+        print(f"  (news d'Arch Linux injoignables : {e.__class__.__name__})")
+        return 0
+    if not news:
+        return 0
+    if cmd == "liste":
+        for n in news[:5]:
+            afficher(n)
+        return 0
+    if cmd == "lu":
+        marquer(news[0]["date"])
+        return 0
+    lue = derniere_lue()
+    if lue is None:
+        # Première fois : seulement les news du dernier mois
+        lue = datetime.now(timezone.utc) - timedelta(days=30)
+    nouvelles = [n for n in news if n["date"] > lue]
+    if not nouvelles:
+        return 0
+    print(f"\n  News d'Arch Linux depuis la dernière mise à jour ({len(nouvelles)}) :")
+    for n in nouvelles:
+        afficher(n)
+    print()
+    return 11 if any(n["manuel"] for n in nouvelles) else 10
+
+
+if __name__ == "__main__":
+    sys.exit(main())
