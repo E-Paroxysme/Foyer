@@ -124,8 +124,17 @@ aur_installer() {
 
 # Installe une liste mixte : « paquet », « aur:paquet », « flatpak:id ».
 installer_liste() {
+  # Choix logiciel par logiciel (installateur) : ~/.config/foyer/exclus liste
+  # ce qu'on a décoché, ~/.config/foyer/ajouts ce qu'on a coché parmi les
+  # logiciels proposés décochés (lignes commençant par « ? »).
   local fichier="$1" ligne p_pacman=() p_aur=() p_flatpak=()
+  local exclus="$FOYER_CONFIG/foyer/exclus" ajouts="$FOYER_CONFIG/foyer/ajouts"
   while read -r ligne; do
+    if [[ "$ligne" == \?* ]]; then
+      ligne="${ligne#\?}"
+      grep -qxF -- "$ligne" "$ajouts" 2>/dev/null || continue
+    fi
+    grep -qxF -- "$ligne" "$exclus" 2>/dev/null && continue
     case "$ligne" in
       aur:*)     p_aur+=("${ligne#aur:}") ;;
       flatpak:*) p_flatpak+=("${ligne#flatpak:}") ;;

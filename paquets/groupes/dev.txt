@@ -1,4 +1,5 @@
 # Description: Développement — VS Code officiel, conteneurs (Podman, Distrobox)
-aur:visual-studio-code-bin
-podman
-distrobox
+# Une ligne par logiciel ; après « # » : le nom montré dans l'installateur.
+aur:visual-studio-code-bin  # Visual Studio Code
+podman                  # Podman (conteneurs)
+distrobox               # Distrobox (d'autres Linux dans un conteneur)

@@ -1,12 +1,12 @@
 # Description: Jeux — Steam (jeux Windows via Proton), Heroic (Epic, GOG, Amazon), Lutris, gamemode
 # Les bibliothèques 32 bits et les pilotes graphiques 32 bits sont ajoutés par
 # jeux.avant.sh (dépôt « multilib » d'Arch), avant cette liste.
-ttf-liberation
-steam
-gamemode
-lib32-gamemode
-mangohud
-lib32-mangohud
-flatpak:com.heroicgameslauncher.hgl
-flatpak:net.lutris.Lutris
-flatpak:com.vysp3r.ProtonPlus
+ttf-liberation          # Polices pour Steam
+steam                   # Steam
+gamemode                # Gamemode (performances en jeu)
+lib32-gamemode          # Gamemode 32 bits
+mangohud                # MangoHud (images par seconde à l'écran)
+lib32-mangohud          # MangoHud 32 bits
+flatpak:com.heroicgameslauncher.hgl  # Heroic (Epic, GOG, Amazon)
+flatpak:net.lutris.Lutris  # Lutris
+flatpak:com.vysp3r.ProtonPlus  # ProtonPlus (versions de Proton)

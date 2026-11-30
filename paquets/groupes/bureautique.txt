@@ -1,6 +1,8 @@
 # Description: Bureautique — LibreOffice, annotation de PDF, numérisation, Nextcloud
-libreoffice-fresh
-libreoffice-fresh-fr
-xournalpp
-simple-scan
-nextcloud-client
+# Une ligne par logiciel ; après « # » : le nom montré dans l'installateur.
+# « ? » devant : proposé décoché.
+libreoffice-fresh       # LibreOffice (traitement de texte, tableur, présentations)
+libreoffice-fresh-fr    # LibreOffice en français
+xournalpp               # Xournal++ (annoter des PDF, notes au stylet)
+simple-scan             # Numériseur (scanner)
+nextcloud-client        # Nextcloud (synchronisation de fichiers)

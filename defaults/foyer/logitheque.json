@@ -41,6 +41,7 @@
     { "id": "org.freecad.FreeCAD", "source": "flathub", "nom": "FreeCAD", "description": "Conception 3D paramétrique", "categorie": "sciences", "aussi": ["freecad"] },
     { "id": "org.kicad.KiCad", "source": "flathub", "nom": "KiCad", "description": "Schémas et circuits imprimés", "categorie": "sciences", "aussi": ["kicad"] },
     { "id": "cc.arduino.IDE2", "source": "flathub", "nom": "Arduino IDE", "description": "Programmer les cartes Arduino", "categorie": "sciences", "aussi": ["arduino-ide-bin"] },
+    { "id": "openmodelica-bin", "source": "aur", "nom": "OpenModelica", "description": "Modélisation et simulation multiphysique (OMEdit)", "categorie": "sciences", "aussi": ["openmodelica"] },
     { "id": "org.thonny.Thonny", "source": "flathub", "nom": "Thonny", "description": "Python pour débuter", "categorie": "sciences" },
     { "id": "org.octave.Octave", "source": "flathub", "nom": "GNU Octave", "description": "Calcul numérique, proche de Matlab", "categorie": "sciences" },
     { "id": "org.fritzing.Fritzing", "source": "flathub", "nom": "Fritzing", "description": "Montages électroniques sur plaque d'essai", "categorie": "sciences" },

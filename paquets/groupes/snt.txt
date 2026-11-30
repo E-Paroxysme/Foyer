@@ -1,3 +1,4 @@
 # Description: SNT — Thonny (Python), Wireshark (réseau)
-wireshark-qt
-flatpak:org.thonny.Thonny
+# Une ligne par logiciel ; après « # » : le nom montré dans l'installateur.
+wireshark-qt            # Wireshark (analyse du réseau)
+flatpak:org.thonny.Thonny  # Thonny (Python pour débuter)

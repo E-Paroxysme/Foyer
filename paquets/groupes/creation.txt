@@ -1,3 +1,6 @@
 # Description: Création graphique — Inkscape (vectoriel), GIMP (retouche)
-inkscape
-gimp
+# Une ligne par logiciel ; après « # » : le nom montré dans l'installateur.
+inkscape                # Inkscape (dessin vectoriel)
+gimp                    # GIMP (retouche photo)
+?flatpak:org.kde.krita  # Krita (peinture numérique)
+?flatpak:org.kde.kdenlive  # Kdenlive (montage vidéo)

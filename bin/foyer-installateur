@@ -105,6 +105,52 @@ etape_logiciels() {
   while read -r l; do [[ -n "$l" ]] && GROUPES+=("${l%% *}"); done <<<"$sel"
 }
 
+# --- 1 bis. Logiciel par logiciel, dans chaque groupe coché -------------------
+# Tout est coché au départ, sauf les logiciels proposés en option (« ? » dans la
+# liste du groupe). Ce qu'on décoche va dans « exclus », les options cochées
+# dans « ajouts » ; installer_liste en tient compte.
+EXCLUS=()
+AJOUTS=()
+[[ -f "$C/exclus" ]] && mapfile -t EXCLUS < <(sed '/^$/d' "$C/exclus")
+[[ -f "$C/ajouts" ]] && mapfile -t AJOUTS < <(sed '/^$/d' "$C/ajouts")
+dans() { local x="$1"; shift; local e; for e in "$@"; do [[ "$e" == "$x" ]] && return 0; done; return 1; }
+etape_detail() {
+  local g f ligne id option libelle libelles ids options defaut opts sel i
+  for g in "${GROUPES[@]}"; do
+    f="$P/groupes/$g.txt"
+    [[ -f "$f" ]] || continue
+    libelles=(); ids=(); options=(); defaut=(); opts=()
+    while IFS= read -r ligne; do
+      id="$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' <<<"$ligne")"
+      [[ -n "$id" ]] || continue
+      option=0
+      [[ "$id" == \?* ]] && { option=1; id="${id#\?}"; }
+      libelle="$(sed -n 's/^[^#]*#[[:space:]]*//p' <<<"$ligne")"
+      [[ -n "$libelle" ]] || libelle="${id#*:}"
+      libelle="${libelle//,/ ·}"
+      libelles+=("$libelle"); ids+=("$id"); options+=("$option")
+      if ((option)); then dans "$id" "${AJOUTS[@]}" && defaut+=("$libelle")
+      else dans "$id" "${EXCLUS[@]}" || defaut+=("$libelle"); fi
+    done <"$f"
+    ((${#ids[@]} > 1)) || continue
+    titre 1 "Logiciels : $(sed -n 's/^# Description: //p' "$f" | sed 's/ —.*//')"
+    note "Décoche ce que tu ne veux pas. Le reste s'installe aussi plus tard depuis la logithèque." ""
+    ((${#defaut[@]})) && opts+=(--selected "$(IFS=,; echo "${defaut[*]}")")
+    sel="$(choisir --no-limit --height 12 --header "ESPACE : cocher · ENTRÉE : valider" "${opts[@]}" "${libelles[@]}")" || quitter
+    for i in "${!ids[@]}"; do
+      id="${ids[$i]}"
+      local tmp=() e
+      for e in "${EXCLUS[@]}"; do [[ "$e" == "$id" ]] || tmp+=("$e"); done; EXCLUS=("${tmp[@]}")
+      tmp=(); for e in "${AJOUTS[@]}"; do [[ "$e" == "$id" ]] || tmp+=("$e"); done; AJOUTS=("${tmp[@]}")
+      if grep -qxF -- "${libelles[$i]}" <<<"$sel"; then
+        ((options[i])) && AJOUTS+=("$id")
+      else
+        ((options[i])) || EXCLUS+=("$id")
+      fi
+    done
+  done
+}
+
 # --- 2. Thème -----------------------------------------------------------------
 THEME=atelier
 etape_theme() {
@@ -144,8 +190,12 @@ etape_demarrage() {
 etape_resume() {
   titre 4 "Récapitulatif"
   local r
-  r="$(printf 'LOGICIELS EN PLUS  %s\nTHÈME              %s\nDÉMARRAGE          %s\nCONNEXION          %s' \
-    "${GROUPES[*]:-aucun}" "$THEME" \
+  local retires=""
+  ((${#EXCLUS[@]})) && retires="$(printf '%s ' "${EXCLUS[@]}" | sed 's/[a-z]*://g; s/  */ /g')"
+  local options_txt=""
+  ((${#AJOUTS[@]})) && options_txt="$(printf '%s ' "${AJOUTS[@]}" | sed 's/[a-z]*://g; s/  */ /g')"
+  r="$(printf 'LOGICIELS EN PLUS  %s%s%s\nTHÈME              %s\nDÉMARRAGE          %s\nCONNEXION          %s' \
+    "${GROUPES[*]:-aucun}" "${options_txt:+ · avec : $options_txt}" "${retires:+ · sans : $retires}" "$THEME" \
     "$([[ $DEMARRAGE == anime ]] && echo 'animé (disquette)' || echo 'texte')" \
     "$([[ $CONNEXION == graphique ]] && echo 'écran Foyer' || echo 'console')")"
   gum style --border rounded --border-foreground "$ACCENT" --foreground "$ENCRE" --padding "1 2" --margin "0 2" "$r"
@@ -163,12 +213,15 @@ etape_resume() {
 [[ -f "$C/groupes" ]] && mapfile -t GROUPES < <(sed '/^$/d' "$C/groupes")
 while :; do
   etape_logiciels
+  etape_detail
   etape_theme
   etape_demarrage
   etape_resume && break
 done
 
 printf '%s\n' "${GROUPES[@]}" | sed '/^$/d' >"$C/groupes"
+printf '%s\n' "${EXCLUS[@]}" | sed '/^$/d' | sort -u >"$C/exclus"
+printf '%s\n' "${AJOUTS[@]}" | sed '/^$/d' | sort -u >"$C/ajouts"
 perso="$C/theme.json"
 [[ -f "$perso" ]] || echo '{}' >"$perso"
 tmp="$(mktemp)" && jq --arg b "$THEME" '.base = $b' "$perso" >"$tmp" && mv "$tmp" "$perso"
