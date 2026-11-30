@@ -18,6 +18,10 @@ instantanés Btrfs, et la nouvelle identité visuelle « braise » :
 Si le hub ou la pastille rencontrent une erreur, une version de secours prend
 le relais (hub simple, notifications par mako).
 
+> **Documentation** : ce README (installation, utilisation) ·
+> [Dépannage](docs/DEPANNAGE.md) (le bureau ne s'ouvre plus, démarrage cassé…) ·
+> [Architecture](docs/ARCHITECTURE.md) (pour modifier Foyer) · [Tests](tests/README.md)
+
 ## Installation
 
 ### Installation express (tout en une commande, depuis la clé)
