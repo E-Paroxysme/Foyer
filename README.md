@@ -208,6 +208,7 @@ désactivés par défaut. Imprimantes et scanners : Réglages › Imprimantes.
 ```
 foyer update             # tout
 foyer update vie-privee  # un seul module
+foyer update --tout      # relance aussi les modules sans changement (sautés sinon)
 foyer modules            # liste des modules
 foyer groupes            # groupes de logiciels optionnels (✔ = installé)
 foyer installer si       # ajoute un groupe plus tard
@@ -316,6 +317,13 @@ remplacés à chaque mise à jour.
 - Télémétrie de VS Code désactivée.
 - Historique du presse-papier vidé à chaque session.
 - LibreWolf, suite Proton, Flatseal, Metadata Cleaner installés.
+
+Pour aller vite, `foyer update` saute les modules dont rien n'a changé (code,
+fichiers utilisés, choix, matériel) depuis leur dernière réussite, sauf la mise à
+jour du système et les micrologiciels ; tout est relancé au moins tous les 14
+jours. La durée de chaque module est notée dans le journal. Les miroirs Arch sont
+choisis chaque semaine parmi les plus rapides (reflector), 10 téléchargements en
+parallèle.
 
 ## Santé de la machine
 

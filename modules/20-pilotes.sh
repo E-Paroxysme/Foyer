@@ -27,7 +27,8 @@ if grep -qi intel <<<"$gpu"; then
   fi
 fi
 
-if grep -Eqi 'amd|ati|radeon' <<<"$gpu"; then
+# Identifiant PCI du fabricant (1002 = AMD) : « ati » trouvait aussi « Corporation »
+if grep -q '\[1002:' <<<"$gpu"; then
   pacman_installer mesa vulkan-radeon
 fi
 
@@ -47,7 +48,7 @@ if grep -qi nvidia <<<"$gpu"; then
   fi
   # Portable avec deux puces (Intel ou AMD + NVIDIA) : le bureau reste sur la
   # puce économe ; « prime-run jeu » ou Steam lance un jeu sur la NVIDIA.
-  if grep -Eqi 'intel|amd|radeon' <<<"$(grep -vi nvidia <<<"$gpu")"; then
+  if grep -qE '\[(8086|1002):' <<<"$(grep -vi nvidia <<<"$gpu")"; then
     pacman_installer nvidia-prime
   fi
 fi

@@ -3,6 +3,7 @@
 #   foyer install            installe tout (tous les modules, puis les migrations)
 #   foyer update             met à jour le dépôt, relance tous les modules et les migrations
 #   foyer update <module>    met à jour le dépôt et relance un seul module (ex. : foyer update vie-privee)
+#   foyer update --tout      relance aussi les modules sans changement (sinon sautés)
 #   foyer modules            liste les modules disponibles
 #   foyer groupes            liste les groupes de logiciels optionnels
 #   foyer installer <groupe> installe un groupe optionnel (ex. : foyer installer si)
@@ -39,8 +40,57 @@ lister_modules() {
 nom_module() { basename "$1" .sh | cut -d- -f2-; }
 
 # Poids de chaque module dans la progression globale (le volume réel de travail).
-declare -A POIDS=([depots]=10 [pilotes]=5 [paquets]=60 [vie-privee]=4 [theme]=3 [bureau]=4 [barres]=8 [agenda]=2 [services]=2 [instantanes]=15 [connexion]=6)
-FAIT=0 TOTAL=0 RANG=0 NB=0
+declare -A POIDS=([depots]=10 [pilotes]=5 [paquets]=60 [vie-privee]=4 [theme]=3 [bureau]=4 [barres]=8 [agenda]=2 [services]=2 [sante]=3 [instantanes]=15 [connexion]=6 [secours]=2)
+FAIT=0 TOTAL=0 RANG=0 NB=0 SAUTES=0
+
+# --- Modules sans changement : sautés pendant « foyer update » ---------------
+# Chaque module a une empreinte : son code, les fichiers de Foyer qu'il utilise,
+# tes choix (groupes, thème, connexion…) et ce qu'il dépend de la machine. Si
+# rien n'a bougé depuis sa dernière réussite (et depuis moins de 14 jours), il
+# est sauté. Toujours relancés : depots (mise à jour du système) et sante
+# (micrologiciels). Tout relancer : foyer update --tout
+FOYER_SAUTER="" FOYER_TOUT="${FOYER_TOUT:-}"
+EMPREINTES="$FOYER_ETAT/empreintes"
+TOUJOURS=" depots sante "
+
+contenu_dossiers() {  # sommes de contrôle des fichiers, dans un ordre stable
+  find "$@" -type f -not -path '*/__pycache__/*' -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum
+}
+
+empreinte_module() {
+  local nom="$1" f="$2" c
+  {
+    set +e   # une commande absente (lspci…) ne doit pas tout arrêter
+    cat "$f" "$FOYER_DIR/modules/commun.sh"
+    for c in groupes exclus ajouts theme.json reglages.json connexion demarrage dns noyau-secours profil-graphique; do
+      printf '%s:' "$c"; cat "$FOYER_CONFIG/foyer/$c" 2>/dev/null; echo
+    done
+    case "$nom" in
+      pilotes) lspci -nn ;;
+      paquets) contenu_dossiers "$FOYER_DIR/paquets" ;;
+      vie-privee) uname -r ;;
+      theme|bureau) contenu_dossiers "$FOYER_DIR/defaults" "$FOYER_DIR/bin"; stat -c '%Y' "$FOYER_CONFIG/foyer/fond.jpg" ;;
+      barres) pkg-config --modversion hyprland ;;
+      agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" ;;
+      services) contenu_dossiers "$FOYER_DIR/defaults/systemd" ;;
+      connexion) contenu_dossiers "$FOYER_DIR/defaults/greeter" "$FOYER_DIR/defaults/plymouth" "$FOYER_DIR/defaults/polices" \
+                   "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png"
+                 lspci -nn; pacman -Q linux plymouth greetd 2>/dev/null; grep -E '^(MODULES|HOOKS)=' /etc/mkinitcpio.conf ;;
+      secours) pacman -Q linux linux-lts grub 2>/dev/null ;;
+      instantanes) findmnt -no FSTYPE / ;;
+    esac
+    true
+  } 2>/dev/null | sha256sum | cut -d' ' -f1
+}
+
+module_inchange() {
+  local nom="$1" f="$2" trace="$EMPREINTES/$1"
+  [[ -n "$FOYER_SAUTER" && -z "$FOYER_TOUT" ]] || return 1
+  [[ "$TOUJOURS" == *" $nom "* ]] && return 1
+  [[ -f "$trace" ]] || return 1
+  [[ -z "$(find "$trace" -mtime +14 2>/dev/null)" ]] || return 1
+  [[ "$(cat "$trace")" == "$(empreinte_module "$nom" "$f")" ]]
+}
 
 preparer_progression() {
   local f
@@ -53,12 +103,25 @@ lancer_module() {
   nom="$(nom_module "$fichier")"
   RANG=$((RANG + 1))
   barre $((FAIT * 100 / TOTAL)) "Étape $RANG/$NB — $nom"
+  if module_inchange "$nom" "$fichier"; then
+    printf '  · %s : rien de changé, sauté\n' "$nom"
+    SAUTES=$((SAUTES + 1))
+    FAIT=$((FAIT + ${POIDS[$nom]:-5}))
+    return 0
+  fi
   etape "Module : $nom"
+  local debut=$SECONDS
   # Chaque module s'exécute dans un sous-shell : une erreur s'arrête là,
   # avec un message clair, sans laisser d'état à moitié chargé.
   if ! bash "$fichier"; then
+    rm -f "$EMPREINTES/$nom"
     erreur "Le module « $nom » a échoué. Journal : $FOYER_JOURNAL"
   fi
+  # Réussi : empreinte notée (après coup, le module a pu changer ce qu'il lit)
+  mkdir -p "$EMPREINTES"
+  empreinte_module "$nom" "$fichier" >"$EMPREINTES/$nom"
+  printf '%s module %s : %s s\n' "$(date '+%F %T')" "$nom" "$((SECONDS - debut))" >>"$FOYER_JOURNAL"
+  printf '  (%s : %s s)\n' "$nom" "$((SECONDS - debut))"
   FAIT=$((FAIT + ${POIDS[$nom]:-5}))
 }
 
@@ -312,6 +375,10 @@ case "$cmd" in
     fi
     ;;
   update)
+    if [[ "${2:-}" == "--tout" ]]; then
+      export FOYER_TOUT=1
+      set -- update "${@:3}"
+    fi
     verifier_prerequis 2
     if [[ -z "$DEJA_RELANCE" ]]; then
       mettre_a_jour_depot
@@ -330,11 +397,15 @@ case "$cmd" in
       lancer_module "$f"
       barre 100 "Terminé"
     else
+      FOYER_SAUTER=1
       lancer_tous
     fi
     lancer_migrations
     noter_version
     succes "Mise à jour terminée — $(version_courte)"
+    if ((SAUTES > 0)); then
+      echo "  $SAUTES module(s) sans changement sauté(s). Tout relancer : foyer update --tout"
+    fi
     ;;
   rollback)
     retour_arriere "${2:-}" "${3:-}"
@@ -418,11 +489,11 @@ case "$cmd" in
     python3 "$FOYER_DIR/bin/foyer-nouvelles" liste
     ;;
   aide|-h|--help)
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *)
     printf 'Commande inconnue : « %s »\n\n' "$cmd" >&2
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

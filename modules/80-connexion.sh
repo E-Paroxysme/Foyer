@@ -145,7 +145,8 @@ demarrage_propre() {
   for mod in i915 amdgpu; do
     case "$mod" in
       i915) grep -qi intel <<<"$gpu" || continue ;;
-      amdgpu) grep -Eqi 'amd|ati|radeon' <<<"$gpu" || continue ;;
+      # Identifiant PCI du fabricant (1002 = AMD) : « ati » trouvait aussi « Corporation »
+      amdgpu) grep -q '\[1002:' <<<"$gpu" || continue ;;
     esac
     grep -qE "^MODULES=.*\b$mod\b" /etc/mkinitcpio.conf && continue
     sudo sed -i -E "s/^MODULES=\(([^)]*)\)/MODULES=(\1 $mod)/; s/^MODULES=\( /MODULES=(/" /etc/mkinitcpio.conf
@@ -166,6 +167,35 @@ demarrage_propre() {
   fi
   [[ "$changement" == 1 ]]
 }
+
+# Image de démarrage allégée (GRUB la lit lentement : 168 Mo = ~7 s de plus) :
+# - amdgpu ajouté par erreur sur les PC sans carte AMD (ancienne détection) ;
+# - avec le pilote NVIDIA propriétaire, le crochet « kms » embarque le pilote
+#   libre nouveau et ~100 Mo de micrologiciels NVIDIA qui ne servent jamais
+#   (nouveau est désactivé). Le pilote Intel/AMD reste chargé tôt via MODULES.
+alleger_image() {
+  local gpu change=1
+  gpu="$(lspci -nn | grep -Ei 'vga|3d|display' || true)"
+  if grep -qE '^MODULES=.*\bamdgpu\b' /etc/mkinitcpio.conf && ! grep -q '\[1002:' <<<"$gpu"; then
+    info "Image de démarrage : amdgpu retiré (pas de carte AMD)"
+    sudo sed -i -E '/^MODULES=/ s/ ?\bamdgpu\b//; /^MODULES=/ s/\( /(/' /etc/mkinitcpio.conf
+    sed -i '/^amdgpu$/d' "$FOYER_ETAT/demarrage-modules" 2>/dev/null || true
+    change=0
+  fi
+  if pacman -Qq 2>/dev/null | grep -qE '^nvidia(-[0-9]+xx)?(-open)?(-dkms)?$' \
+     && grep -qE '^HOOKS=.*\bkms\b' /etc/mkinitcpio.conf; then
+    info "Image de démarrage : sans nouveau ni micrologiciels NVIDIA (pilote propriétaire)"
+    sudo cp -n /etc/mkinitcpio.conf /etc/mkinitcpio.conf.avant-allegement 2>/dev/null || true
+    sudo sed -i -E '/^HOOKS=/ s/ kms\b//' /etc/mkinitcpio.conf
+    echo kms >>"$FOYER_ETAT/image-allegee"
+    change=0
+  fi
+  return "$change"
+}
+if [[ -f /etc/mkinitcpio.conf ]] && alleger_image; then
+  regenerer
+  info "Taille de l'image : $(du -h /boot/initramfs-linux.img 2>/dev/null | cut -f1)"
+fi
 
 case "$DEMARRAGE" in
   anime)
