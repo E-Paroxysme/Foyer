@@ -82,8 +82,9 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             racine.message = "OUVERTURE DE LA SESSION…";
-            // Sortie de uwsm hors de l'écran : pas de texte entre la connexion et le bureau
-            Greetd.launch(["sh", "-c", "exec uwsm start hyprland-uwsm.desktop >/dev/null 2>&1"]);
+            // Lancement direct, comme depuis une console. (L'essai avec la sortie de
+            // uwsm envoyée dans /dev/null via sh -c renvoyait à l'écran de connexion.)
+            Greetd.launch(["uwsm", "start", "hyprland-uwsm.desktop"]);
         }
         function onError(texte) {
             racine.occupe = false;
