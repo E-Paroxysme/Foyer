@@ -32,6 +32,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist 
 
 -- Super + P : choix d'affichage pour le vidéoprojecteur (rappuyer pour changer)
 hl.bind("SUPER + P", hl.dsp.exec_cmd("qs -c foyer ipc call pastille projection"))
+-- Présentation : écran noir et image figée au projecteur, loupe (zoom autour du pointeur)
+hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd("qs -c foyer ipc call presentation noir"))
+hl.bind("SUPER + ALT + F", hl.dsp.exec_cmd("qs -c foyer ipc call presentation figer"))
+hl.bind("SUPER + ALT + Z", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupe"))
+hl.bind("SUPER + ALT + plus", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupePlus"))
+hl.bind("SUPER + ALT + equal", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupePlus"))
+hl.bind("SUPER + ALT + minus", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupeMoins"))
+hl.bind("SUPER + ALT + mouse_up", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupePlus"))
+hl.bind("SUPER + ALT + mouse_down", hl.dsp.exec_cmd("qs -c foyer ipc call presentation loupeMoins"))
 -- Enregistrement de l'écran (dans Vidéos/Enregistrements) : Super + Alt + R pour
 -- l'écran entier, Super + Alt + Maj + R pour une zone ; le même raccourci arrête.
 hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("qs -c foyer ipc call pastille enregistrer"))

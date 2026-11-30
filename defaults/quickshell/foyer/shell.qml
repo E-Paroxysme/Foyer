@@ -16,6 +16,7 @@ ShellRoot {
     property var pastille: null
     property var securite: null
     property var apercu: null
+    property var projecteur: null
 
     function creer(fichier, siEchec) {
         const composant = Qt.createComponent(fichier);
@@ -55,9 +56,16 @@ ShellRoot {
         creer("Securite.qml", objet => racine.securite = objet);
         creer("Demarrage.qml", objet => {});
         creer("Apercu.qml", objet => racine.apercu = objet);
+        creer("Projecteur.qml", objet => {
+            racine.projecteur = objet;
+            if (racine.pastille && objet)
+                racine.pastille.projecteur = objet;
+        });
         creer("Pastille.qml", objet => {
             if (objet) {
                 racine.pastille = objet;
+                if (racine.projecteur)
+                    objet.projecteur = racine.projecteur;
                 if (racine.hub && "pastille" in racine.hub)
                     racine.hub.pastille = objet;
             }

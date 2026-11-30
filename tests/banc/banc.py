@@ -45,6 +45,14 @@ eng = QQmlApplicationEngine()
 eng.addImportPath(STUBS)
 erreurs = []
 eng.warnings.connect(lambda ws: [erreurs.append(w.toString()) or print('AVERT', w.toString()) for w in ws])
+# Les composants chargés à la main (shell.qml : creer()) signalent leurs erreurs par
+# console.warn : on les compte aussi.
+from PySide6.QtCore import qInstallMessageHandler
+def _messages(mode, ctx, msg):
+    print('qml:', msg)
+    if 'erreur dans' in msg or 'impossible de créer' in msg:
+        erreurs.append('Error ' + msg)
+qInstallMessageHandler(_messages)
 eng.load(QUrl.fromLocalFile(os.path.join(B, 'conf', 'shell.qml')))
 racine = eng.rootObjects()[0]
 

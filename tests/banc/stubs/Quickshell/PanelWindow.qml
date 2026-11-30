@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 Window {
+  visible: true   // comme une vraie fenêtre Quickshell
   width: Number(Qt.application.arguments.length > 2 ? Qt.application.arguments[2] : 1366); height: Number(Qt.application.arguments.length > 3 ? Qt.application.arguments[3] : 768)
   property Ancres anchors: Ancres {}
   property Marges margins: Marges {}

@@ -17,7 +17,9 @@ PanelWindow {
 
     property bool historique: false
     property bool nePasDeranger: false
-    property string mode: ""            // "" | notif | volume | luminosite | batterie
+    property string mode: ""            // "" | notif | volume | luminosite | batterie | projection | outils
+    property var projecteur: null       // Projecteur.qml : écran noir, image figée, loupe
+    readonly property string etatProjecteur: projecteur ? projecteur.etat : ""
     property var notifCourante: null
     property int nonLues: 0
     property int niveauLum: 0
@@ -223,6 +225,36 @@ PanelWindow {
     // --- Super+P : choix d'affichage --------------------------------------------
     // Premier appui : affiche le mode actuel. Appuis suivants : mode suivant.
     // Sans nouvel appui pendant 1,5 s, le mode choisi s'applique.
+    // Outils de présentation (clic sur le témoin « Présentation »)
+    function ouvrirOutils() {
+        mode = "outils";
+        minuteur.interval = 8000;
+        minuteur.restart();
+    }
+    function outil(id) {
+        minuteur.interval = 2500;
+        minuteur.restart();
+        if (!projecteur)
+            return;
+        switch (id) {
+        case "noir":
+            projecteur.noir();
+            break;
+        case "fige":
+            projecteur.figer();
+            break;
+        case "loupe":
+            projecteur.basculerLoupe();
+            break;
+        case "fin":
+            projecteur.reprendre();
+            projecteur.regler(1);
+            presentationIgnoree = true;
+            mode = "";
+            break;
+        }
+    }
+
     function projection() {
         if (mode === "projection") {
             choixProjection = (choixProjection + 1) % modesProjection.length;
@@ -446,7 +478,7 @@ PanelWindow {
     function nomsApplis(liste) {
         return liste.map(n => proprietes(n)["application.name"] || n.description || n.name).filter((x, i, t) => x && t.indexOf(x) === i).join(", ");
     }
-    readonly property bool temoins: micros.length > 0 || videos.length > 0 || enregistre || presentation || eveille || disques.length > 0
+    readonly property bool temoins: micros.length > 0 || videos.length > 0 || enregistre || presentation || eveille || disques.length > 0 || etatProjecteur !== ""
 
     // --- Clés USB et disques externes : témoin disquette, clic = éjecter ----------
     property var disques: []
@@ -515,6 +547,8 @@ PanelWindow {
             return Qt.size(440, 60);
         case "projection":
             return Qt.size(messageProjection ? 440 : 500, messageProjection ? 52 : 60);
+        case "outils":
+            return Qt.size(596, 60);
         }
         return Qt.size(52 + (temoins ? rangTemoins.implicitWidth + 12 : 0) + (nonLues > 0 ? 22 : 0), 36);
     }
@@ -653,13 +687,22 @@ PanelWindow {
                     couleur: "#e5484d"
                     onClic: pastille.enregistrer(false)
                 }
+                // Projecteur en noir ou figé : bien visible sur ton écran, clic pour reprendre
+                Temoin {
+                    visible: pastille.etatProjecteur !== ""
+                    cliquable: true
+                    libelle: (pastille.etatProjecteur === "noir" ? "Projecteur noir" : "Projecteur figé") + "  ▶"
+                    couleur: Theme.accent
+                    onClic: pastille.projecteur.reprendre()
+                }
+                // Présentation : clic pour les outils (noir, figer, loupe, fin)
                 Temoin {
                     visible: pastille.presentation
                     cliquable: true
-                    libelle: "Présentation"
+                    libelle: "Présentation  ▾"
                     couleur: Theme.bouton
                     sombre: false
-                    onClic: pastille.presentationIgnoree = true
+                    onClic: pastille.ouvrirOutils()
                 }
                 Repeater {
                     model: pastille.disques
@@ -858,6 +901,62 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pastille.appliquerProjection(parent.index)
                         }
+                    }
+                }
+            }
+        }
+
+        // Outils de présentation
+        Row {
+            anchors.centerIn: parent
+            spacing: 6
+            opacity: pastille.mode === "outils" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: 200 }
+            }
+            Repeater {
+                model: [
+                    { id: "noir", nom: "Écran noir", touche: "Super+Alt+B" },
+                    { id: "fige", nom: "Figer", touche: "Super+Alt+F" },
+                    { id: "loupe", nom: "Loupe", touche: "Super+Alt+Z" },
+                    { id: "fin", nom: "Fin", touche: "" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool actif: (modelData.id === "noir" && pastille.etatProjecteur === "noir")
+                        || (modelData.id === "fige" && pastille.etatProjecteur === "fige")
+                        || (modelData.id === "loupe" && pastille.projecteur && pastille.projecteur.loupe > 1)
+                    width: 136
+                    height: 44
+                    radius: 22
+                    color: actif ? Theme.accent : (zoneOutil.containsMouse ? Theme.carteChoisie : Theme.bouton)
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 0
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: parent.parent.modelData.nom
+                            color: parent.parent.actif ? Theme.surAccent : Theme.texte
+                            font.family: Theme.police
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            visible: parent.parent.modelData.touche !== ""
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: parent.parent.modelData.touche
+                            color: parent.parent.actif ? Theme.surAccent : Theme.discret
+                            font.family: Theme.policeMono
+                            font.pixelSize: 9
+                        }
+                    }
+                    MouseArea {
+                        id: zoneOutil
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pastille.outil(parent.modelData.id)
                     }
                 }
             }

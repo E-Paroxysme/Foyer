@@ -133,6 +133,7 @@ lance tout seul après la connexion.
 | Super + Alt + R / + Maj | Enregistrer l'écran / une zone (Vidéos/Enregistrements) ; même raccourci pour arrêter |
 | Super + ; ou « : » dans le hub | Emojis et caractères spéciaux (œ, É, « », ², Ω…) |
 | Super + Maj + E / clic droit dans le hub | Modifier le hub : glisser les modules, tailles, position |
+| Super + Alt + B / F / Z | Projecteur : écran noir / image figée / loupe |
 
 ### Personnaliser le hub
 
@@ -157,7 +158,17 @@ Tout est enregistré dans `~/.config/foyer/disposition.json` (et les touches dan
 `tuiles.json`) : facile à sauvegarder ou à copier sur un autre PC.
 
 Écran externe branché : **mode présentation** automatique (notifications coupées,
-pas de mise en veille ; clic sur le témoin « Présentation » pour l'annuler).
+pas de mise en veille) et choix de l'affichage (Super+P : écran du PC, dupliquer,
+étendre, projecteur seul). Clic sur le témoin « Présentation » pour les outils :
+
+- **Écran noir** (Super+Alt+B) : le projecteur passe au noir, ton écran reste normal ;
+- **Figer** (Super+Alt+F) : le projecteur garde l'image du moment pendant que tu
+  prépares la suite (en « Dupliquer », passage d'une seconde en « Étendre ») ;
+- **Loupe** (Super+Alt+Z, Super+Alt+molette ou +/−) : zoom autour du pointeur ;
+- **Fin** : coupe le mode présentation jusqu'au prochain branchement.
+
+Un témoin orange « Projecteur noir / figé ▶ » le rappelle sur ton écran ; clic (ou
+le même raccourci) pour reprendre.
 Dans le hub : « rester éveillé », « mise à jour », « enregistrer »… Les mises à
 jour disponibles sont signalées par une notification (vérification toutes les 3 h).
 Réglages › Système : stockage (« Libérer de la place »), sauvegarde sur USB
