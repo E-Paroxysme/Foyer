@@ -25,6 +25,9 @@ else
   echo "(shellcheck absent : sauté)"
 fi
 
+etape "Empreintes des modules (foyer update ne doit rien sauter à tort)"
+verifier "empreintes.py" python3 tests/empreintes.py
+
 etape "Disposition du hub (Disposition.js)"
 if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; else echo "(node absent : sauté)"; fi
 

@@ -19,6 +19,7 @@
 #   foyer rollback <version> revient à une version précise (voir : foyer history)
 #   foyer secours            le bureau ne s'ouvre plus : menu de dépannage (depuis Ctrl+Alt+F3)
 #   foyer nouvelles          les dernières news d'Arch Linux
+#   foyer verifier           contrôle la machine (services, démarrage, bureau) : à faire après une mise à jour
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -70,7 +71,7 @@ empreinte_module() {
       paquets) contenu_dossiers "$FOYER_DIR/paquets" ;;
       vie-privee) uname -r ;;
       theme|bureau) contenu_dossiers "$FOYER_DIR/defaults" "$FOYER_DIR/bin"; stat -c '%Y' "$FOYER_CONFIG/foyer/fond.jpg" ;;
-      barres) pkg-config --modversion hyprland ;;
+      barres) pkg-config --modversion hyprland; cat "$FOYER_DIR/modules/45-theme.sh" ;;
       agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" ;;
       services) contenu_dossiers "$FOYER_DIR/defaults/systemd" ;;
       connexion) contenu_dossiers "$FOYER_DIR/defaults/greeter" "$FOYER_DIR/defaults/plymouth" "$FOYER_DIR/defaults/polices" \
@@ -485,15 +486,18 @@ case "$cmd" in
   secours)
     exec bash "$FOYER_DIR/bin/foyer-secours"
     ;;
+  verifier)
+    exec bash "$FOYER_DIR/bin/foyer-verifier"
+    ;;
   nouvelles|news)
     python3 "$FOYER_DIR/bin/foyer-nouvelles" liste
     ;;
   aide|-h|--help)
-    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *)
     printf 'Commande inconnue : « %s »\n\n' "$cmd" >&2
-    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

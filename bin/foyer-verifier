@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Géré par Foyer. « foyer verifier » : contrôle de Foyer sur la vraie machine
+# (ce que les tests automatiques ne peuvent pas voir) — services, démarrage,
+# écran de connexion, bureau, réseau. N'écrit rien, ne demande que sudo pour
+# lire quelques fichiers système. À lancer après une mise à jour, et à envoyer
+# (capture d'écran) en cas de doute.
+set -uo pipefail
+FOYER_DIR="${FOYER_DIR:-$HOME/.local/share/foyer}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/foyer"
+ok=0 ko=0 info=0
+
+bon() { printf '  \033[32m✔\033[0m %s\n' "$1"; ok=$((ok + 1)); }
+mauvais() { printf '  \033[31m✘\033[0m %s\n' "$1"; [[ -n "${2:-}" ]] && printf '      → %s\n' "$2"; ko=$((ko + 1)); }
+note() { printf '  \033[33m·\033[0m %s\n' "$1"; info=$((info + 1)); }
+section() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+service() {  # service <unité> <libellé> [--user] [facultatif]
+  local u="$1" lib="$2" portee="${3:-}" fac="${4:-}"
+  if systemctl $portee is-active --quiet "$u" 2>/dev/null; then bon "$lib ($u)"
+  elif [[ -n "$fac" ]]; then note "$lib : inactif ($u)"
+  else mauvais "$lib : inactif ($u)" "systemctl ${portee:+$portee }status $u"; fi
+}
+
+printf '\033[1mFoyer — vérification de la machine\033[0m  (%s, noyau %s)\n' "$(git -C "$FOYER_DIR" log -1 --format='%h du %cd' --date=format:'%d/%m %H:%M' 2>/dev/null)" "$(uname -r)"
+sudo -v 2>/dev/null || note "sans sudo : quelques contrôles système sautés"
+
+section "Démarrage"
+img=/boot/initramfs-linux.img
+if [[ -f "$img" ]]; then
+  t=$(du -m "$img" | cut -f1)
+  ((t <= 60)) && bon "image de démarrage : ${t} Mo" || mauvais "image de démarrage : ${t} Mo (GRUB la lit lentement)" "foyer update connexion"
+fi
+if sudo -n grep -q 'vmlinuz-linux-lts' /boot/grub/grub.cfg 2>/dev/null; then bon "noyau de secours (linux-lts) dans le menu"
+elif pacman -Q grub >/dev/null 2>&1; then mauvais "noyau de secours absent du menu" "foyer update secours"; fi
+grep -q '^GRUB_TOP_LEVEL="/boot/vmlinuz-linux"' /etc/default/grub 2>/dev/null && bon "noyau normal lancé par défaut"
+grep -qsE '^HOOKS=.*\bkms\b' /etc/mkinitcpio.conf && grep -qE '^nvidia' < <(pacman -Qq 2>/dev/null) \
+  && mauvais "crochet kms encore là avec le pilote NVIDIA" "foyer update connexion"
+la="$(systemd-analyze 2>/dev/null | head -1)"; [[ -n "$la" ]] && note "${la#Startup finished in }"
+
+section "Connexion"
+if [[ "$(cat "$CONFIG/foyer/connexion" 2>/dev/null || echo graphique)" == graphique ]]; then
+  service greetd.service "écran de connexion"
+  [[ -x /usr/local/bin/foyer-greeter ]] && bon "greeter Foyer installé" || mauvais "greeter Foyer absent" "foyer connexion graphique"
+  if cmp -s "$FOYER_DIR/defaults/greeter/shell.qml" /usr/share/foyer/greeter/shell.qml; then bon "écran de connexion à jour"
+  else mauvais "écran de connexion pas à jour" "foyer update connexion"; fi
+  grep -q 'Greetd.launch(\["uwsm", "start"' /usr/share/foyer/greeter/shell.qml 2>/dev/null \
+    && bon "session lancée directement par uwsm" || mauvais "lancement de session inattendu" "foyer update connexion"
+else
+  note "connexion en console (foyer connexion graphique pour l'écran Foyer)"
+fi
+
+section "Bureau"
+if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  err="$(hyprctl configerrors 2>/dev/null | grep -v '^$' || true)"
+  [[ -z "$err" ]] && bon "configuration Hyprland sans erreur" || mauvais "erreurs de configuration Hyprland : ${err%%$'\n'*}" "hyprctl configerrors"
+  pgrep -x qs >/dev/null || pgrep -f 'quickshell' >/dev/null && bon "hub et pastille (Quickshell) en marche" || mauvais "Quickshell ne tourne pas" "foyer-hub"
+  pgrep -x hypridle >/dev/null && bon "veille (hypridle)" || mauvais "hypridle ne tourne pas" "uwsm app -- hypridle"
+  hyprctl plugin list 2>/dev/null | grep -qi hyprbars && bon "barres de titre chargées" || note "barres de titre non chargées"
+  ech="$(hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(", ".join(f"{m[\"name\"]} {m[\"width\"]}x{m[\"height\"]} ×{m[\"scale\"]:g}" for m in json.load(sys.stdin)))' 2>/dev/null)"
+  [[ -n "$ech" ]] && note "écrans : $ech"
+else
+  note "pas dans une session Hyprland : contrôles du bureau sautés"
+fi
+diff -rq "$FOYER_DIR/defaults/quickshell/foyer" "$CONFIG/quickshell/foyer" 2>/dev/null | grep -v 'Only in .*/\.config' | grep -q . \
+  && mauvais "hub pas à jour (fichiers différents)" "foyer update bureau" || bon "fichiers du hub à jour"
+
+section "Santé et sécurité"
+service NetworkManager.service "réseau"
+service ufw.service "pare-feu"
+service earlyoom.service "mémoire pleine (earlyoom)"
+service foyer-memoire.service "avertissement mémoire pleine" --user
+if sudo -n smartctl --scan 2>/dev/null | grep -q '^/dev'; then service smartd.service "surveillance des disques"; else note "disques sans SMART (machine virtuelle ?)"; fi
+service fwupd-refresh.timer "micrologiciels (vérification)" "" facultatif
+service reflector.timer "miroirs (chaque semaine)"
+service snapper-timeline.timer "instantanés" "" facultatif
+id -nG | grep -Eqw 'wheel|adm|systemd-journal' && bon "journal lisible (pour les avertissements)" || mauvais "journal du système illisible" "se reconnecter après foyer update"
+getent hosts archlinux.org >/dev/null && bon "résolution DNS" || mauvais "pas de résolution DNS" "Réglages › Confidentialité › DNS : Réseau"
+libre=$(df -BG --output=avail / | tail -1 | tr -dc 0-9); ((libre >= 10)) && bon "disque : ${libre} Go libres" || mauvais "disque presque plein : ${libre} Go" "foyer secours › 1, ou paccache -rk1"
+
+section "Foyer"
+[[ -d "$ETAT/empreintes" ]] && note "modules mémorisés : $(ls "$ETAT/empreintes" | wc -l) (sautés s'ils n'ont pas changé)"
+der="$(grep -h ' module ' "$ETAT/journal.log" 2>/dev/null | tail -40 | sort -t: -k4 -n | awk '{print $4, $6}' | sort -k2 -n | tail -3 | tr '\n' ' ')"
+[[ -n "$der" ]] && note "modules les plus longs (s) : $der"
+
+printf '\n\033[1m%s ok, %s à corriger, %s pour info\033[0m\n' "$ok" "$ko" "$info"
+((ko == 0))
