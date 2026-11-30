@@ -226,7 +226,7 @@ Item {
                     spacing: 2
                     Text {
                         width: parent.width
-                        text: applis.aRetirer ? (applis.etatRetrait === "fini" ? "C'est fait" : "Désinstaller « " + applis.aRetirer.name + " » ?") : ""
+                        text: applis.aRetirer ? (applis.etatRetrait === "fini" ? "C'est fait" : "« " + applis.aRetirer.name + " »") : ""
                         color: Theme.texte
                         font.family: Theme.police
                         font.pixelSize: 14
@@ -247,6 +247,15 @@ Item {
                     actif: applis.etatRetrait !== "encours"
                     onClic: applis.annulerRetrait()
                 }
+                // Épingler au hub : l'appli devient une touche de l'accueil
+                Bouton {
+                    visible: applis.etatRetrait !== "fini" && applis.etatRetrait !== "encours"
+                    texte: "Épingler au hub"
+                    onClic: {
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-epingler", "app", applis.aRetirer.id]);
+                        applis.annulerRetrait();
+                    }
+                }
                 Bouton {
                     visible: applis.etatRetrait === "pret" || applis.etatRetrait === "encours"
                     texte: "Désinstaller"
@@ -258,7 +267,7 @@ Item {
         }
         Text {
             visible: applis.aRetirer === null
-            text: "Clic droit sur une application pour la désinstaller."
+            text: "Clic droit sur une application pour l'épingler au hub ou la désinstaller."
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 12

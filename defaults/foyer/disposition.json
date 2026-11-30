@@ -1,5 +1,5 @@
 {
-  "description": "Disposition du hub. Ce fichier t'appartient : il n'est jamais écrasé. Le hub le relit tout seul. entete : compacte | ligne | centree. bureaux : titres | segments | badges. visualiseur : colonnes | aucun. widgets : true pour afficher, false pour masquer.",
+  "description": "Disposition du hub. Ce fichier t'appartient : il n'est jamais écrasé. Le hub le relit tout seul. Le plus simple : clic droit dans le hub › Modifier le hub (ou Super+Maj+E). entete : compacte | ligne | centree. bureaux : titres | segments | badges. visualiseur : colonnes | aucun. rangees : lignes de modules (3 au plus côte à côte) parmi entete, recherche, touches, cassette, instruments, bas, bureaux, fenetres, calendrier, meteo, radio, disque, notes, mixeur ; tiroir : modules rangés ; tailles : { module: { h: 0 petit | 1 normal | 2 grand, l: part de la ligne 1 à 3 } } ; position : centre | gauche | droite | store | large. Sans « rangees », le hub prend la disposition par défaut du thème.",
   "entete": "compacte",
   "bureaux": "titres",
   "visualiseur": "colonnes",

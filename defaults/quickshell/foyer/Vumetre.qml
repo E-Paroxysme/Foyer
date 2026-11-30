@@ -9,17 +9,20 @@ Item {
     property string nom: "CPU"
     property real valeur: 0                // 0 à 100
     property string detail: ""
+    // Hauteur du cadran : 56 mini (sans graduations ni chiffres), 104 normal, 140 grand
+    property real hauteurCadran: 104
+    readonly property bool mini: hauteurCadran < 80
     readonly property real pivotX: cadran.width / 2
     readonly property real pivotY: cadran.height + 6
     readonly property real rayon: Math.min(cadran.width / 2 - 6, cadran.height - 4)
 
     implicitWidth: 220
-    implicitHeight: cadran.height + 30
+    implicitHeight: cadran.height + (mini ? 20 : 30)
 
     Rectangle {
         id: cadran
         width: parent.width
-        height: 104
+        height: vu.hauteurCadran
         radius: 10
         clip: true
         border.width: 1
@@ -50,7 +53,7 @@ Item {
 
         // Graduations : tous les 5, longues tous les 20
         Repeater {
-            model: 21
+            model: vu.mini ? 0 : 21
             delegate: Rectangle {
                 id: grad
                 required property int index
@@ -68,7 +71,7 @@ Item {
             }
         }
         Repeater {
-            model: [0, 20, 40, 60, 80, 100]
+            model: vu.mini ? [] : [0, 20, 40, 60, 80, 100]
             delegate: Text {
                 required property var modelData
                 readonly property real a: (-50 + modelData) * Math.PI / 180
@@ -81,8 +84,9 @@ Item {
             }
         }
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.56
+            visible: !vu.mini
+            y: vu.pivotY - vu.rayon * 0.52
+            x: vu.mini ? 8 : (parent.width - width) / 2
             text: vu.nom
             color: "#3d3a34"
             font.family: Theme.policeMono
@@ -129,7 +133,7 @@ Item {
         anchors.bottom: parent.bottom
         Text {
             width: parent.width / 2
-            text: Math.round(vu.valeur) + " %"
+            text: (vu.mini ? vu.nom + " " : "") + Math.round(vu.valeur) + " %"
             color: Theme.encre
             font.family: Theme.policeMono
             font.pixelSize: 11

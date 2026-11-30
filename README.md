@@ -128,6 +128,29 @@ lance tout seul après la connexion.
 | Super + P | Vidéoprojecteur : écran du PC, dupliquer, étendre, projecteur seul (rappuyer pour changer) |
 | Super + Alt + R / + Maj | Enregistrer l'écran / une zone (Vidéos/Enregistrements) ; même raccourci pour arrêter |
 | Super + ; ou « : » dans le hub | Emojis et caractères spéciaux (œ, É, « », ², Ω…) |
+| Super + Maj + E / clic droit dans le hub | Modifier le hub : glisser les modules, tailles, position |
+
+### Personnaliser le hub
+
+Clic droit dans le hub › **Modifier le hub** (ou Super + Maj + E, ou Réglages › Thème) :
+
+- **Glisser un module** (en-tête, recherche, touches, musique, instruments, atelier,
+  bureaux, fenêtres, calendrier, météo, radio, disque, notes, mixeur) : sur le côté
+  d'un autre pour les mettre **côte à côte** (3 par ligne au plus ; s'ils ne tiennent
+  pas, l'un passe à la ligne), au-dessus ou en dessous pour le mettre seul.
+- **Coin ◢** : vers le bas petit / normal / grand (chaque module a sa version :
+  cassette réduite à l'afficheur, mini-vumètres, fenêtres en icônes ou en vignettes,
+  météo heure par heure…) ; vers la droite, plus de place dans la ligne.
+- **✕** range le module dans le **tiroir** ; on l'en ressort en le glissant ou avec « + ».
+- **Position** : au centre, panneau gauche ou droit (toute la hauteur), store du haut,
+  ou large en deux colonnes (grands écrans). **Par défaut** remet tout comme avant.
+- **Épingler** une appli (clic droit dans Toutes les applications ou sur un résultat de
+  recherche), un dossier ou un fichier (Fichiers : clic droit › Scripts › Épingler au
+  hub), un site ou une commande (champ « Épingler au hub » du mode édition). En mode
+  édition, les touches se réordonnent en les glissant ; ✕ les désépingle.
+
+Tout est enregistré dans `~/.config/foyer/disposition.json` (et les touches dans
+`tuiles.json`) : facile à sauvegarder ou à copier sur un autre PC.
 
 Écran externe branché : **mode présentation** automatique (notifications coupées,
 pas de mise en veille ; clic sur le témoin « Présentation » pour l'annuler).

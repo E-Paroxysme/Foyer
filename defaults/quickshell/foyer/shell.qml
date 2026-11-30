@@ -106,6 +106,11 @@ ShellRoot {
                 racine.hub.ouvrirReglages(rubrique);
             }
         }
+        // Super+Maj+E : mode édition du hub
+        function modifier(): void {
+            if (racine.hub && racine.hub.modifier)
+                racine.hub.modifier();
+        }
         // Super+. : emojis et caractères spéciaux
         function caracteres(): void {
             if (racine.hub && racine.hub.ouvrirCaracteres) {

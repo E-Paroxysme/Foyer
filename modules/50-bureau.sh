@@ -105,6 +105,15 @@ if [[ ! -f "$FOYER_CONFIG/foyer/tuiles.json" ]]; then
   deposer "$D/foyer/tuiles.json" "$FOYER_CONFIG/foyer/tuiles.json"
   info "Tuiles par défaut : ~/.config/foyer/tuiles.json"
 fi
+# Fichiers (Nautilus) : clic droit › Scripts › « Épingler au hub » sur un dossier
+# ou un fichier.
+mkdir -p "$HOME/.local/share/nautilus/scripts"
+cat > "$HOME/.local/share/nautilus/scripts/Épingler au hub" <<'EOF'
+#!/bin/sh
+# Géré par Foyer : épingle les éléments choisis au hub.
+exec "$HOME/.local/share/foyer/bin/foyer-epingler" chemin "$@"
+EOF
+chmod +x "$HOME/.local/share/nautilus/scripts/Épingler au hub"
 
 
 # LibreWolf : barre de titre du système (boutons Foyer, réduire compris) au lieu

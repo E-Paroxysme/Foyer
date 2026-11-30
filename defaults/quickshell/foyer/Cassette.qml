@@ -12,6 +12,12 @@ RowLayout {
     id: k7
     property var lecteur: null
     property bool actif: true             // hub ouvert : sinon rien ne bouge
+    // Taille du module : 0 afficheur et lecture seulement, 1 lecteur complet,
+    // 2 grande cassette et titre qui défile. Étroit : la cassette et le volume
+    // s'effacent d'eux-mêmes pour laisser la place à l'afficheur.
+    property int cran: 1
+    readonly property bool avecCassette: cran > 0 && width >= (cran === 2 ? 600 : 520)
+    readonly property bool avecVolume: cran > 0 && width >= 430
     readonly property bool enLecture: !!(lecteur && lecteur.isPlaying)
     readonly property real duree: lecteur && lecteur.lengthSupported && lecteur.length > 0 ? lecteur.length : 0
     readonly property real position: lecteur && lecteur.positionSupported ? lecteur.position : 0
@@ -52,6 +58,7 @@ RowLayout {
             spacing: 10
 
             RowLayout {
+                visible: k7.cran > 0
                 Layout.fillWidth: true
                 Text {
                     text: "K7 · LECTEUR"
@@ -77,8 +84,9 @@ RowLayout {
                 // La cassette elle-même
                 Item {
                     id: boitier
-                    Layout.preferredWidth: 236
-                    Layout.preferredHeight: 126
+                    visible: k7.avecCassette
+                    Layout.preferredWidth: k7.cran === 2 ? 300 : 236
+                    Layout.preferredHeight: k7.cran === 2 ? 160 : 126
                     readonly property real e: width / 300
 
                     Rectangle {
@@ -214,7 +222,7 @@ RowLayout {
                     spacing: 10
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 58
+                        implicitHeight: k7.cran === 0 ? 50 : (k7.cran === 2 ? 74 : 58)
                         radius: 8
                         color: Theme.afficheur
                         border.width: 1
@@ -242,13 +250,30 @@ RowLayout {
                                     font.pixelSize: 22
                                 }
                             }
-                            Text {
+                            // Titre ; en grand, il défile s'il est trop long
+                            Item {
+                                id: bandeTitre
                                 Layout.fillWidth: true
-                                text: k7.lecteur ? [k7.lecteur.trackArtist, k7.lecteur.trackTitle].filter(s => s).join(" — ").toUpperCase() : "PAS DE MUSIQUE"
-                                color: Theme.encreAfficheur
-                                font.family: Theme.policeAfficheur
-                                font.pixelSize: 20
-                                elide: Text.ElideRight
+                                implicitHeight: titreK7.implicitHeight
+                                clip: true
+                                readonly property bool defile: k7.cran === 2 && titreK7.implicitWidth > width && k7.actif && !Theme.eco
+                                Text {
+                                    id: titreK7
+                                    width: bandeTitre.defile ? implicitWidth : bandeTitre.width
+                                    text: k7.lecteur ? [k7.lecteur.trackArtist, k7.lecteur.trackTitle].filter(s => s).join(" — ").toUpperCase() : "PAS DE MUSIQUE"
+                                    color: Theme.encreAfficheur
+                                    font.family: Theme.policeAfficheur
+                                    font.pixelSize: k7.cran === 2 ? 24 : 20
+                                    elide: bandeTitre.defile ? Text.ElideNone : Text.ElideRight
+                                    NumberAnimation on x {
+                                        running: bandeTitre.defile
+                                        loops: Animation.Infinite
+                                        from: bandeTitre.width
+                                        to: -titreK7.implicitWidth
+                                        duration: Math.max(4000, (titreK7.implicitWidth + bandeTitre.width) * 14)
+                                        onRunningChanged: if (!running) titreK7.x = 0
+                                    }
+                                }
                             }
                         }
                     }
@@ -257,7 +282,7 @@ RowLayout {
                         spacing: 8
                         Touche {
                             Layout.fillWidth: true
-                            implicitHeight: 40
+                            implicitHeight: k7.cran === 0 ? 34 : 40
                             glyphe: "◀◀"
                             tailleIcone: 18
                             actif: !!(k7.lecteur && k7.lecteur.canGoPrevious)
@@ -265,7 +290,7 @@ RowLayout {
                         }
                         Touche {
                             Layout.fillWidth: true
-                            implicitHeight: 40
+                            implicitHeight: k7.cran === 0 ? 34 : 40
                             glyphe: k7.enLecture ? "❚❚" : "▶"
                             tailleIcone: 18
                             accent: k7.enLecture
@@ -275,13 +300,14 @@ RowLayout {
                         }
                         Touche {
                             Layout.fillWidth: true
-                            implicitHeight: 40
+                            implicitHeight: k7.cran === 0 ? 34 : 40
                             glyphe: "▶▶"
                             tailleIcone: 18
                             actif: !!(k7.lecteur && k7.lecteur.canGoNext)
                             onClic: k7.lecteur.next()
                         }
                         Touche {
+                            visible: k7.cran > 0
                             Layout.fillWidth: true
                             implicitHeight: 40
                             glyphe: "■"
@@ -298,6 +324,7 @@ RowLayout {
 
     // ===== Module volume =====
     Rectangle {
+        visible: k7.avecVolume
         Layout.preferredWidth: 150
         Layout.fillHeight: true
         radius: 16

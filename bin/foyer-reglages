@@ -454,13 +454,42 @@ def cmd_disposition(a):
         d = json.loads(f.read_text())
     except (OSError, ValueError):
         d = json.loads((FOYER_DIR / "defaults/foyer/disposition.json").read_text())
+    # Modules du hub (mode édition) : rangees, tiroir, tailles, position.
+    anciens = {"musique": "cassette", "fenetres": "fenetres", "instruments": "instruments"}
     for paire in a.args:
         cle, _, val = paire.partition("=")
-        if cle.startswith("widgets."):
-            d.setdefault("widgets", {})[cle.split(".", 1)[1]] = val in ("1", "true")
+        if cle == "modules":
+            try:
+                m = json.loads(val)
+            except ValueError:
+                sys.exit("modules : JSON illisible")
+            for k in ("rangees", "tiroir", "tailles", "position", "widgets"):
+                if k in m:
+                    d[k] = m[k]
+        elif cle == "defaut":
+            # « PAR DÉFAUT » : modules et position d'origine (le hub les recalcule).
+            for k in ("rangees", "tiroir", "tailles", "position", "widgets"):
+                d.pop(k, None)
+        elif cle == "position":
+            d["position"] = val
+        elif cle.startswith("widgets."):
+            nom = cle.split(".", 1)[1]
+            oui = val in ("1", "true")
+            d.setdefault("widgets", {})[nom] = oui
+            # Nouvelle disposition en modules : la case range ou ressort le module.
+            mod = anciens.get(nom)
+            if mod and isinstance(d.get("rangees"), list):
+                d["rangees"] = [r for r in ([x for x in r if x != mod] for r in d["rangees"]) if r]
+                tiroir = [x for x in d.get("tiroir", []) if x != mod]
+                if oui:
+                    d["rangees"].append([mod])
+                else:
+                    tiroir.append(mod)
+                d["tiroir"] = tiroir
         elif cle in ("entete", "bureaux", "visualiseur"):
             d[cle] = val
     FOYER.mkdir(parents=True, exist_ok=True)
+    # Écrit sur place (pas de renommage) : le hub surveille ce fichier.
     f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -916,6 +945,7 @@ def cmd_meteo(a):
         "latitude": lieu["lat"], "longitude": lieu["lon"], "timezone": "auto", "forecast_days": 5,
         "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min",
+        "hourly": "temperature_2m,weather_code", "forecast_hours": 24,
     })
     try:
         d = telecharger_json(url)
@@ -932,6 +962,12 @@ def cmd_meteo(a):
         "jours": [{"date": j["time"][i], "code": j["weather_code"][i], "max": j["temperature_2m_max"][i],
                    "min": j["temperature_2m_min"][i]} for i in range(len(j["time"]))],
     }
+    # Heure par heure (module météo en grand) : les 12 prochaines heures.
+    h = d.get("hourly") or {}
+    maintenant = (c.get("time") or "")[:13]
+    heures = [{"heure": t[11:16], "code": h["weather_code"][i], "temperature": h["temperature_2m"][i]}
+              for i, t in enumerate(h.get("time", [])) if t[:13] >= maintenant]
+    res["heures"] = heures[:12]
     METEO_CACHE.parent.mkdir(parents=True, exist_ok=True)
     METEO_CACHE.write_text(json.dumps(res, ensure_ascii=False))
     print(json.dumps(res, ensure_ascii=False))

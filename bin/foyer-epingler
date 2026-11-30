@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Épingler au hub : une appli, un dossier, un fichier, un site ou
+# une commande devient une touche du hub (~/.config/foyer/tuiles.json, relu tout
+# seul par le hub).
+#   foyer-epingler app firefox                     (identifiant .desktop)
+#   foyer-epingler chemin ~/Documents/Cours\ SI    (dossier ou fichier ; plusieurs possibles)
+#   foyer-epingler site https://pronote.fr [Nom]
+#   foyer-epingler commande "foot -e htop" [Nom]
+#   foyer-epingler auto "<texte>"                  (devine : adresse, chemin ou commande)
+#   foyer-epingler retirer <rang>                  (rang dans la liste, à partir de 0)
+#   foyer-epingler ordre 3,0,1,2                   (nouvel ordre, par rangs)
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+FICHIER = Path.home() / ".config/foyer/tuiles.json"
+DEFAUT = Path.home() / ".local/share/foyer/defaults/foyer/tuiles.json"
+
+
+def lire():
+    for f in (FICHIER, DEFAUT):
+        try:
+            d = json.loads(f.read_text())
+            return d if isinstance(d, dict) else {"tuiles": d}
+        except (OSError, ValueError):
+            continue
+    return {"tuiles": []}
+
+
+def ecrire(d):
+    FICHIER.parent.mkdir(parents=True, exist_ok=True)
+    # Écrit sur place (pas de renommage) : le hub surveille ce fichier.
+    FICHIER.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+
+
+def prevenir(texte):
+    try:
+        subprocess.Popen(["notify-send", "-a", "Foyer", "Hub", texte], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+    print(texte)
+
+
+def ident(d, base):
+    base = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-") or "tuile"
+    pris = {t.get("id") for t in d["tuiles"]}
+    i, n = base, 2
+    while i in pris:
+        i, n = f"{base}-{n}", n + 1
+    return i
+
+
+def ajouter(tuile):
+    d = lire()
+    d.setdefault("tuiles", [])
+    a = tuile["action"]
+    if any((t.get("action") or {}) == a for t in d["tuiles"]):
+        prevenir(f"« {tuile['nom']} » est déjà épinglé au hub.")
+        return
+    tuile["id"] = ident(d, tuile["nom"])
+    d["tuiles"].append(tuile)
+    ecrire(d)
+    prevenir(f"« {tuile['nom']} » est épinglé au hub.")
+
+
+def nom_desktop(ident_app):
+    for base in [Path.home() / ".local/share/applications", Path("/var/lib/flatpak/exports/share/applications"),
+                 Path.home() / ".local/share/flatpak/exports/share/applications", Path("/usr/share/applications")]:
+        f = base / (ident_app if ident_app.endswith(".desktop") else ident_app + ".desktop")
+        try:
+            for ligne in f.read_text(errors="ignore").splitlines():
+                if ligne.startswith("Name="):
+                    return ligne[5:].strip()
+        except OSError:
+            continue
+    return ident_app.split(".")[-1].capitalize()
+
+
+def icone_fichier(p):
+    if p.is_dir():
+        return "folder"
+    genre, _ = mimetypes.guess_type(str(p))
+    return genre.replace("/", "-") if genre else "text-x-generic"
+
+
+def epingler_chemin(texte):
+    p = Path(os.path.expanduser(texte)).resolve()
+    if not p.exists():
+        sys.exit(f"Introuvable : {texte}")
+    ajouter({"nom": p.name or str(p), "icone": icone_fichier(p), "description": str(p).replace(str(Path.home()), "~"),
+             "action": {"type": "dossier" if p.is_dir() else "fichier", "cible": str(p)}})
+
+
+def epingler_site(url, nom=""):
+    if not re.match(r"^[a-z]+://", url):
+        url = "https://" + url
+    hote = urlparse(url).hostname or url
+    if not nom:
+        morceaux = [m for m in hote.split(".") if m not in ("www", "fr", "com", "org", "net", "eu", "gouv")]
+        nom = (morceaux[0] if morceaux else hote).capitalize()
+    ajouter({"nom": nom, "icone": "", "description": url, "action": {"type": "url", "cible": url}})
+
+
+def epingler_commande(cmd, nom=""):
+    nom = nom or cmd.split()[0].split("/")[-1].capitalize()
+    ajouter({"nom": nom, "icone": "▸", "description": cmd, "action": {"type": "commande", "cible": cmd}})
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__ or "usage : foyer-epingler app|chemin|site|commande|auto|retirer|ordre …")
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd == "app" and args:
+        ident_app = args[0].removesuffix(".desktop")
+        ajouter({"nom": args[1] if len(args) > 1 else nom_desktop(ident_app), "icone": "", "description": "",
+                 "action": {"type": "app", "cible": ident_app}})
+    elif cmd == "chemin" and args:
+        for a in args:
+            epingler_chemin(a)
+    elif cmd == "site" and args:
+        epingler_site(args[0], " ".join(args[1:]))
+    elif cmd == "commande" and args:
+        epingler_commande(args[0], " ".join(args[1:]))
+    elif cmd == "auto" and args:
+        t = " ".join(args).strip()
+        if re.match(r"^([a-z]+://|www\.)", t) or re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", t) and not os.path.exists(os.path.expanduser(t)):
+            epingler_site(t)
+        elif t.startswith(("/", "~")) and os.path.exists(os.path.expanduser(t)):
+            epingler_chemin(t)
+        else:
+            epingler_commande(t)
+    elif cmd == "retirer" and args:
+        d = lire()
+        i = int(args[0])
+        if 0 <= i < len(d.get("tuiles", [])):
+            t = d["tuiles"].pop(i)
+            ecrire(d)
+            print(f"« {t.get('nom', '?')} » n'est plus épinglé.")
+    elif cmd == "ordre" and args:
+        d = lire()
+        tuiles = d.get("tuiles", [])
+        rangs = [int(x) for x in args[0].split(",") if x.strip().isdigit()]
+        if sorted(rangs) != list(range(len(tuiles))):
+            sys.exit("Ordre invalide (la liste a changé ?).")
+        d["tuiles"] = [tuiles[i] for i in rangs]
+        ecrire(d)
+    else:
+        sys.exit("usage : foyer-epingler app|chemin|site|commande|auto|retirer|ordre …")
+
+
+if __name__ == "__main__":
+    main()

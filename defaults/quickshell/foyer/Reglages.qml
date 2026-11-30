@@ -1576,6 +1576,25 @@ Item {
                             actif: !reglages.disposition.widgets || reglages.disposition.widgets.fenetres !== false
                             onBascule: v => reglages.changerDisposition("widgets.fenetres", v ? 1 : 0)
                         }
+                        // Le reste (modules côte à côte, tailles, position) : mode édition
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 10
+                            Bouton {
+                                texte: "Modifier le hub…"
+                                plein: true
+                                onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "hub", "modifier"])
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Glisser les modules, tailles, position (Super+Maj+E)"
+                                wrapMode: Text.WordWrap
+                                color: Theme.discret
+                                font.family: Theme.police
+                                font.pixelSize: 12
+                            }
+                        }
                     }
                     ColumnLayout {
                         Layout.alignment: Qt.AlignTop
