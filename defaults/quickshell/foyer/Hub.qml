@@ -620,7 +620,7 @@ PanelWindow {
             ["wifi", "Wi-Fi", Langue.t("wifi wi-fi reseau internet connexion sans fil")],
             ["bluetooth", "Bluetooth", Langue.t("bluetooth casque ecouteurs souris sans fil appairer")],
             ["son", Langue.t("Son"), Langue.t("sons systeme clic son volume audio haut-parleurs micro micros sortie casque")],
-            ["ecrans", Langue.t("Écrans"), Langue.t("ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation")],
+            ["ecrans", Langue.t("Écrans"), Langue.t("ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation taille zoom grossir agrandir")],
             ["energie", Langue.t("Énergie"), Langue.t("energie batterie veille verrouillage capot charge economie")],
             ["wifi", Langue.t("Mode avion"), Langue.t("avion mode avion")],
             ["entrees", Langue.t("Souris et clavier"), Langue.t("souris clavier pave tactile touchpad pointeur defilement disposition azerty qwerty bepo")],
