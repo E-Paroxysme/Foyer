@@ -51,7 +51,29 @@ def discret(t):
 
 
 # --- Hub ---------------------------------------------------------------------
-def mesurer_hub():
+def mesurer_hub(fois=3):
+    """Le hub est mesuré trois fois ; on garde, pour chaque étape, la valeur
+    médiane : une seule mesure varie trop (cache, autre programme actif…)."""
+    series = []
+    for _ in range(fois):
+        r = mesurer_hub_une_fois()
+        if "erreur" in r:
+            return r
+        series.append(r)
+        time.sleep(0.5)
+    etapes = []
+    for i, e in enumerate(series[0]["etapes"]):
+        groupe = [s["etapes"][i] for s in series if i < len(s["etapes"])]
+        med = {}
+        for cle in ("action", "premiereImage", "images", "perdues", "pire", "normale"):
+            vals = sorted(g.get(cle, 0) for g in groupe)
+            med[cle] = vals[len(vals) // 2]
+        med["etape"] = e["etape"]
+        etapes.append(med)
+    return {"quand": series[-1].get("quand"), "etapes": etapes, "fois": fois}
+
+
+def mesurer_hub_une_fois():
     if not shutil.which("qs"):
         return {"erreur": "Quickshell (qs) introuvable"}
     try:
@@ -203,7 +225,7 @@ def afficher(r, av):
     print(gras("Foyer : mesures") + discret("  " + r["quand"]))
     h = r.get("hub")
     if h is not None:
-        print("\n" + gras("Hub") + discret("  (images perdues : saccades visibles pendant l'animation)"))
+        print("\n" + gras("Hub") + discret("  (médiane de 3 essais ; images perdues : saccades visibles pendant l'animation)"))
         if "erreur" in h:
             print("  " + h["erreur"])
         else:
@@ -247,7 +269,7 @@ def main():
         sys.exit(2)
     r = {"quand": time.strftime("%Y-%m-%d %H:%M")}
     if "--json" not in sys.argv:
-        print(discret("Mesure en cours : le hub va s'ouvrir et se fermer, puis des fenêtres s'ouvrir et se fermer. Ne touche à rien (~30 s)."))
+        print(discret("Mesure en cours : le hub va s'ouvrir et se fermer trois fois, puis des fenêtres s'ouvrir et se fermer. Ne touche à rien (~45 s)."))
     if quoi in ("tout", "hub"):
         r["hub"] = mesurer_hub()
     if quoi in ("tout", "applis"):
