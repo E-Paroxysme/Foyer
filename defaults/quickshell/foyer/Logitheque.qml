@@ -100,11 +100,11 @@ Item {
                 const e = Object.assign({}, logi.etats);
                 e[k] = logi.action === "installer";
                 logi.etats = e;
-                logi.message = (logi.action === "installer" ? "« " + a.nom + " » est installé : il est dans les applications." : "« " + a.nom + " » est retiré.");
+                logi.message = (logi.action === "installer" ? "« " + a.nom + Langue.t(" » est installé : il est dans les applications.") : "« " + a.nom + Langue.t(" » est retiré."));
                 Quickshell.execDetached(["notify-send", "-a", "Logithèque", logi.action === "installer" ? "Application installée" : "Application retirée", a.nom]);
             } else {
                 const l = erreurs.text.trim().split("\n");
-                logi.message = "Échec : " + (l[l.length - 1] || "mot de passe refusé ou réseau indisponible.");
+                logi.message = Langue.t("Échec : ") + (l[l.length - 1] || Langue.t("mot de passe refusé ou réseau indisponible."));
             }
             logi.occupe = "";
         }
@@ -114,7 +114,7 @@ Item {
             return;
         action = verbe;
         occupe = cle(a);
-        message = (verbe === "installer" ? "Installation de « " : "Retrait de « ") + a.nom + " »… (le mot de passe peut être demandé)";
+        message = (verbe === "installer" ? Langue.t("Installation de « ") : Langue.t("Retrait de « ")) + a.nom + Langue.t(" »… (le mot de passe peut être demandé)");
         travail.app = a;
         travail.command = [outil, verbe, a.source, a.id];
         travail.running = true;
@@ -135,8 +135,8 @@ Item {
 
         EnteteVue {
             Layout.fillWidth: true
-            titre: "LOGITHÈQUE"
-            detail: "FLATHUB · ARCH · AUR"
+            titre: Langue.t("LOGITHÈQUE")
+            detail: Langue.t("FLATHUB · ARCH · AUR")
             couleurTitre: logi.cEncre
             couleurDetail: logi.cEtiquette
             onRetour: logi.fermer()
@@ -182,7 +182,7 @@ Item {
                     }
                     Text {
                         visible: !champ.text
-                        text: "CHERCHER UNE APPLICATION…"
+                        text: Langue.t("CHERCHER UNE APPLICATION…")
                         color: logi.cEtiquette
                         font.family: Theme.policeMono
                         font.pixelSize: 12
@@ -192,7 +192,7 @@ Item {
                 }
                 Text {
                     visible: logi.cherche
-                    text: "RECHERCHE…"
+                    text: Langue.t("RECHERCHE…")
                     color: logi.cEtiquette
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -207,7 +207,7 @@ Item {
             spacing: 6
             visible: champ.text.trim().length < 2
             Repeater {
-                model: [{ id: "tout", nom: "TOUT" }].concat(logi.catalogue ? logi.catalogue.categories : [])
+                model: [{ id: "tout", nom: Langue.t("TOUT") }].concat(logi.catalogue ? logi.catalogue.categories : [])
                 delegate: Touche {
                     required property var modelData
                     Layout.fillWidth: true
@@ -215,7 +215,7 @@ Item {
                     implicitHeight: 34
                     arrondi: 9
                     tailleTexte: 10
-                    texte: modelData.nom
+                    texte: Langue.t(modelData.nom)
                     led: true
                     allumee: logi.categorie === modelData.id
                     onClic: logi.categorie = modelData.id
@@ -306,7 +306,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: ligne.modelData.description || ""
+                            text: Langue.t(ligne.modelData.description || "")
                             color: logi.cEtiquette
                             font.family: Theme.police
                             font.pixelSize: 12
@@ -324,7 +324,7 @@ Item {
                         implicitHeight: 34
                         arrondi: 9
                         tailleTexte: 10
-                        texte: "OUVRIR"
+                        texte: Langue.t("OUVRIR")
                         actif: logi.occupe === ""
                         onClic: {
                             Quickshell.execDetached([logi.outil, "ouvrir", ligne.modelData.source, ligne.modelData.id]);
@@ -337,7 +337,7 @@ Item {
                         arrondi: 9
                         tailleTexte: 10
                         sombre: true
-                        texte: ligne.enCours ? "…" : "RETIRER"
+                        texte: ligne.enCours ? "…" : Langue.t("RETIRER")
                         actif: logi.occupe === ""
                         onClic: logi.lancer("retirer", ligne.modelData)
                     }
@@ -347,7 +347,7 @@ Item {
                         arrondi: 9
                         tailleTexte: 10
                         accent: true
-                        texte: ligne.enCours ? "INSTALLATION…" : "INSTALLER"
+                        texte: ligne.enCours ? Langue.t("INSTALLATION…") : Langue.t("INSTALLER")
                         actif: logi.occupe === ""
                         onClic: logi.lancer("installer", ligne.modelData)
                     }
@@ -357,7 +357,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: vueListe.count === 0
-                text: logi.cherche ? "RECHERCHE DANS FLATHUB, ARCH ET L'AUR…" : (champ.text.trim().length >= 2 ? "AUCUN RÉSULTAT" : "CHARGEMENT…")
+                text: logi.cherche ? Langue.t("RECHERCHE DANS FLATHUB, ARCH ET L'AUR…") : (champ.text.trim().length >= 2 ? Langue.t("AUCUN RÉSULTAT") : Langue.t("CHARGEMENT…"))
                 color: logi.cEtiquette
                 font.family: Theme.policeMono
                 font.pixelSize: 11
@@ -369,7 +369,7 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: logi.message || "FLATHUB : applications isolées, mises à jour par Foyer. AUR : paquets de la communauté, non vérifiés par Arch. Un fichier .AppImage s'ouvre d'un double-clic ; Gear Lever le range dans les applications."
-            color: logi.message.startsWith("Échec") ? "#c2410c" : logi.cEtiquette
+            color: logi.message.startsWith(Langue.t("Échec")) ? "#c2410c" : logi.cEtiquette
             font.family: Theme.police
             font.pixelSize: 11
         }

@@ -92,7 +92,7 @@ ColumnLayout {
         Layout.topMargin: 12
         spacing: 6
         Text {
-            text: Theme.retro ? "AJOUTER UNE TOUCHE" : "Ajouter une touche"
+            text: Theme.retro ? Langue.t("AJOUTER UNE TOUCHE") : Langue.t("Ajouter une touche")
             color: Theme.paleModule
             font.family: Theme.policeEtiquette
             font.pixelSize: 10

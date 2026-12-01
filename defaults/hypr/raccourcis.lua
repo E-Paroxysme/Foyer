@@ -66,15 +66,23 @@ hl.bind("SUPER + down", hl.dsp.focus({ direction = "down" }))
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Bureaux 1 à 10 : touches de la rangée du haut d'un clavier AZERTY
--- (& é " ' ( - è _ ç à), sans Maj.
-local touches = {
+-- Bureaux 1 à 10 : la rangée des chiffres, repérée par la position des touches
+-- (code:10 à code:19) pour marcher avec tous les claviers (AZERTY, QWERTY…).
+-- Si cette forme n'est pas acceptée : noms des touches AZERTY et chiffres.
+local azerty = {
 	"ampersand", "eacute", "quotedbl", "apostrophe", "parenleft",
 	"minus", "egrave", "underscore", "ccedilla", "agrave",
 }
-for i, touche in ipairs(touches) do
-	hl.bind("SUPER + " .. touche, hl.dsp.focus({ workspace = i }))
-	hl.bind("SUPER + SHIFT + " .. touche, hl.dsp.window.move({ workspace = i }))
+for i = 1, 10 do
+	local code = "code:" .. (9 + i)
+	if not pcall(hl.bind, "SUPER + " .. code, hl.dsp.focus({ workspace = i })) then
+		for _, touche in ipairs({ azerty[i], tostring(i % 10) }) do
+			pcall(hl.bind, "SUPER + " .. touche, hl.dsp.focus({ workspace = i }))
+			pcall(hl.bind, "SUPER + SHIFT + " .. touche, hl.dsp.window.move({ workspace = i }))
+		end
+	else
+		pcall(hl.bind, "SUPER + SHIFT + " .. code, hl.dsp.window.move({ workspace = i }))
+	end
 end
 
 -- Bureau précédent / suivant (Super + Ctrl + flèches, ou Super + molette)

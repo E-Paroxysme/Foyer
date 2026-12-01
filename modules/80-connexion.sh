@@ -33,6 +33,12 @@ case "$CONNEXION" in
     # Compte proposé : celui qui installe Foyer (identifiant, puis nom affiché)
     nom="$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)"
     printf '%s\n%s\n' "$USER" "${nom:-$USER}" | sudo tee /usr/share/foyer/greeter/utilisateur >/dev/null
+    # Langue et clavier de l'écran de connexion : ceux du compte (le greeter ne
+    # peut pas lire ~/.config). Le clavier compte : c'est avec lui qu'on tape le mot de passe.
+    langue_foyer | sudo tee /usr/share/foyer/greeter/langue >/dev/null
+    clavier="$(jq -r '(.entrees.dispositions // [])[0] | "\(.code // "")\t\(.variante // "")"' "$FOYER_CONFIG/foyer/reglages.json" 2>/dev/null || true)"
+    [[ -n "${clavier%%$'\t'*}" ]] || clavier="$(python3 -c 'import runpy,sys; d=runpy.run_path(sys.argv[1])["disposition_systeme"]()[0]; print(d["code"]+"\t"+d["variante"])' "$FOYER_DIR/bin/foyer-reglages" 2>/dev/null || echo fr)"
+    printf '%s\n' "$clavier" | sudo tee /usr/share/foyer/greeter/clavier >/dev/null
     ecrire_systeme /etc/greetd/config.toml <<'EOF' || true
 # Géré par Foyer (foyer connexion graphique). Revenir à la console : foyer connexion console
 [terminal]

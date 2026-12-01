@@ -36,6 +36,11 @@ os.makedirs(f'{H}/.config/quickshell/foyer', exist_ok=True)
 os.makedirs(f'{H}/.config/foyer', exist_ok=True)
 fusion = subprocess.run(['jq', '-s', '.[0] * .[1]', f'{R}/defaults/foyer/theme.json', f'{R}/defaults/themes/{theme}.json'], capture_output=True, text=True).stdout
 open(f'{H}/.config/quickshell/foyer/theme.json', 'w').write(fusion)
+# Langue de l'interface : LANGUE=en tests/banc/banc.py … (français par défaut)
+open(f'{H}/.config/foyer/langue', 'w').write(os.environ.get('LANGUE', 'fr') + '\n')
+os.makedirs(f'{H}/.local/share', exist_ok=True)
+if not os.path.lexists(f'{H}/.local/share/foyer'):
+    os.symlink(R, f'{H}/.local/share/foyer')
 for f in ('tuiles.json', 'disposition.json'):
     shutil.copy(f'{R}/defaults/foyer/{f}', f'{H}/.config/foyer/{f}')
 

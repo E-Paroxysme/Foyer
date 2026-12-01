@@ -16,11 +16,11 @@ Item {
         && (n.properties || {})["media.class"] === "Stream/Output/Audio"
         && !String((n.properties || {})["application.name"] || "").toLowerCase().includes("cava"))
     readonly property var voies: [
-        { noeud: Pipewire.defaultAudioSink, nom: "SORTIE", maitre: true },
-        { noeud: Pipewire.defaultAudioSource, nom: "MICRO", maitre: false }
+        { noeud: Pipewire.defaultAudioSink, nom: Langue.t("SORTIE"), maitre: true },
+        { noeud: Pipewire.defaultAudioSource, nom: Langue.t("MICRO"), maitre: false }
     ].filter(v => v.noeud).concat(applis.map(n => ({
         noeud: n,
-        nom: String((n.properties || {})["application.name"] || n.description || n.name || "APPLI").toUpperCase(),
+        nom: String((n.properties || {})["application.name"] || n.description || n.name || Langue.t("APPLI")).toUpperCase(),
         maitre: false
     })))
 
@@ -40,8 +40,8 @@ Item {
 
         EnteteVue {
             Layout.fillWidth: true
-            titre: "MIXEUR"
-            detail: mixeur.applis.length === 0 ? "AUCUNE APPLI NE JOUE" : mixeur.applis.length + (mixeur.applis.length > 1 ? " APPLIS" : " APPLI")
+            titre: Langue.t("MIXEUR")
+            detail: mixeur.applis.length === 0 ? Langue.t("AUCUNE APPLI NE JOUE") : mixeur.applis.length + (mixeur.applis.length > 1 ? Langue.t(" APPLIS") : Langue.t(" APPLI"))
             onRetour: mixeur.fermer()
         }
 
@@ -178,7 +178,7 @@ Item {
 
         Text {
             Layout.fillWidth: true
-            text: "Les applications apparaissent ici pendant qu'elles jouent du son. Les LED montrent le niveau réglé."
+            text: Langue.t("Les applications apparaissent ici pendant qu'elles jouent du son. Les LED montrent le niveau réglé.")
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 12

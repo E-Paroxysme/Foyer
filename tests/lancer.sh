@@ -42,6 +42,9 @@ verifier "empreintes.py" python3 tests/empreintes.py
 etape "Disposition du hub (Disposition.js)"
 if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; else echo "(node absent : sauté)"; fi
 
+etape "Traductions (interface en anglais)"
+verifier "traductions.py" python3 tests/traductions.py
+
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
 
@@ -54,6 +57,7 @@ if [[ "${1:-}" != rapide ]]; then
   for theme in atelier braise; do
     verifier "hub $theme" python3 tests/banc/banc.py "$theme" accueil vue:reglages vue:applications vue:calendrier vue:mixeur vue:meteo vue:radio vue:logitheque appel:hub.modifier appel:hub.mesurer attente:6000
   done
+  verifier "hub en anglais" env LANGUE=en python3 tests/banc/banc.py atelier accueil vue:reglages vue:applications vue:pressepapier appel:hub.modifier
   verifier "écran de connexion" python3 tests/banc/greeter.py
 fi
 

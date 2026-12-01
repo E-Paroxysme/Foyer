@@ -25,7 +25,7 @@ Item {
     }
     function format(x) {
         if (!isFinite(x))
-            return "ERREUR";
+            return Langue.t("ERREUR");
         const r = Math.round(x * 1e10) / 1e10;
         let t = String(r);
         if (t.length > 14)
@@ -93,8 +93,8 @@ Item {
 
         EnteteVue {
             Layout.fillWidth: true
-            titre: "CALCULATRICE"
-            detail: "CLAVIER ACTIF"
+            titre: Langue.t("CALCULATRICE")
+            detail: Langue.t("CLAVIER ACTIF")
             onRetour: calc.fermer()
         }
 
@@ -175,7 +175,7 @@ Item {
         }
         Text {
             Layout.fillWidth: true
-            text: "Astuce : on peut aussi taper un calcul directement dans la recherche du hub. Clic sur l'afficheur : résultat copié."
+            text: Langue.t("Astuce : on peut aussi taper un calcul directement dans la recherche du hub. Clic sur l'afficheur : résultat copié.")
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 12

@@ -31,7 +31,7 @@ Item {
         property string message: ""
         stderr: StdioCollector { id: erreurLieu }
         onExited: code => {
-            changerLieu.message = code === 0 ? "" : (erreurLieu.text.trim() || "Ville introuvable.");
+            changerLieu.message = code === 0 ? "" : (erreurLieu.text.trim() || Langue.t("Ville introuvable."));
             if (code === 0)
                 meteo.actualiser();
         }
@@ -48,7 +48,7 @@ Item {
         return "pluie";
     }
     function libelle(code) {
-        return ({ soleil: "ENSOLEILLÉ", voile: "ÉCLAIRCIES", nuage: "COUVERT", pluie: "PLUIE", neige: "NEIGE", orage: "ORAGE" })[genre(code)];
+        return ({ soleil: Langue.t("ENSOLEILLÉ"), voile: Langue.t("ÉCLAIRCIES"), nuage: Langue.t("COUVERT"), pluie: Langue.t("PLUIE"), neige: Langue.t("NEIGE"), orage: Langue.t("ORAGE") })[genre(code)];
     }
     // Dessins 10×10 : S soleil, O soleil foncé, N nuage, B goutte, W neige, E éclair
     readonly property var dessins: ({
@@ -71,7 +71,7 @@ Item {
 
         EnteteVue {
             Layout.fillWidth: true
-            titre: "MÉTÉO"
+            titre: Langue.t("MÉTÉO")
             detail: meteo.donnees && meteo.donnees.lieu ? meteo.donnees.lieu.toUpperCase() : ""
             onRetour: meteo.fermer()
         }
@@ -116,7 +116,7 @@ Item {
                         font.letterSpacing: -3
                     }
                     Text {
-                        text: meteo.donnees ? meteo.libelle(meteo.donnees.actuel.code) + " · RESSENTI " + Math.round(meteo.donnees.actuel.ressenti) + "°" : ""
+                        text: meteo.donnees ? meteo.libelle(meteo.donnees.actuel.code) + Langue.t(" · RESSENTI ") + Math.round(meteo.donnees.actuel.ressenti) + "°" : ""
                         color: "#6b5a3a"
                         font.family: Theme.policeMono
                         font.pixelSize: 11
@@ -127,7 +127,7 @@ Item {
                 ColumnLayout {
                     spacing: 6
                     Repeater {
-                        model: meteo.donnees ? [["VENT", Math.round(meteo.donnees.actuel.vent) + " km/h"], ["MAX", Math.round(meteo.donnees.jours[0].max) + "°"], ["MIN", Math.round(meteo.donnees.jours[0].min) + "°"]] : []
+                        model: meteo.donnees ? [[Langue.t("VENT"), Math.round(meteo.donnees.actuel.vent) + " km/h"], [Langue.t("MAX"), Math.round(meteo.donnees.jours[0].max) + "°"], [Langue.t("MIN"), Math.round(meteo.donnees.jours[0].min) + "°"]] : []
                         delegate: RowLayout {
                             required property var modelData
                             spacing: 10
@@ -159,7 +159,7 @@ Item {
                         spacing: 6
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: new Date(parent.parent.modelData.date + "T12:00:00").toLocaleDateString(Qt.locale("fr_FR"), "ddd").replace(".", "").toUpperCase()
+                            text: new Date(parent.parent.modelData.date + "T12:00:00").toLocaleDateString(Qt.locale(Langue.locale), "ddd").replace(".", "").toUpperCase()
                             color: Theme.etiquette
                             font.family: Theme.policeMono
                             font.pixelSize: 10
@@ -196,7 +196,7 @@ Item {
         Text {
             visible: meteo.aConfigurer
             Layout.fillWidth: true
-            text: "Indique ta ville pour afficher la météo (données Open-Meteo, sans compte)."
+            text: Langue.t("Indique ta ville pour afficher la météo (données Open-Meteo, sans compte).")
             color: Theme.texte
             font.family: Theme.police
             font.pixelSize: 14
@@ -209,7 +209,7 @@ Item {
                 id: champ
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
-                placeholderText: meteo.aConfigurer ? "VILLE (EX. BESANÇON)" : "CHANGER DE VILLE"
+                placeholderText: meteo.aConfigurer ? Langue.t("VILLE (EX. LYON)") : Langue.t("CHANGER DE VILLE")
                 placeholderTextColor: Theme.discret
                 color: Theme.texte
                 font.family: Theme.policeMono
@@ -227,7 +227,7 @@ Item {
             Touche {
                 id: boutonLieu
                 implicitHeight: 42
-                texte: "VALIDER"
+                texte: Langue.t("VALIDER")
                 actif: champ.text.trim().length > 1
                 onClic: {
                     changerLieu.running = false;

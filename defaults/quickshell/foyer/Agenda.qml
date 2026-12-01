@@ -29,8 +29,8 @@ Item {
     readonly property int jourAffiche: jourChoisi > 0 ? jourChoisi : (moisDecalage === 0 ? dateRef.getDate() : 1)
     readonly property string cleMois: moisAffiche.getFullYear() + "-" + String(moisAffiche.getMonth() + 1).padStart(2, "0")
     readonly property var apercu: champ.text.trim().length > 0 ? analyser(champ.text, new Date(moisAffiche.getFullYear(), moisAffiche.getMonth(), jourAffiche)) : null
-    readonly property var nomsMois: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-    readonly property var nomsJours: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."]
+    readonly property var nomsMois: [Langue.t("janvier"), Langue.t("février"), Langue.t("mars"), Langue.t("avril"), Langue.t("mai"), Langue.t("juin"), Langue.t("juillet"), Langue.t("août"), Langue.t("septembre"), Langue.t("octobre"), Langue.t("novembre"), Langue.t("décembre")]
+    readonly property var nomsJours: [Langue.t("dim."), Langue.t("lun."), Langue.t("mar."), Langue.t("mer."), Langue.t("jeu."), Langue.t("ven."), Langue.t("sam.")]
 
     implicitHeight: hauteurMax
 
@@ -78,7 +78,7 @@ Item {
         stderr: StdioCollector { id: erreurAction }
         onExited: code => {
             if (code !== 0)
-                agenda.message = erreurAction.text.trim() || "L'agenda n'a pas pu être modifié.";
+                agenda.message = erreurAction.text.trim() || Langue.t("L'agenda n'a pas pu être modifié.");
             agenda.charger();
         }
     }
@@ -145,7 +145,7 @@ Item {
             const seul = t.match(/\s(?:à\s+)?(\d{1,2}\s*(?:h|:)\s*\d{0,2})(?=\s)/i);
             if (seul) { r.debut = h(seul[1]); r.fin = [Math.min(23, r.debut[0] + 1), r.debut[1]]; t = t.replace(seul[0], " "); }
         }
-        const jours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+        const jours = [Langue.t("dimanche"), Langue.t("lundi"), Langue.t("mardi"), Langue.t("mercredi"), Langue.t("jeudi"), Langue.t("vendredi"), Langue.t("samedi")];
         const auj = new Date(); auj.setHours(0, 0, 0, 0);
         let m;
         if ((m = t.match(/\s(après-demain)\s/i))) { r.date = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() + 2); t = t.replace(m[1], " "); }
@@ -166,11 +166,11 @@ Item {
     // pour la modifier, puis « Enregistrer » remplace l'événement.
     function phrase(e) {
         const d = new Date(e.date + "T00:00:00");
-        let t = "le " + d.getDate() + " " + nomsMois[d.getMonth()];
+        let t = Langue.t("le ") + d.getDate() + " " + nomsMois[d.getMonth()];
         if (d.getFullYear() !== new Date().getFullYear())
             t += " " + d.getFullYear();
         if (e.debut)
-            t += " de " + e.debut.replace(":", "h") + " à " + (e.fin || e.debut).replace(":", "h");
+            t += Langue.t(" de ") + e.debut.replace(":", "h") + Langue.t(" à ") + (e.fin || e.debut).replace(":", "h");
         t += " " + e.titre;
         if (e.lien)
             t += " " + e.lien;
@@ -280,7 +280,7 @@ Item {
                     columnSpacing: 4
                     rowSpacing: 6
                     Repeater {
-                        model: ["L", "M", "M", "J", "V", "S", "D"]
+                        model: Langue.initialesJours
                         delegate: Text {
                             required property var modelData
                             Layout.fillWidth: true
@@ -369,7 +369,7 @@ Item {
                     color: Theme.trait
                 }
                 Text {
-                    text: "AGENDAS"
+                    text: Langue.t("AGENDAS")
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 11
@@ -426,7 +426,7 @@ Item {
                     }
                 }
                 Text {
-                    text: "+  Brancher un agenda (CalDAV ou lien iCal)"
+                    text: Langue.t("+  Brancher un agenda (CalDAV ou lien iCal)")
                     color: Theme.accentTexte
                     font.family: Theme.police
                     font.pixelSize: 13
@@ -454,7 +454,7 @@ Item {
                 Text {
                     readonly property date d: new Date(agenda.moisAffiche.getFullYear(), agenda.moisAffiche.getMonth(), agenda.jourAffiche)
                     readonly property bool estAujourdhui: agenda.iso(d) === agenda.iso(new Date())
-                    text: ((estAujourdhui ? "Aujourd’hui · " : "") + agenda.nomsJours[d.getDay()] + " " + agenda.jourAffiche + " " + agenda.nomsMois[d.getMonth()]).toUpperCase()
+                    text: ((estAujourdhui ? Langue.t("Aujourd’hui · ") : "") + agenda.nomsJours[d.getDay()] + " " + agenda.jourAffiche + " " + agenda.nomsMois[d.getMonth()]).toUpperCase()
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 11
@@ -474,7 +474,7 @@ Item {
                     Text {
                         visible: liste.count === 0
                         y: 14
-                        text: "Rien de prévu. Ajoute quelque chose en dessous."
+                        text: Langue.t("Rien de prévu. Ajoute quelque chose en dessous.")
                         color: Theme.discret
                         font.family: Theme.police
                         font.pixelSize: 14
@@ -526,7 +526,7 @@ Item {
                                         elide: Text.ElideRight
                                     }
                                     Text {
-                                        text: (carte.modelData.journee ? "Toute la journée" : carte.modelData.debut + " – " + carte.modelData.fin) + " · " + carte.info.nom
+                                        text: (carte.modelData.journee ? Langue.t("Toute la journée") : carte.modelData.debut + " – " + carte.modelData.fin) + " · " + carte.info.nom
                                         color: Theme.discret
                                         font.family: Theme.police
                                         font.pixelSize: 12
@@ -560,7 +560,7 @@ Item {
                                 spacing: 8
                                 Bouton {
                                     visible: carte.modelData.lien.length > 0
-                                    texte: carte.modelData.visio ? "Rejoindre la visio" : "Ouvrir le lien"
+                                    texte: carte.modelData.visio ? Langue.t("Rejoindre la visio") : Langue.t("Ouvrir le lien")
                                     plein: true
                                     onClic: {
                                         Qt.openUrlExternally(carte.modelData.lien);
@@ -569,12 +569,12 @@ Item {
                                 }
                                 Bouton {
                                     visible: carte.info.modifiable
-                                    texte: "Modifier"
+                                    texte: Langue.t("Modifier")
                                     onClic: agenda.modifier(carte.modelData)
                                 }
                                 Bouton {
                                     visible: carte.info.modifiable
-                                    texte: "Supprimer"
+                                    texte: Langue.t("Supprimer")
                                     onClic: {
                                         agenda.ouvert = "";
                                         agenda.lancer([agenda.script, "supprimer", carte.modelData.uid]);
@@ -583,7 +583,7 @@ Item {
                                 Text {
                                     visible: !carte.info.modifiable
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "Lecture seule : vient de " + carte.info.nom
+                                    text: Langue.t("Lecture seule : vient de ") + carte.info.nom
                                     color: Theme.discret
                                     font.family: Theme.police
                                     font.pixelSize: 12
@@ -628,7 +628,7 @@ Item {
                             color: Theme.texte
                             font.family: Theme.police
                             font.pixelSize: 14
-                            placeholderText: "Réunion parents de 14h à 15h // salle B12"
+                            placeholderText: Langue.t("Réunion de 14h à 15h // salle 2")
                             placeholderTextColor: Theme.discret
                             Keys.onEscapePressed: agenda.edition ? agenda.annulerEdition() : agenda.fermer()
                             Keys.onReturnPressed: agenda.ajouter()
@@ -645,11 +645,11 @@ Item {
                         }
                         Bouton {
                             visible: agenda.edition !== null
-                            texte: "Annuler"
+                            texte: Langue.t("Annuler")
                             onClic: agenda.annulerEdition()
                         }
                         Bouton {
-                            texte: agenda.edition ? "Enregistrer" : "Ajouter"
+                            texte: agenda.edition ? Langue.t("Enregistrer") : Langue.t("Ajouter")
                             plein: agenda.apercu !== null && agenda.apercu.titre.length > 0
                             onClic: agenda.ajouter()
                         }
@@ -664,9 +664,9 @@ Item {
                             const p = agenda.apercu;
                             if (!p)
                                 return [];
-                            const l = [["Quand", agenda.nomsJours[p.date.getDay()] + " " + p.date.getDate() + " " + agenda.nomsMois[p.date.getMonth()]], ["Heure", p.debut ? agenda.hh(p.debut) + " – " + agenda.hh(p.fin) : "toute la journée"], ["Quoi", p.titre || "…"]];
-                            if (p.lien) l.push(["Lien", p.lien.replace(/^https?:\/\//, "")]);
-                            if (p.note) l.push(["Note", p.note]);
+                            const l = [[Langue.t("Quand"), agenda.nomsJours[p.date.getDay()] + " " + p.date.getDate() + " " + agenda.nomsMois[p.date.getMonth()]], [Langue.t("Heure"), p.debut ? agenda.hh(p.debut) + " – " + agenda.hh(p.fin) : Langue.t("toute la journée")], [Langue.t("Quoi"), p.titre || "…"]];
+                            if (p.lien) l.push([Langue.t("Lien"), p.lien.replace(/^https?:\/\//, "")]);
+                            if (p.note) l.push([Langue.t("Note"), p.note]);
                             return l;
                         }
                         delegate: Rectangle {
@@ -691,7 +691,7 @@ Item {
                     Text {
                         visible: agenda.apercu === null
                         width: parent.width
-                        text: agenda.message || "Exemples : « demain 17h30 conseil de classe », « lundi 9h-10h visio https://… », « le 20 de 14h à 16h formation // apporter le PC »"
+                        text: agenda.message || Langue.t("Exemples : « demain 17h30 dentiste », « lundi 9h-10h visio https://… », « le 20 de 14h à 16h atelier // apporter le PC »")
                         color: Theme.discret
                         font.family: Theme.police
                         font.pixelSize: 12

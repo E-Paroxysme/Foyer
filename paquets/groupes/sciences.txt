@@ -1,8 +1,10 @@
-# Description: Sciences de l'ingénieur — FreeCAD, KiCad, Arduino IDE, OpenModelica (au choix)
+# Description: Sciences et techniques — FreeCAD, KiCad, Arduino IDE, Thonny, Wireshark (au choix)
 # Une ligne par logiciel ; après « # » : le nom montré dans l'installateur.
 # « ? » devant : proposé décoché.
 freecad                 # FreeCAD (conception 3D paramétrique, volumineux)
 kicad                   # KiCad (schémas et circuits imprimés, volumineux)
 aur:arduino-ide-bin     # Arduino IDE
+flatpak:org.thonny.Thonny  # Thonny (Python pour débuter)
+?wireshark-qt           # Wireshark (analyse du réseau)
 ?aur:openmodelica-bin   # OpenModelica (modélisation multiphysique, paquets officiels repris)
 ?flatpak:org.octave.Octave  # GNU Octave (calcul, proche de Matlab)

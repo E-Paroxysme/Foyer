@@ -4,7 +4,7 @@
 # seul par le hub).
 #   foyer-epingler app firefox                     (identifiant .desktop)
 #   foyer-epingler chemin ~/Documents/Cours\ SI    (dossier ou fichier ; plusieurs possibles)
-#   foyer-epingler site https://pronote.fr [Nom]
+#   foyer-epingler site https://fr.wikipedia.org [Nom]
 #   foyer-epingler commande "foot -e htop" [Nom]
 #   foyer-epingler auto "<texte>"                  (devine : adresse, chemin ou commande)
 #   foyer-epingler retirer <id ou rang>            (identifiant, ou rang à partir de 0)

@@ -303,12 +303,12 @@ def nom_valide(t):
 def cmd_brancher(_args):
     conf = lire_conf()
     print("Brancher un agenda\n")
-    print("  1) Lien iCal (lecture seule) : Pronote, emploi du temps de l'ENT, agenda Proton partagé…")
+    print("  1) Lien iCal (lecture seule) : emploi du temps de l'école ou du travail, agenda Proton ou Google partagé…")
     print("  2) Compte CalDAV (lecture et écriture) : Nextcloud, Google, iCloud, Infomaniak, Fastmail…\n")
     choix = input("Ton choix (1 ou 2) : ").strip()
     if choix not in ("1", "2"):
         sys.exit("Annulé.")
-    titre = input("Nom affiché (ex. Pronote) : ").strip() or "Agenda"
+    titre = input("Nom affiché (ex. Travail) : ").strip() or "Agenda"
     nom = nom_valide(titre)
     if nom == "personnel" or any(s["nom"] == nom for s in conf["sources"]):
         nom += "-" + uuid.uuid4().hex[:4]

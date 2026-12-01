@@ -49,7 +49,7 @@ Item {
                     applis.messageRetrait = applis.infoRetrait.possible ? applis.infoRetrait.detail : applis.infoRetrait.raison;
                 } catch (e) {
                     applis.etatRetrait = "erreur";
-                    applis.messageRetrait = "Impossible de savoir comment cette application a été installée.";
+                    applis.messageRetrait = Langue.t("Impossible de savoir comment cette application a été installée.");
                 }
             }
         }
@@ -59,12 +59,12 @@ Item {
         stderr: StdioCollector { id: erreurRetrait }
         onExited: code => {
             applis.etatRetrait = code === 0 ? "fini" : "erreur";
-            applis.messageRetrait = code === 0 ? "« " + applis.aRetirer.name + " » est désinstallée." : (erreurRetrait.text.trim() || "La désinstallation n'a pas abouti.");
+            applis.messageRetrait = code === 0 ? "« " + applis.aRetirer.name + Langue.t(" » est désinstallée.") : (erreurRetrait.text.trim() || Langue.t("La désinstallation n'a pas abouti."));
         }
     }
     function confirmerRetrait() {
         etatRetrait = "encours";
-        messageRetrait = "Désinstallation en cours…";
+        messageRetrait = Langue.t("Désinstallation en cours…");
         retrait.running = false;
         retrait.command = [reglages, "desinstaller", aRetirer.id];
         retrait.running = true;
@@ -90,14 +90,14 @@ Item {
                 onClic: applis.fermer()
             }
             Text {
-                text: "Applications"
+                text: Langue.t("Applications")
                 color: Theme.texte
                 font.family: Theme.police
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
             Text {
-                text: applis.liste.length + (applis.liste.length > 1 ? " applications" : " application")
+                text: applis.liste.length + (applis.liste.length > 1 ? Langue.t(" applications") : Langue.t(" application"))
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 13
@@ -114,7 +114,7 @@ Item {
                     id: filtre
                     anchors.fill: parent
                     background: null
-                    placeholderText: "Filtrer…"
+                    placeholderText: Langue.t("Filtrer…")
                     placeholderTextColor: Theme.discret
                     color: Theme.texte
                     font.family: Theme.police
@@ -226,7 +226,7 @@ Item {
                     spacing: 2
                     Text {
                         width: parent.width
-                        text: applis.aRetirer ? (applis.etatRetrait === "fini" ? "C'est fait" : "« " + applis.aRetirer.name + " »") : ""
+                        text: applis.aRetirer ? (applis.etatRetrait === "fini" ? Langue.t("C'est fait") : "« " + applis.aRetirer.name + " »") : ""
                         color: Theme.texte
                         font.family: Theme.police
                         font.pixelSize: 14
@@ -235,7 +235,7 @@ Item {
                     }
                     Text {
                         width: parent.width
-                        text: applis.etatRetrait === "verif" ? "Vérification…" : applis.messageRetrait
+                        text: applis.etatRetrait === "verif" ? Langue.t("Vérification…") : applis.messageRetrait
                         color: Theme.discret
                         font.family: Theme.police
                         font.pixelSize: 12
@@ -243,14 +243,14 @@ Item {
                     }
                 }
                 Bouton {
-                    texte: applis.etatRetrait === "fini" || applis.etatRetrait === "erreur" ? "Fermer" : "Annuler"
+                    texte: applis.etatRetrait === "fini" || applis.etatRetrait === "erreur" ? Langue.t("Fermer") : Langue.t("Annuler")
                     actif: applis.etatRetrait !== "encours"
                     onClic: applis.annulerRetrait()
                 }
                 // Épingler au hub : l'appli devient une touche de l'accueil
                 Bouton {
                     visible: applis.etatRetrait !== "fini" && applis.etatRetrait !== "encours"
-                    texte: "Épingler au hub"
+                    texte: Langue.t("Épingler au hub")
                     onClic: {
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-epingler", "app", applis.aRetirer.id]);
                         applis.annulerRetrait();
@@ -258,7 +258,7 @@ Item {
                 }
                 Bouton {
                     visible: applis.etatRetrait === "pret" || applis.etatRetrait === "encours"
-                    texte: "Désinstaller"
+                    texte: Langue.t("Désinstaller")
                     plein: true
                     actif: applis.etatRetrait === "pret"
                     onClic: applis.confirmerRetrait()
@@ -267,7 +267,7 @@ Item {
         }
         Text {
             visible: applis.aRetirer === null
-            text: "Clic droit sur une application pour l'épingler au hub ou la désinstaller."
+            text: Langue.t("Clic droit sur une application pour l'épingler au hub ou la désinstaller.")
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 12

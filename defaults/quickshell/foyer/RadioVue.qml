@@ -25,8 +25,8 @@ Item {
 
         EnteteVue {
             Layout.fillWidth: true
-            titre: "RADIO"
-            detail: Radio.enEcoute ? "● EN DIRECT" : "ARRÊT"
+            titre: Langue.t("RADIO")
+            detail: Radio.enEcoute ? Langue.t("● EN DIRECT") : Langue.t("ARRÊT")
             couleurDetail: Radio.enEcoute ? Theme.zoneRouge : Theme.etiquette
             onRetour: vue.fermer()
         }
@@ -77,7 +77,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 8
                 width: parent.width - 36
-                text: Radio.erreur || (Radio.enEcoute ? (Radio.station ? Radio.station.nom.toUpperCase() : "") + (Radio.titre ? " · " + Radio.titre.toUpperCase() : "") : "EN PAUSE")
+                text: Radio.erreur || (Radio.enEcoute ? (Radio.station ? Radio.station.nom.toUpperCase() : "") + (Radio.titre ? " · " + Radio.titre.toUpperCase() : "") : Langue.t("EN PAUSE"))
                 color: Theme.encreAfficheur
                 font.family: Theme.policeAfficheur
                 font.pixelSize: 22
@@ -153,14 +153,14 @@ Item {
             Touche {
                 Layout.fillWidth: true
                 implicitHeight: 44
-                texte: Radio.enEcoute ? "❚❚  PAUSE" : "▶  ÉCOUTER"
+                texte: Radio.enEcoute ? Langue.t("❚❚  PAUSE") : Langue.t("▶  ÉCOUTER")
                 accent: Radio.enEcoute
                 enfoncee: Radio.enEcoute
                 onClic: Radio.basculer()
             }
             Touche {
                 implicitHeight: 44
-                texte: "+ STATION"
+                texte: Langue.t("+ STATION")
                 onClic: Quickshell.execDetached(["xdg-open", Radio.fichier])
             }
         }

@@ -128,7 +128,7 @@ PanelWindow {
     }
 
     function octets(n) {
-        return n >= 1073741824 ? (n / 1073741824).toFixed(1).replace(".", ",") + " Go" : Math.round(n / 1048576) + " Mo";
+        return n >= 1073741824 ? (n / 1073741824).toFixed(1).replace(".", ",") + Langue.t(" Go") : Math.round(n / 1048576) + Langue.t(" Mo");
     }
 
     Rectangle {
@@ -204,12 +204,12 @@ PanelWindow {
                     rowSpacing: 12
                     Repeater {
                         model: [
-                            { id: "verrouiller", nom: "VERROUILLER", trace: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", touche: "SUPER+L" },
-                            { id: "deconnecter", nom: "SE DÉCONNECTER", trace: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", touche: "" },
-                            { id: "veille", nom: "VEILLE", trace: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z", touche: "" },
-                            { id: "redemarrer", nom: "REDÉMARRER", trace: "M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4", touche: "" },
-                            { id: "eteindre", nom: "ÉTEINDRE", trace: "M12 3v8M7 6.3a7 7 0 1 0 10 0", touche: "" },
-                            { id: "taches", nom: "GESTIONNAIRE DE TÂCHES", trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4", touche: "" }
+                            { id: "verrouiller", nom: Langue.t("VERROUILLER"), trace: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", touche: "SUPER+L" },
+                            { id: "deconnecter", nom: Langue.t("SE DÉCONNECTER"), trace: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", touche: "" },
+                            { id: "veille", nom: Langue.t("VEILLE"), trace: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z", touche: "" },
+                            { id: "redemarrer", nom: Langue.t("REDÉMARRER"), trace: "M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4", touche: "" },
+                            { id: "eteindre", nom: Langue.t("ÉTEINDRE"), trace: "M12 3v8M7 6.3a7 7 0 1 0 10 0", touche: "" },
+                            { id: "taches", nom: Langue.t("GESTIONNAIRE DE TÂCHES"), trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4", touche: "" }
                         ]
                         delegate: Touche {
                             required property var modelData
@@ -218,7 +218,7 @@ PanelWindow {
                             implicitHeight: 64
                             arrondi: 12
                             accent: modelData.id === "eteindre"
-                            texte: securite.confirmer === modelData.id ? "CONFIRMER ?" : modelData.nom
+                            texte: securite.confirmer === modelData.id ? Langue.t("CONFIRMER ?") : modelData.nom
                             trace: modelData.trace
                             tailleIcone: 18
                             led: securite.confirmer === modelData.id
@@ -237,7 +237,7 @@ PanelWindow {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: securite.confirmer ? "Appuie encore pour confirmer · Échap pour revenir" : "Échap pour revenir · fenêtre bloquée : Super + Ctrl + Q la ferme de force"
+                    text: securite.confirmer ? Langue.t("Appuie encore pour confirmer · Échap pour revenir") : Langue.t("Échap pour revenir · fenêtre bloquée : Super + Ctrl + Q la ferme de force")
                     color: "#8a857c"
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -269,8 +269,8 @@ PanelWindow {
                 spacing: 14
                 EnteteVue {
                     Layout.fillWidth: true
-                    titre: "GESTIONNAIRE DE TÂCHES"
-                    detail: securite.applis.length + " APPLIS"
+                    titre: Langue.t("GESTIONNAIRE DE TÂCHES")
+                    detail: securite.applis.length + Langue.t(" APPLIS")
                     couleurTitre: securite.cEncre
                     couleurDetail: securite.cEtiquette
                     onRetour: securite.retour()
@@ -327,7 +327,7 @@ PanelWindow {
                                 valeur: securite.sondes.mem / 100
                             }
                             Text {
-                                text: securite.octets(securite.sondes.memUtilisee) + " / " + Math.round(securite.sondes.memTotale / 1073741824) + " Go"
+                                text: securite.octets(securite.sondes.memUtilisee) + " / " + Math.round(securite.sondes.memTotale / 1073741824) + Langue.t(" Go")
                                 color: Theme.encre
                                 font.family: Theme.policeMono
                                 font.pixelSize: 11
@@ -427,7 +427,7 @@ PanelWindow {
                     spacing: 10
                     Text {
                         Layout.fillWidth: true
-                        text: securite.choisie ? "« " + securite.choisie + " » : « Arrêter » la ferme, même si elle ne répond plus." : "Choisis une application dans la liste."
+                        text: securite.choisie ? "« " + securite.choisie + Langue.t(" » : « Arrêter » la ferme, même si elle ne répond plus.") : Langue.t("Choisis une application dans la liste.")
                         color: securite.cEtiquette
                         font.family: Theme.police
                         font.pixelSize: 12
@@ -435,7 +435,7 @@ PanelWindow {
                     }
                     Touche {
                         implicitHeight: 40
-                        texte: "■ ARRÊTER"
+                        texte: Langue.t("■ ARRÊTER")
                         accent: securite.choisie !== ""
                         actif: securite.choisie !== ""
                         onClic: securite.arreter()

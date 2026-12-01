@@ -61,7 +61,7 @@ RowLayout {
                 visible: k7.cran > 0
                 Layout.fillWidth: true
                 Text {
-                    text: "K7 · LECTEUR"
+                    text: Langue.t("K7 · LECTEUR")
                     color: Theme.etiquette
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -107,7 +107,7 @@ RowLayout {
                             anchors.left: parent.left
                             anchors.leftMargin: 9
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "FOYER · C-60"
+                            text: Langue.t("FOYER · C-60")
                             color: Theme.surAccent
                             font.family: Theme.policeMono
                             font.pixelSize: 10
@@ -260,7 +260,7 @@ RowLayout {
                                 Text {
                                     id: titreK7
                                     width: bandeTitre.defile ? implicitWidth : bandeTitre.width
-                                    text: k7.lecteur ? [k7.lecteur.trackArtist, k7.lecteur.trackTitle].filter(s => s).join(" — ").toUpperCase() : "PAS DE MUSIQUE"
+                                    text: k7.lecteur ? [k7.lecteur.trackArtist, k7.lecteur.trackTitle].filter(s => s).join(" — ").toUpperCase() : Langue.t("PAS DE MUSIQUE")
                                     color: Theme.encreAfficheur
                                     font.family: Theme.policeAfficheur
                                     font.pixelSize: k7.cran === 2 ? 24 : 20
@@ -341,7 +341,7 @@ RowLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: "VOLUME"
+                    text: Langue.t("VOLUME")
                     color: Theme.etiquette
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -371,7 +371,7 @@ RowLayout {
             Touche {
                 Layout.alignment: Qt.AlignHCenter
                 implicitHeight: 30
-                texte: "MUET"
+                texte: Langue.t("MUET")
                 tailleTexte: 10
                 led: true
                 allumee: parent.parent.muet

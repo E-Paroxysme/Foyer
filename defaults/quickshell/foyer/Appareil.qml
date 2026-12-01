@@ -28,7 +28,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
             Text {
-                text: appareil.modele.connecte ? "Connecté" + (appareil.modele.batterie >= 0 ? " · batterie " + appareil.modele.batterie + " %" : "") : (appareil.modele.appaire ? "Appairé" : "Disponible")
+                text: appareil.modele.connecte ? Langue.t("Connecté") + (appareil.modele.batterie >= 0 ? Langue.t(" · batterie ") + appareil.modele.batterie + " %" : "") : (appareil.modele.appaire ? Langue.t("Appairé") : Langue.t("Disponible"))
                 color: appareil.modele.connecte ? Theme.accentClair : Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 12
@@ -36,11 +36,11 @@ Rectangle {
         }
         Bouton {
             visible: !!appareil.modele.appaire
-            texte: "Oublier"
+            texte: Langue.t("Oublier")
             onClic: appareil.action("oublier")
         }
         Bouton {
-            texte: !appareil.modele.appaire ? "Appairer" : (appareil.modele.connecte ? "Déconnecter" : "Connecter")
+            texte: !appareil.modele.appaire ? Langue.t("Appairer") : (appareil.modele.connecte ? Langue.t("Déconnecter") : Langue.t("Connecter"))
             plein: !appareil.modele.appaire
             onClic: appareil.action(!appareil.modele.appaire ? "appairer" : (appareil.modele.connecte ? "deconnecter" : "connecter"))
         }

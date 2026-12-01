@@ -26,6 +26,11 @@ ShellRoot {
     readonly property color encreAfficheur: "#2e2000"
     readonly property string mono: "Geist Mono"
     readonly property string police: "Geist"
+    // Langue : FOYER_LANGUE, posée par foyer-greeter d'après le compte (fr ou en)
+    readonly property bool anglais: Quickshell.env("FOYER_LANGUE") === "en"
+    function tr(fr, en) {
+        return anglais ? en : fr;
+    }
     readonly property string afficheurPolice: "VT323"
 
     property string utilisateur: ""
@@ -58,7 +63,7 @@ ShellRoot {
             return;
         occupe = true;
         erreur = false;
-        message = "VÉRIFICATION…";
+        message = racine.tr("VÉRIFICATION…", "CHECKING…");
         Greetd.createSession(utilisateur);
     }
 
@@ -75,13 +80,13 @@ ShellRoot {
         function onAuthFailure(texte) {
             racine.occupe = false;
             racine.erreur = true;
-            racine.message = "MOT DE PASSE INCORRECT";
+            racine.message = racine.tr("MOT DE PASSE INCORRECT", "WRONG PASSWORD");
             champ.text = "";
             secousse.restart();
             champ.forceActiveFocus();
         }
         function onReadyToLaunch() {
-            racine.message = "OUVERTURE DE LA SESSION…";
+            racine.message = racine.tr("OUVERTURE DE LA SESSION…", "STARTING YOUR SESSION…");
             // Lancement direct, comme depuis une console. (L'essai avec la sortie de
             // uwsm envoyée dans /dev/null via sh -c renvoyait à l'écran de connexion.)
             // UWSM_SILENT_START=1 : uwsm n'écrit plus ses messages d'information sur
@@ -91,7 +96,7 @@ ShellRoot {
         function onError(texte) {
             racine.occupe = false;
             racine.erreur = true;
-            racine.message = "ERREUR : " + String(texte).toUpperCase();
+            racine.message = racine.tr("ERREUR : ", "ERROR: ") + String(texte).toUpperCase();
         }
     }
 
@@ -167,7 +172,7 @@ ShellRoot {
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: Qt.locale("fr_FR").toString(racine.maintenant, "dddd d MMMM").toUpperCase()
+                text: Qt.locale(racine.anglais ? "en_GB" : "fr_FR").toString(racine.maintenant, "dddd d MMMM").toUpperCase()
                 color: racine.etiquette
                 font.family: racine.mono
                 font.pixelSize: 13
@@ -223,7 +228,7 @@ ShellRoot {
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: "CONNEXION"
+                        text: racine.tr("CONNEXION", "SIGN IN")
                         color: racine.etiquette
                         font.family: racine.mono
                         font.pixelSize: 10
@@ -246,7 +251,7 @@ ShellRoot {
                         spacing: -4
                         Text {
                             Layout.fillWidth: true
-                            text: racine.choisirUtilisateur ? "NOM DU COMPTE :" : (racine.nomComplet || racine.utilisateur || "—").toUpperCase()
+                            text: racine.choisirUtilisateur ? racine.tr("NOM DU COMPTE :", "ACCOUNT NAME:") : (racine.nomComplet || racine.utilisateur || "—").toUpperCase()
                             color: racine.encreAfficheur
                             font.family: racine.afficheurPolice
                             font.pixelSize: 30
@@ -254,7 +259,7 @@ ShellRoot {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: racine.message || (racine.choisirUtilisateur ? "PUIS ENTRÉE" : "MOT DE PASSE PUIS ENTRÉE")
+                            text: racine.message || (racine.choisirUtilisateur ? racine.tr("PUIS ENTRÉE", "THEN ENTER") : racine.tr("MOT DE PASSE PUIS ENTRÉE", "PASSWORD THEN ENTER"))
                             color: racine.encreAfficheur
                             opacity: 0.75
                             font.family: racine.afficheurPolice
@@ -312,7 +317,7 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 10
                     Touche {
-                        texte: racine.choisirUtilisateur ? "ANNULER" : "AUTRE COMPTE"
+                        texte: racine.choisirUtilisateur ? racine.tr("ANNULER", "CANCEL") : racine.tr("AUTRE COMPTE", "OTHER ACCOUNT")
                         onClic: {
                             racine.choisirUtilisateur = !racine.choisirUtilisateur;
                             champ.text = "";
@@ -322,7 +327,7 @@ ShellRoot {
                     }
                     Item { Layout.fillWidth: true }
                     Touche {
-                        texte: "ENTRER ▶"
+                        texte: racine.tr("ENTRER ▶", "ENTER ▶")
                         accent: true
                         onClic: champ.accepted()
                     }
@@ -347,9 +352,9 @@ ShellRoot {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 28
             spacing: 10
-            Touche { texte: "VEILLE"; onClic: Quickshell.execDetached(["systemctl", "suspend"]) }
-            Touche { texte: "REDÉMARRER"; onClic: Quickshell.execDetached(["systemctl", "reboot"]) }
-            Touche { texte: "ÉTEINDRE"; sombre: true; onClic: Quickshell.execDetached(["systemctl", "poweroff"]) }
+            Touche { texte: racine.tr("VEILLE", "SLEEP"); onClic: Quickshell.execDetached(["systemctl", "suspend"]) }
+            Touche { texte: racine.tr("REDÉMARRER", "RESTART"); onClic: Quickshell.execDetached(["systemctl", "reboot"]) }
+            Touche { texte: racine.tr("ÉTEINDRE", "SHUT DOWN"); sombre: true; onClic: Quickshell.execDetached(["systemctl", "poweroff"]) }
         }
     }
 }

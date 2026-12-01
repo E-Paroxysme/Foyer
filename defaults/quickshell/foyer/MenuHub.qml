@@ -25,7 +25,7 @@ Rectangle {
         y: 6
         width: parent.width - 12
         Repeater {
-            model: [["Modifier le hub", "Super+Maj+E", "modifier"], ["Réglages du hub", "", "reglages"]]
+            model: [[Langue.t("Modifier le hub"), Langue.t("Super+Maj+E"), "modifier"], [Langue.t("Réglages du hub"), "", "reglages"]]
             delegate: Rectangle {
                 required property var modelData
                 width: colMenu.width

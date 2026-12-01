@@ -11,12 +11,12 @@ CadreModule {
     property var disques: []               // { point, nom, taille, libre }
     readonly property var principal: disques.length ? disques[0] : null
 
-    titre: cran === 0 ? "" : "DISQUE"
-    detail: principal && cran > 0 ? libre(principal) + " LIBRES" : ""
+    titre: cran === 0 ? "" : Langue.t("DISQUE")
+    detail: principal && cran > 0 ? libre(principal) + Langue.t(" LIBRES") : ""
     marge: cran === 0 ? 10 : 14
 
     function go(o) {
-        return o >= 1e12 ? (o / 1e12).toFixed(1).replace(".", ",") + " To" : Math.round(o / 1e9) + " Go";
+        return o >= 1e12 ? (o / 1e12).toFixed(1).replace(".", ",") + Langue.t(" To") : Math.round(o / 1e9) + Langue.t(" Go");
     }
     function libre(d) {
         return go(d.libre);
@@ -45,7 +45,7 @@ CadreModule {
                         vus[cle] = true;
                         return true;
                     })
-                    .map(d => Object.assign(d, { nom: d.point === "/" ? "SYSTÈME" : (d.point === "/home" ? "DOCUMENTS" : d.point.split("/").pop().toUpperCase()) }));
+                    .map(d => Object.assign(d, { nom: d.point === "/" ? Langue.t("SYSTÈME") : (d.point === "/home" ? Langue.t("DOCUMENTS") : d.point.split("/").pop().toUpperCase()) }));
                 mod.disques = l;
             }
         }
@@ -62,7 +62,7 @@ CadreModule {
                 visible: mod.cran !== 1
                 Layout.fillWidth: true
                 Text {
-                    text: mod.cran === 0 ? "DISQUE" : modelData.nom
+                    text: mod.cran === 0 ? Langue.t("DISQUE") : modelData.nom
                     color: mod.pale
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -70,7 +70,7 @@ CadreModule {
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: mod.libre(modelData) + " libres / " + mod.go(modelData.taille)
+                    text: mod.libre(modelData) + Langue.t(" libres / ") + mod.go(modelData.taille)
                     color: mod.encre
                     font.family: Theme.policeMono
                     font.pixelSize: 10
@@ -85,7 +85,7 @@ CadreModule {
             }
             Text {
                 visible: mod.cran === 1
-                text: Math.round(parent.occupe * 100) + " % occupé · " + mod.go(modelData.taille)
+                text: Math.round(parent.occupe * 100) + Langue.t(" % occupé · ") + mod.go(modelData.taille)
                 color: mod.pale
                 font.family: Theme.policeMono
                 font.pixelSize: 10

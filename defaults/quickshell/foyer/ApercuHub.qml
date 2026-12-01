@@ -46,7 +46,7 @@ Rectangle {
                 visible: apercu.entete === "ligne"
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                text: "mercredi 14 oct."
+                text: Langue.t("mercredi 14 oct.")
                 color: Theme.discret; font.family: Theme.police; font.pixelSize: 7
             }
             Text {
@@ -132,7 +132,7 @@ Rectangle {
             spacing: 4
             Text {
                 visible: apercu.bureaux === "titres"
-                text: "Bureau 1 · actuel"
+                text: Langue.t("Bureau 1 · actuel")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 7
@@ -142,7 +142,7 @@ Rectangle {
                 visible: apercu.bureaux === "segments"
                 spacing: 3
                 Repeater {
-                    model: ["Tous", "1", "2"]
+                    model: [Langue.t("Tous"), "1", "2"]
                     delegate: Rectangle {
                         required property var modelData
                         required property int index

@@ -106,7 +106,7 @@ PanelWindow {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 34
-            text: apercu.liste.length === 0 ? "AUCUNE FENÊTRE OUVERTE" : apercu.liste.length + " FENÊTRE" + (apercu.liste.length > 1 ? "S" : "") + "  ·  ENTRÉE POUR Y ALLER  ·  SUPPR POUR FERMER"
+            text: apercu.liste.length === 0 ? Langue.t("AUCUNE FENÊTRE OUVERTE") : apercu.liste.length + Langue.t(" FENÊTRE") + (apercu.liste.length > 1 ? "S" : "") + Langue.t("  ·  ENTRÉE POUR Y ALLER  ·  SUPPR POUR FERMER")
             color: Theme.retro ? Theme.etiquette : "#c9c9cf"
             font.family: Theme.policeMono
             font.pixelSize: 11
@@ -148,7 +148,7 @@ PanelWindow {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: vignette.modelData.fenetre.title || vignette.modelData.fenetre.appId || "Fenêtre"
+                            text: vignette.modelData.fenetre.title || vignette.modelData.fenetre.appId || Langue.t("Fenêtre")
                             color: Theme.texte
                             font.family: Theme.police
                             font.pixelSize: 12

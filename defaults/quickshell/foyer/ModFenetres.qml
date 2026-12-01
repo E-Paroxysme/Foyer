@@ -19,7 +19,7 @@ ColumnLayout {
 
         Text {
             visible: hub.fenetres.length === 0
-            text: "Aucune fenêtre ouverte"
+            text: Langue.t("Aucune fenêtre ouverte")
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 13
@@ -48,7 +48,7 @@ ColumnLayout {
                         Text {
                             id: etiquetteSeg
                             anchors.centerIn: parent
-                            text: parent.modelData === 0 ? "Tous" : "Bureau " + parent.modelData
+                            text: parent.modelData === 0 ? Langue.t("Tous") : Langue.t("Bureau ") + parent.modelData
                             color: Theme.texte
                             font.family: Theme.police
                             font.pixelSize: 12

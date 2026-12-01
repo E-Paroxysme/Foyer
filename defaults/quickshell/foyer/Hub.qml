@@ -93,20 +93,20 @@ PanelWindow {
     readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
     readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
     readonly property var touchesAtelier: [
-        { id: "mixeur", texte: "MIXEUR", nom: "Mixeur", trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4" },
-        { id: "radio", texte: "RADIO", nom: "Radio", led: true, trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4" },
-        { id: "calculatrice", texte: "CALCUL", nom: "Calcul", trace: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
-        { id: "meteo", texte: meteo ? "MÉTÉO " + Math.round(meteo.actuel.temperature) + "°" : "MÉTÉO", nom: meteo ? Math.round(meteo.actuel.temperature) + "°" : "Météo", trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z" },
-        { id: "envoi", texte: "ENVOI", nom: "Envoi", trace: "M4 12l16-8-6 16-3-7zM11 13l9-9" },
-        { id: "fenetres", texte: "FENÊTRES", nom: "Fenêtres", trace: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z" },
-        { id: "logitheque", texte: "APPLIS", nom: "Applis", trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2" },
-        { id: "applications", texte: "TOUTES", nom: "Toutes les applis", trace: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z" },
-        { id: "capture", texte: "CAPTURE", nom: "Capture", trace: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" },
-        { id: "calendrier", texte: "AGENDA", nom: "Agenda", trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
-        { id: "reglages", texte: "RÉGLAGES", nom: "Réglages", trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
-        { id: "verrou", texte: "VERROU", nom: "Verrouiller", trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
-        { id: "pressepapier", texte: "COPIÉS", nom: "Presse-papier", trace: "M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 11h7M8.5 14.5h7M8.5 18h4" },
-        { id: "clavier", texte: "CLAVIER", nom: "Clavier à l'écran", trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
+        { id: "mixeur", texte: Langue.t("MIXEUR"), nom: Langue.t("Mixeur"), trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4" },
+        { id: "radio", texte: Langue.t("RADIO"), nom: Langue.t("Radio"), led: true, trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4" },
+        { id: "calculatrice", texte: Langue.t("CALCUL"), nom: Langue.t("Calcul"), trace: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
+        { id: "meteo", texte: meteo ? Langue.t("MÉTÉO ") + Math.round(meteo.actuel.temperature) + "°" : Langue.t("MÉTÉO"), nom: meteo ? Math.round(meteo.actuel.temperature) + "°" : Langue.t("Météo"), trace: "M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z" },
+        { id: "envoi", texte: Langue.t("ENVOI"), nom: Langue.t("Envoi"), trace: "M4 12l16-8-6 16-3-7zM11 13l9-9" },
+        { id: "fenetres", texte: Langue.t("FENÊTRES"), nom: Langue.t("Fenêtres"), trace: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z" },
+        { id: "logitheque", texte: Langue.t("APPLIS"), nom: Langue.t("Applis"), trace: "M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 0 1 6 0v2" },
+        { id: "applications", texte: Langue.t("TOUTES"), nom: Langue.t("Toutes les applis"), trace: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z" },
+        { id: "capture", texte: Langue.t("CAPTURE"), nom: Langue.t("Capture"), trace: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" },
+        { id: "calendrier", texte: Langue.t("AGENDA"), nom: Langue.t("Agenda"), trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
+        { id: "reglages", texte: Langue.t("RÉGLAGES"), nom: Langue.t("Réglages"), trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
+        { id: "verrou", texte: Langue.t("VERROU"), nom: Langue.t("Verrouiller"), trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
+        { id: "pressepapier", texte: Langue.t("COPIÉS"), nom: Langue.t("Presse-papier"), trace: "M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 11h7M8.5 14.5h7M8.5 18h4" },
+        { id: "clavier", texte: Langue.t("CLAVIER"), nom: Langue.t("Clavier à l'écran"), trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
     ]
     function retirerTouche(i) {
         appliquer(Disposition.retirerTouche(disp, i), true);
@@ -607,64 +607,64 @@ PanelWindow {
         // « : » en tête : emojis et caractères spéciaux seulement.
         if (brut.startsWith(":")) {
             for (const c of Caracteres.chercher(normaliser(brut.slice(1)).trim(), normaliser, true, 24))
-                res.push({ genre: "caractere", groupe: "Emojis et caractères · Entrée pour insérer", nom: c.nom, detail: "", icone: c.car, valeur: c.car });
+                res.push({ genre: "caractere", groupe: Langue.t("Emojis et caractères · Entrée pour insérer"), nom: c.nom, detail: "", icone: c.car, valeur: c.car });
             return res;
         }
         const calcul = calculer(brut);
         if (calcul !== null)
-            res.push({ genre: "calcul", groupe: "Calcul", nom: brut.replace(/\*/g, " × ") + " = " + String(calcul).replace(".", ","), detail: "Entrée pour copier", icone: "", valeur: String(calcul) });
+            res.push({ genre: "calcul", groupe: Langue.t("Calcul"), nom: brut.replace(/\*/g, " × ") + " = " + String(calcul).replace(".", ","), detail: Langue.t("Entrée pour copier"), icone: "", valeur: String(calcul) });
 
         // Réglages : « wifi », « son », « thème »… ouvrent directement la bonne rubrique.
         const motsReglages = [
-            ["accueil", "Réglages", "reglages parametres preferences configuration options"],
-            ["wifi", "Wi-Fi", "wifi wi-fi reseau internet connexion sans fil"],
-            ["bluetooth", "Bluetooth", "bluetooth casque ecouteurs souris sans fil appairer"],
-            ["son", "Son", "sons systeme clic son volume audio haut-parleurs micro micros sortie casque"],
-            ["ecrans", "Écrans", "ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation"],
-            ["energie", "Énergie", "energie batterie veille verrouillage capot charge economie"],
-            ["wifi", "Mode avion", "avion mode avion"],
-            ["entrees", "Souris et clavier", "souris clavier pave tactile touchpad pointeur defilement disposition azerty qwerty bepo"],
-            ["notifications", "Notifications", "notifications ne pas deranger alertes"],
-            ["theme", "Thème", "theme couleur couleurs accent transparence arrondi apparence"],
-            ["accessibilite", "Accessibilité", "accessibilite taille texte police grand animations contraste"],
-            ["confidentialite", "Confidentialité", "confidentialite vie privee fichiers recents corbeille presse-papier"],
-            ["applications", "Applications", "applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique"],
-            ["agendas", "Agendas", "agenda agendas calendrier pronote caldav ical"],
-            ["imprimantes", "Imprimantes", "imprimante imprimer scanner numeriser scan cups"],
-            ["systeme", "Système", "systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer"],
-            ["compte", "Compte", "compte photo nom mot de passe utilisateur fond d'ecran avatar"],
-            ["personnaliser", "Personnaliser le hub", "personnaliser disposition hub en-tete egaliseur blocs"],
-            ["applications-toutes", "Toutes les applications", "toutes applications programmes logiciels liste"],
-            ["logitheque", "Logithèque", "logitheque installer installation logiciel application telecharger store magasin flathub aur jeux steam appimage"]
+            ["accueil", Langue.t("Réglages"), Langue.t("reglages parametres preferences configuration options")],
+            ["wifi", "Wi-Fi", Langue.t("wifi wi-fi reseau internet connexion sans fil")],
+            ["bluetooth", "Bluetooth", Langue.t("bluetooth casque ecouteurs souris sans fil appairer")],
+            ["son", Langue.t("Son"), Langue.t("sons systeme clic son volume audio haut-parleurs micro micros sortie casque")],
+            ["ecrans", Langue.t("Écrans"), Langue.t("ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation")],
+            ["energie", Langue.t("Énergie"), Langue.t("energie batterie veille verrouillage capot charge economie")],
+            ["wifi", Langue.t("Mode avion"), Langue.t("avion mode avion")],
+            ["entrees", Langue.t("Souris et clavier"), Langue.t("souris clavier pave tactile touchpad pointeur defilement disposition azerty qwerty bepo")],
+            ["notifications", Langue.t("Notifications"), Langue.t("notifications ne pas deranger alertes")],
+            ["theme", Langue.t("Thème"), Langue.t("theme couleur couleurs accent transparence arrondi apparence")],
+            ["accessibilite", Langue.t("Accessibilité"), Langue.t("accessibilite taille texte police grand animations contraste")],
+            ["confidentialite", Langue.t("Confidentialité"), Langue.t("confidentialite vie privee fichiers recents corbeille presse-papier")],
+            ["applications", Langue.t("Applications"), Langue.t("applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique")],
+            ["agendas", Langue.t("Agendas"), Langue.t("agenda agendas calendrier caldav ical")],
+            ["imprimantes", Langue.t("Imprimantes"), Langue.t("imprimante imprimer scanner numeriser scan cups")],
+            ["systeme", Langue.t("Système"), Langue.t("systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer")],
+            ["compte", Langue.t("Compte"), Langue.t("compte photo nom mot de passe utilisateur fond d'ecran avatar langue anglais english")],
+            ["personnaliser", Langue.t("Personnaliser le hub"), Langue.t("personnaliser disposition hub en-tete egaliseur blocs")],
+            ["applications-toutes", Langue.t("Toutes les applications"), Langue.t("toutes applications programmes logiciels liste")],
+            ["logitheque", Langue.t("Logithèque"), Langue.t("logitheque installer installation logiciel application telecharger store magasin flathub aur jeux steam appimage")]
         ];
         let nbReglages = 0;
         for (const m of motsReglages) {
             if (nbReglages < 2 && (normaliser(m[1]).startsWith(q) || m[2].split(" ").some(w => q.length >= 3 && w.startsWith(q))))
-                res.push({ genre: "reglage", groupe: "Réglages", nom: m[1], detail: m[0] === "accueil" ? "Tous les réglages" : (m[0] === "personnaliser" ? "Disposition du hub" : "Réglages › " + m[1]), icone: "", trace: Icones.reglages[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || Icones.reglages.systeme, valeur: m[0] }), nbReglages++;
+                res.push({ genre: "reglage", groupe: Langue.t("Réglages"), nom: m[1], detail: m[0] === "accueil" ? Langue.t("Tous les réglages") : (m[0] === "personnaliser" ? Langue.t("Disposition du hub") : Langue.t("Réglages › ") + m[1]), icone: "", trace: Icones.reglages[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || Icones.reglages.systeme, valeur: m[0] }), nbReglages++;
         }
 
         // Actions rapides : rester éveillé, enregistrer l'écran, projecteur, mise à jour…
         const p = hub.pastille;
         const actions = [
-            ["eveille", p && p.eveille ? "Ne plus rester éveillé" : "Rester éveillé", "☕", "rester eveille veille caffeine empecher ecran allume reveil", p && p.eveille ? "Actif : la veille est bloquée" : "Bloque la mise en veille"],
-            ["capture", "Capture d'écran", "▣", "capture ecran impression impr screenshot copie image", "Impr. écran"],
-            ["enregistrer", p && p.enregistre ? "Arrêter l'enregistrement" : "Enregistrer l'écran", "⏺", "enregistrer enregistrement video ecran filmer capture tutoriel", "Super + Alt + R"],
-            ["enregistrer-zone", "Enregistrer une zone de l'écran", "⬚", "enregistrer enregistrement video zone partie filmer", "Super + Alt + Maj + R"],
-            ["projection", "Affichage du projecteur", "⧉", "projecteur videoprojecteur dupliquer etendre recopie affichage presentation second ecran", "Super + P"],
-            ["maj", p && p.majDispo > 0 ? "Mettre à jour (" + p.majDispo + ")" : "Mettre à jour", "⟳", "mise a jour mettre a jour maj update upgrade", "Lance « foyer update » dans un terminal"],
-            ["modifier-hub", "Modifier le hub", "✥", "modifier hub disposition modules deplacer glisser edition personnaliser position panneau gauche droite", "Super + Maj + E"],
-            ["deroulant", "Terminal déroulant", "▾", "terminal deroulant console quake commande shell", "Super + ²"],
-            ["pressepapier", "Presse-papier", "📋", "presse papier copier coller copie historique clipboard epingler", "Super + V"],
-            ["caracteres", "Emojis et caractères spéciaux", "☺", "emoji emojis smiley caractere caracteres speciaux symbole accent majuscule", "Super + ; ou « : » dans la recherche"]
+            ["eveille", p && p.eveille ? Langue.t("Ne plus rester éveillé") : Langue.t("Rester éveillé"), "☕", Langue.t("rester eveille veille caffeine empecher ecran allume reveil"), p && p.eveille ? Langue.t("Actif : la veille est bloquée") : Langue.t("Bloque la mise en veille")],
+            ["capture", Langue.t("Capture d'écran"), "▣", Langue.t("capture ecran impression impr screenshot copie image"), Langue.t("Impr. écran")],
+            ["enregistrer", p && p.enregistre ? Langue.t("Arrêter l'enregistrement") : Langue.t("Enregistrer l'écran"), "⏺", Langue.t("enregistrer enregistrement video ecran filmer capture tutoriel"), Langue.t("Super + Alt + R")],
+            ["enregistrer-zone", Langue.t("Enregistrer une zone de l'écran"), "⬚", Langue.t("enregistrer enregistrement video zone partie filmer"), Langue.t("Super + Alt + Maj + R")],
+            ["projection", Langue.t("Affichage du projecteur"), "⧉", Langue.t("projecteur videoprojecteur dupliquer etendre recopie affichage presentation second ecran"), Langue.t("Super + P")],
+            ["maj", p && p.majDispo > 0 ? Langue.t("Mettre à jour (") + p.majDispo + ")" : Langue.t("Mettre à jour"), "⟳", Langue.t("mise a jour mettre a jour maj update upgrade"), Langue.t("Lance « foyer update » dans un terminal")],
+            ["modifier-hub", Langue.t("Modifier le hub"), "✥", Langue.t("modifier hub disposition modules deplacer glisser edition personnaliser position panneau gauche droite"), Langue.t("Super + Maj + E")],
+            ["deroulant", Langue.t("Terminal déroulant"), "▾", Langue.t("terminal deroulant console quake commande shell"), Langue.t("Super + ²")],
+            ["pressepapier", Langue.t("Presse-papier"), "📋", Langue.t("presse papier copier coller copie historique clipboard epingler"), Langue.t("Super + V")],
+            ["caracteres", Langue.t("Emojis et caractères spéciaux"), "☺", Langue.t("emoji emojis smiley caractere caracteres speciaux symbole accent majuscule"), "Super + ; ou « : » dans la recherche"]
         ];
         for (const a of actions) {
             if (normaliser(a[1]).startsWith(q) || a[3].split(" ").some(w => q.length >= 3 && w.startsWith(q)))
-                res.push({ genre: "action", groupe: "Actions", nom: a[1], detail: a[4], icone: a[2], valeur: a[0] });
+                res.push({ genre: "action", groupe: Langue.t("Actions"), nom: a[1], detail: a[4], icone: a[2], valeur: a[0] });
         }
         // Caractères spéciaux sur un mot exact ou presque (« oe », « euro », « guillemets »)
         if (q.length >= 2 && res.length < 6) {
             for (const c of Caracteres.chercher(q, normaliser, false, 3))
-                res.push({ genre: "caractere", groupe: "Caractères", nom: c.nom, detail: "Entrée pour insérer", icone: c.car, valeur: c.car });
+                res.push({ genre: "caractere", groupe: Langue.t("Caractères"), nom: c.nom, detail: Langue.t("Entrée pour insérer"), icone: c.car, valeur: c.car });
         }
 
         const apps = [];
@@ -677,33 +677,33 @@ PanelWindow {
             else if (n.includes(q)) score = 1;
             else if (g.includes(q) || k.includes(q)) score = 2;
             if (score >= 0)
-                apps.push({ genre: "app", groupe: "Applications", nom: a.name, detail: a.genericName || a.comment || "", icone: a.icon || "", donnee: a, score: score });
+                apps.push({ genre: "app", groupe: Langue.t("Applications"), nom: a.name, detail: a.genericName || a.comment || "", icone: a.icon || "", donnee: a, score: score });
         }
         apps.sort((x, y) => x.score - y.score || x.nom.localeCompare(y.nom));
         res.push(...apps.slice(0, 4));
 
         const tuilesTrouvees = hub.tuiles.filter(t => normaliser(t.nom).includes(q) || normaliser(t.description).includes(q)).slice(0, 3);
         for (const t of tuilesTrouvees)
-            res.push({ genre: "tuile", groupe: "Tuiles", nom: t.nom, detail: t.description || "", icone: iconeTuile(t), donnee: t });
+            res.push({ genre: "tuile", groupe: Langue.t("Tuiles"), nom: t.nom, detail: t.description || "", icone: iconeTuile(t), donnee: t });
 
         const fen = hub.fenetres.filter(f => normaliser(f.fenetre.title).includes(q) || normaliser(f.fenetre.appId).includes(q)).slice(0, 3);
         for (const f of fen) {
             const e = DesktopEntries.heuristicLookup(f.fenetre.appId);
-            res.push({ genre: "fenetre", groupe: "Fenêtres ouvertes", nom: f.fenetre.title || f.fenetre.appId, detail: f.bureau > 0 ? "Bureau " + f.bureau : "", icone: e ? e.icon : f.fenetre.appId, donnee: f.fenetre });
+            res.push({ genre: "fenetre", groupe: Langue.t("Fenêtres ouvertes"), nom: f.fenetre.title || f.fenetre.appId, detail: f.bureau > 0 ? Langue.t("Bureau ") + f.bureau : "", icone: e ? e.icon : f.fenetre.appId, donnee: f.fenetre });
         }
 
         for (const chemin of hub.fichiers) {
             const morceaux = chemin.split("/");
-            res.push({ genre: "fichier", groupe: "Fichiers", nom: morceaux[morceaux.length - 1], detail: chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: chemin });
+            res.push({ genre: "fichier", groupe: Langue.t("Fichiers"), nom: morceaux[morceaux.length - 1], detail: chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: chemin });
         }
 
         for (const c of hub.contenus) {
             if (hub.fichiers.includes(c.chemin))
                 continue;
-            res.push({ genre: "fichier", groupe: "Dans les documents", nom: c.nom, extrait: c.extrait, detail: c.chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: c.chemin });
+            res.push({ genre: "fichier", groupe: Langue.t("Dans les documents"), nom: c.nom, extrait: c.extrait, detail: c.chemin.replace(hub.home, "~").split("/").slice(0, -1).join("/"), icone: "text-x-generic", valeur: c.chemin });
         }
 
-        res.push({ genre: "web", groupe: "Web", nom: "Rechercher « " + brut + " » sur le web", detail: "DuckDuckGo", icone: "", valeur: "https://duckduckgo.com/?q=" + encodeURIComponent(brut) });
+        res.push({ genre: "web", groupe: "Web", nom: Langue.t("Rechercher « ") + brut + Langue.t(" » sur le web"), detail: "DuckDuckGo", icone: "", valeur: "https://duckduckgo.com/?q=" + encodeURIComponent(brut) });
         return res;
     }
 
@@ -738,9 +738,9 @@ PanelWindow {
     function nomBureau(b) {
         if (b > 0) {
             const actuel = Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === b;
-            return "Bureau " + b + (actuel ? " · actuel" : "");
+            return Langue.t("Bureau ") + b + (actuel ? Langue.t(" · actuel") : "");
         }
-        return b < 0 ? (hub.fenetres.some(f => f.bureau === b && f.reduite) ? "Fenêtres réduites" : "Bureau spécial") : "Fenêtres ouvertes";
+        return b < 0 ? (hub.fenetres.some(f => f.bureau === b && f.reduite) ? Langue.t("Fenêtres réduites") : Langue.t("Bureau spécial")) : Langue.t("Fenêtres ouvertes");
     }
 
     // Affiche une fenêtre ; si elle est réduite, la ramène d'abord sur le bureau actuel.
@@ -1324,7 +1324,7 @@ PanelWindow {
                                 }
                                 Text {
                                     visible: modEntete.cran > 0
-                                    text: "BUREAU " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
+                                    text: Langue.t("BUREAU ") + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
                                     color: Theme.etiquette
                                     font.family: Theme.policeMono
                                     font.pixelSize: 10
@@ -1348,7 +1348,7 @@ PanelWindow {
                                 Layout.minimumWidth: 120
                                 Text {
                                     Layout.alignment: Qt.AlignRight
-                                    text: Qt.locale("fr_FR").toString(hub.maintenant, "ddd d MMM").replace(/\./g, "").toUpperCase()
+                                    text: Qt.locale(Langue.locale).toString(hub.maintenant, "ddd d MMM").replace(/\./g, "").toUpperCase()
                                     color: zoneDateRetro.containsMouse ? Theme.accentClair : Theme.encre
                                     font.family: Theme.policeMono
                                     font.pixelSize: 12
@@ -1475,7 +1475,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: (Theme.retro ? [40, 48, 60] : [46, 58, 68])[modRecherche.cran]
                             readOnly: hub.edition
-                            placeholderText: Theme.retro ? "CHERCHER — APPLI, RÉGLAGE, CALCUL, « : » POUR LES EMOJIS" : "Rechercher"
+                            placeholderText: Theme.retro ? Langue.t("CHERCHER — APPLI, RÉGLAGE, CALCUL, « : » POUR LES EMOJIS") : Langue.t("Rechercher")
                             placeholderTextColor: Theme.discret
                             color: Theme.texte
                             font.family: Theme.policeDonnees
@@ -1627,7 +1627,7 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     spacing: 1
                                                     Text {
-                                                        text: res.modelData.nom
+                                                        text: Langue.t(res.modelData.nom)
                                                         color: Theme.texte
                                                         font.family: Theme.police
                                                         font.pixelSize: 15
@@ -1647,7 +1647,7 @@ PanelWindow {
                                                     }
                                                 }
                                                 Text {
-                                                    text: res.modelData.detail
+                                                    text: Langue.t(res.modelData.detail)
                                                     color: Theme.discret
                                                     font.family: Theme.police
                                                     font.pixelSize: 12
@@ -1733,7 +1733,7 @@ PanelWindow {
                                         visible: modTouches.cran > 0
                                         Layout.preferredWidth: grilleRetro.case_
                                         horizontalAlignment: Text.AlignHCenter
-                                        text: (touchetuile.modelData.nom || "").toUpperCase()
+                                        text: Langue.t(touchetuile.modelData.nom || "").toUpperCase()
                                         color: Theme.etiquette
                                         font.family: Theme.policeMono
                                         font.pixelSize: modTouches.cran === 2 ? 11 : 10
@@ -1826,7 +1826,7 @@ PanelWindow {
                                             visible: modTouches.cran > 0
                                             width: tuile.width - 10
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: tuile.modelData.nom || ""
+                                            text: Langue.t(tuile.modelData.nom || "")
                                             color: Theme.texte
                                             font.family: Theme.police
                                             font.pixelSize: 12
@@ -1906,7 +1906,7 @@ PanelWindow {
                                         spacing: 2
                                         Layout.fillWidth: true
                                         Text {
-                                            text: musique.p ? (musique.p.trackTitle || musique.p.identity || "Lecture") : ""
+                                            text: musique.p ? (musique.p.trackTitle || musique.p.identity || Langue.t("Lecture")) : ""
                                             color: Theme.texte
                                             font.family: Theme.police
                                             font.pixelSize: 15
@@ -2045,7 +2045,7 @@ PanelWindow {
                                     anchors.margins: 12
                                     spacing: 8
                                     Text {
-                                        text: "MÉMOIRE"
+                                        text: Langue.t("MÉMOIRE")
                                         color: Theme.paleModule
                                         font.family: Theme.policeMono
                                         font.pixelSize: 10
@@ -2061,7 +2061,7 @@ PanelWindow {
                                         valeur: hub.sondes.mem / 100
                                     }
                                     Text {
-                                        text: (hub.sondes.memUtilisee / 1073741824).toFixed(1).replace(".", ",") + " / " + Math.round(hub.sondes.memTotale / 1073741824) + " Go"
+                                        text: (hub.sondes.memUtilisee / 1073741824).toFixed(1).replace(".", ",") + " / " + Math.round(hub.sondes.memTotale / 1073741824) + Langue.t(" Go")
                                         color: Theme.encreModule
                                         font.family: Theme.policeMono
                                         font.pixelSize: modInstruments.cran === 0 ? 10 : 11
@@ -2094,19 +2094,19 @@ PanelWindow {
                             spacing: 8
                             Bouton {
                                 visible: modBureaux.cran > 0 && modBureaux.width >= 400
-                                texte: "Toutes les applications"
+                                texte: Langue.t("Toutes les applications")
                                 onClic: hub.ouvrirApplications()
                             }
                             Bouton {
                                 visible: modBureaux.cran > 0 && modBureaux.width >= 560
-                                texte: "Logithèque"
+                                texte: Langue.t("Logithèque")
                                 onClic: hub.ouvrirVue("logitheque")
                             }
                             Item { Layout.fillWidth: true }
                             // Bureaux : un clic y va ; « + » en ouvre un nouveau.
                             // En rétro : petites touches à LED (allumée = bureau actuel).
                             Text {
-                                text: Theme.retro ? "BUREAUX" : "Bureaux"
+                                text: Theme.retro ? Langue.t("BUREAUX") : Langue.t("Bureaux")
                                 color: Theme.paleModule
                                 font.family: Theme.policeDonnees
                                 font.pixelSize: Theme.retro ? 10 : 12
@@ -2278,7 +2278,7 @@ PanelWindow {
                     Layout.topMargin: 2
                     spacing: 16
                     Repeater {
-                        model: hub.enRecherche ? [["↑ ↓", "choisir"], ["↵", "ouvrir"], ["Échap", "quitter"]] : [["↑ ↓ ← →", "naviguer"], ["↵", "ouvrir"], ["Suppr", "fermer"], ["Échap", "quitter"]]
+                        model: hub.enRecherche ? [["↑ ↓", Langue.t("choisir")], ["↵", Langue.t("ouvrir")], [Langue.t("Échap"), Langue.t("quitter")]] : [["↑ ↓ ← →", Langue.t("naviguer")], ["↵", Langue.t("ouvrir")], [Langue.t("Suppr"), Langue.t("fermer")], [Langue.t("Échap"), Langue.t("quitter")]]
                         delegate: Row {
                             required property var modelData
                             spacing: 6

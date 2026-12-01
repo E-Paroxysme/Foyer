@@ -8,8 +8,8 @@ CadreModule {
     property int cran: 1
     signal ouvrirVue
 
-    titre: cran === 0 ? "" : "RADIO"
-    detail: Radio.enEcoute ? "● EN DIRECT" : ""
+    titre: cran === 0 ? "" : Langue.t("RADIO")
+    detail: Radio.enEcoute ? Langue.t("● EN DIRECT") : ""
     marge: cran === 0 ? 10 : 14
     cliquable: true
     onOuvrir: ouvrirVue()

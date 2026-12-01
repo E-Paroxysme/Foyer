@@ -13,7 +13,7 @@ QtObject {
   // Réponses toutes prêtes pour quelques commandes (nom du programme + arguments)
   readonly property var reponses: ({
     "foyer-presse-papier liste": JSON.stringify({ epingles: ["Bonjour à tous, voici le TP de la semaine : lisez l'énoncé avant la séance."],
-      historique: [{ id: "14", texte: "https://www.index-education.com/fr/pronote.php", image: false },
+      historique: [{ id: "14", texte: "https://fr.wikipedia.org/wiki/Foyer", image: false },
                    { id: "13", texte: "Image PNG 640x480", image: true },
                    { id: "12", texte: "sudo pacman -Syu", image: false }] })
   })

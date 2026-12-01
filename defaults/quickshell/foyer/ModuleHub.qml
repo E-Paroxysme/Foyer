@@ -76,7 +76,7 @@ Item {
             anchors.verticalCenterOffset: 8
             width: parent.width - 24
             horizontalAlignment: Text.AlignHCenter
-            text: m.cle === "cassette" ? "Apparaît quand une musique joue" : "Rien à montrer pour l'instant"
+            text: m.cle === "cassette" ? Langue.t("Apparaît quand une musique joue") : Langue.t("Rien à montrer pour l'instant")
             color: Theme.paleModule
             font.family: Theme.policeEtiquette
             font.pixelSize: 11
@@ -134,7 +134,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 8
                 width: parent.width - 14
-                text: (m.tenu ? "✥ " : "⠿ ") + m.infos.nom + " · " + (m.width < 280 ? ["P", "N", "G"] : ["PETIT", "NORMAL", "GRAND"])[m.cran] + (m.partage ? " · ×" + m.part : "")
+                text: (m.tenu ? "✥ " : "⠿ ") + Langue.t(m.infos.nom) + " · " + (m.width < 280 ? (Langue.fr ? ["P", "N", "G"] : ["S", "M", "L"]) : [Langue.t("PETIT"), Langue.t("NORMAL"), Langue.t("GRAND")])[m.cran] + (m.partage ? " · ×" + m.part : "")
                 color: Theme.surAccent
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -173,8 +173,8 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width - 12
                 horizontalAlignment: Text.AlignHCenter
-                text: m.tenu ? "←↑↓→ déplacer · Maj+←/→ largeur · + − hauteur · Entrée poser"
-                             : "Entrée prendre · + − hauteur · Suppr tiroir · Échap terminer"
+                text: m.tenu ? Langue.t("←↑↓→ déplacer · Maj+←/→ largeur · + − hauteur · Entrée poser")
+                             : Langue.t("Entrée prendre · + − hauteur · Suppr tiroir · Échap terminer")
                 color: Theme.surAccent
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -196,7 +196,7 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width - 12
                 horizontalAlignment: Text.AlignHCenter
-                text: m.infos.variantes[m.cran]
+                text: Langue.t(m.infos.variantes[m.cran])
                 color: "#ffffff"
                 font.family: Theme.policeMono
                 font.pixelSize: 10

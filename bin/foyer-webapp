@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# Géré par Foyer. Applis web : un site (Pronote, ENT, Office…) ouvert comme une
+# Géré par Foyer. Applis web : un site (messagerie, Office, outil de travail…) ouvert comme une
 # vraie application — sa fenêtre à lui (sans onglets ni barre d'adresse), son
 # icône dans le hub, la recherche et Alt+Tab, et sa connexion gardée à part de
 # ton navigateur (un profil par appli).
-#   foyer-webapp ajouter "Pronote" https://xxxx.index-education.net/pronote/
-#   foyer-webapp retirer pronote
+#   foyer-webapp ajouter "Wikipédia" https://fr.wikipedia.org/
+#   foyer-webapp retirer wikipedia
 #   foyer-webapp liste
-#   foyer-webapp lancer pronote        (utilisé par le raccourci de l'appli)
+#   foyer-webapp lancer wikipedia       (utilisé par le raccourci de l'appli)
 #   foyer-webapp modeles               (sites proposés dans Réglages)
 # Navigateur : Chromium (ou Chrome, Brave, Vivaldi, Edge s'ils sont là), seul à
 # savoir ouvrir un site en fenêtre d'application ; installé à la première appli.
@@ -28,12 +28,14 @@ APPLIS = DONNEES / "applications"
 FOYER_BIN = Path(__file__).resolve().parent
 NAVIGATEURS = ["chromium", "google-chrome-stable", "brave", "vivaldi-stable", "microsoft-edge-stable"]
 MODELES = [
-    {"nom": "ENT ÉCLAT-BFC", "url": "https://www.eclat-bfc.fr/", "aide": "ou l'adresse de ton établissement (…eclat-bfc.fr)"},
-    {"nom": "Pronote", "url": "", "aide": "adresse Pronote de ton établissement (…index-education.net/pronote/)"},
     {"nom": "Office 365", "url": "https://www.office.com/", "aide": "Word, Excel, PowerPoint en ligne"},
     {"nom": "Outlook", "url": "https://outlook.office.com/mail/", "aide": "messagerie Microsoft"},
     {"nom": "Teams", "url": "https://teams.microsoft.com/", "aide": "réunions et équipes"},
     {"nom": "Proton Mail", "url": "https://mail.proton.me/", "aide": "messagerie chiffrée"},
+    {"nom": "Gmail", "url": "https://mail.google.com/", "aide": "messagerie Google"},
+    {"nom": "Google Agenda", "url": "https://calendar.google.com/", "aide": "agenda Google"},
+    {"nom": "WhatsApp", "url": "https://web.whatsapp.com/", "aide": "messages depuis le téléphone"},
+    {"nom": "Notion", "url": "https://www.notion.so/", "aide": "notes et documents"},
 ]
 
 

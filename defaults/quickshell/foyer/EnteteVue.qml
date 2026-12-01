@@ -15,7 +15,7 @@ RowLayout {
     Touche {
         implicitHeight: 36
         arrondi: 9
-        texte: "◀ RETOUR"
+        texte: Langue.t("◀ RETOUR")
         tailleTexte: 10
         onClic: entete.retour()
     }

@@ -90,7 +90,7 @@ PanelWindow {
             const n = normaliser(t.nom);
             const d = normaliser(t.description);
             if (n.includes(q) || d.includes(q))
-                trouves.push({ genre: "tuile", nom: t.nom, detail: t.description || "Tuile", icone: iconeTuile(t), donnee: t, score: n.startsWith(q) ? 0 : 1 });
+                trouves.push({ genre: "tuile", nom: t.nom, detail: t.description || Langue.t("Tuile"), icone: iconeTuile(t), donnee: t, score: n.startsWith(q) ? 0 : 1 });
         }
         for (const a of DesktopEntries.applications.values) {
             const n = normaliser(a.name);
@@ -101,7 +101,7 @@ PanelWindow {
             else if (n.includes(q)) score = 1;
             else if (g.includes(q) || k.includes(q)) score = 2;
             if (score >= 0)
-                trouves.push({ genre: "app", nom: a.name, detail: a.genericName || a.comment || "Application", icone: a.icon || "", donnee: a, score: score });
+                trouves.push({ genre: "app", nom: a.name, detail: a.genericName || a.comment || Langue.t("Application"), icone: a.icon || "", donnee: a, score: score });
         }
         trouves.sort((x, y) => x.score - y.score || x.nom.localeCompare(y.nom));
         return trouves.slice(0, 8);
@@ -231,7 +231,7 @@ PanelWindow {
                 anchors.rightMargin: 4
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
-                text: hub.maintenant.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM")
+                text: hub.maintenant.toLocaleDateString(Qt.locale(Langue.locale), "dddd d MMMM")
                 color: hub.cDiscret
                 font.family: hub.police
                 font.pixelSize: 15
@@ -243,7 +243,7 @@ PanelWindow {
             id: recherche
             Layout.fillWidth: true
             Layout.preferredHeight: 54
-            placeholderText: "Rechercher une application, une tuile…"
+            placeholderText: Langue.t("Rechercher une application, une tuile…")
             placeholderTextColor: hub.cDiscret
             color: hub.cTexte
             font.family: hub.police
@@ -342,7 +342,7 @@ PanelWindow {
 
             Text {
                 visible: hub.resultats.length === 0
-                text: "Aucun résultat"
+                text: Langue.t("Aucun résultat")
                 color: hub.cDiscret
                 font.family: hub.police
                 font.pixelSize: 14
@@ -421,7 +421,7 @@ PanelWindow {
             spacing: 4
 
             Text {
-                text: ToplevelManager.toplevels.values.length > 0 ? "Fenêtres ouvertes" : "Aucune fenêtre ouverte"
+                text: ToplevelManager.toplevels.values.length > 0 ? Langue.t("Fenêtres ouvertes") : Langue.t("Aucune fenêtre ouverte")
                 color: hub.cDiscret
                 font.family: hub.police
                 font.pixelSize: 13
@@ -498,7 +498,7 @@ PanelWindow {
         Text {
             Layout.topMargin: 10
             Layout.alignment: Qt.AlignHCenter
-            text: "Échap pour fermer · ↑ ↓ puis Entrée dans les résultats"
+            text: Langue.t("Échap pour fermer · ↑ ↓ puis Entrée dans les résultats")
             color: hub.cDiscret
             font.family: hub.police
             font.pixelSize: 11

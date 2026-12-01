@@ -27,7 +27,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "TIROIR"
+                text: Langue.t("TIROIR")
                 color: Theme.encreModule
                 font.family: Theme.policeMono
                 font.pixelSize: 11
@@ -36,7 +36,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: hub.disp.tiroir.length ? "glisse un module dans le hub, ou touche +" : "tous les modules sont dans le hub"
+                text: hub.disp.tiroir.length ? Langue.t("glisse un module dans le hub, ou touche +") : Langue.t("tous les modules sont dans le hub")
                 color: Theme.paleModule
                 font.family: Theme.police
                 font.pixelSize: 12
@@ -65,7 +65,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
                         Text {
-                            text: "⠿ " + puce.infos.nom
+                            text: "⠿ " + Langue.t(puce.infos.nom)
                             color: Theme.encreModule
                             font.family: Theme.policeMono
                             font.pixelSize: 11
@@ -73,7 +73,7 @@ Rectangle {
                             font.letterSpacing: 1.2
                         }
                         Text {
-                            text: puce.infos.aide
+                            text: Langue.t(puce.infos.aide)
                             color: Theme.paleModule
                             font.family: Theme.police
                             font.pixelSize: 11
@@ -128,7 +128,7 @@ Rectangle {
             color: Theme.bordModule
         }
         Text {
-            text: "ÉPINGLER AU HUB"
+            text: Langue.t("ÉPINGLER AU HUB")
             color: Theme.encreModule
             font.family: Theme.policeMono
             font.pixelSize: 11
@@ -143,7 +143,7 @@ Rectangle {
                 objectName: "champEpingle"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 38
-                placeholderText: "Adresse d'un site, dossier (~/Documents/…) ou commande"
+                placeholderText: Langue.t("Adresse d'un site, dossier (~/Documents/…) ou commande")
                 placeholderTextColor: Theme.discret
                 color: Theme.encreModule
                 font.family: Theme.police
@@ -165,7 +165,7 @@ Rectangle {
                     visible: Theme.retro
                     anchors.fill: parent
                     arrondi: 9
-                    texte: "ÉPINGLER"
+                    texte: Langue.t("ÉPINGLER")
                     tailleTexte: 10
                     accent: champEpingle.text.trim() !== ""
                     onClic: hub.epinglerTexte(champEpingle.text)
@@ -173,7 +173,7 @@ Rectangle {
                 Bouton {
                     visible: !Theme.retro
                     anchors.fill: parent
-                    texte: "Épingler"
+                    texte: Langue.t("Épingler")
                     plein: champEpingle.text.trim() !== ""
                     onClic: hub.epinglerTexte(champEpingle.text)
                 }

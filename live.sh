@@ -28,7 +28,32 @@ erreur() { remettre_palette; rouge "Foyer : $*"; exit 1; }
 [[ $EUID -eq 0 ]] || erreur "à lancer en root, depuis la clé d'installation Arch."
 [[ -d /run/archiso ]] || erreur "ce script se lance depuis la clé d'installation Arch (pas depuis un système installé)."
 
-loadkeys fr 2>/dev/null || true
+# --- Langue et clavier (avant tout le reste : le clavier sert dès les questions) --
+# LANGUE : fr ou en ; CLAVIER : disposition de la console et du bureau (fr, us,
+# uk, de…) ; FUSEAU : fuseau horaire (deviné plus bas d'après la connexion).
+LANGUE="${FOYER_LANGUE:-}"
+if [[ -z "$LANGUE" ]]; then
+  printf '\n  Foyer\n\n  1) Français\n  2) English\n\n  > '
+  read -r c || c=1
+  [[ "$c" == 2 ]] && LANGUE=en || LANGUE=fr
+fi
+if [[ "$LANGUE" == fr ]]; then CLAVIER_DEFAUT=fr; else CLAVIER_DEFAUT=us; fi
+CLAVIER="${FOYER_CLAVIER:-}"
+if [[ -z "$CLAVIER" ]]; then
+  if [[ "$LANGUE" == fr ]]; then
+    printf '\n  Clavier : fr (AZERTY), be-latin1, fr_CH, cf (Canada), us… [%s] > ' "$CLAVIER_DEFAUT"
+  else
+    printf '\n  Keyboard: us, uk, de, es, it, fr… [%s] > ' "$CLAVIER_DEFAUT"
+  fi
+  read -r CLAVIER || true
+  CLAVIER="${CLAVIER:-$CLAVIER_DEFAUT}"
+fi
+loadkeys "$CLAVIER" 2>/dev/null || { CLAVIER="$CLAVIER_DEFAUT"; loadkeys "$CLAVIER" 2>/dev/null || true; }
+# Disposition du bureau (XKB) correspondant à la console
+case "$CLAVIER" in
+  fr|fr-latin*) XKB=fr ;; be-latin1) XKB=be ;; fr_CH*) XKB=ch; XKB_VARIANTE=fr ;; cf) XKB=ca; XKB_VARIANTE=fr ;;
+  uk) XKB=gb ;; de|de-latin1*) XKB=de ;; es) XKB=es ;; it) XKB=it ;; *) XKB="${CLAVIER%%-*}" ;;
+esac
 timedatectl set-ntp true 2>/dev/null || true
 
 bleu "Vérification de la connexion Internet…"
@@ -101,11 +126,11 @@ TAILLE_GO="$(( $(lsblk -dbno SIZE "$DISQUE") / 1073741824 ))"
 # --- 2. Compte --------------------------------------------------------------------
 titre 2 "Ton compte"
 while :; do
-  UTIL="$(saisir --placeholder "identifiant (minuscules, sans espace), ex. elie")" || annuler
+  UTIL="$(saisir --placeholder "identifiant (minuscules, sans espace), ex. alex")" || annuler
   [[ "$UTIL" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && [[ "$UTIL" != root ]] && break
   alerte "Identifiant : minuscules, chiffres, - ou _, sans espace ni accent."
 done
-NOM="$(saisir --placeholder "nom affiché, ex. Élie (facultatif)" --value "")" || annuler
+NOM="$(saisir --placeholder "nom affiché, ex. Alex (facultatif)" --value "")" || annuler
 while :; do
   MDP="$(saisir --password --placeholder "mot de passe")" || annuler
   MDP2="$(saisir --password --placeholder "mot de passe (encore une fois)")" || annuler
@@ -208,16 +233,22 @@ pacstrap -K "$CIBLE" "${paquets[@]}"
 genfstab -U "$CIBLE" >>"$CIBLE/etc/fstab"
 
 etape "Langue, clavier, heure, nom de la machine"
-ln -sf /usr/share/zoneinfo/Europe/Paris "$CIBLE/etc/localtime"
+# Fuseau horaire deviné d'après l'adresse de la connexion (sinon Paris ou UTC)
+FUSEAU="${FOYER_FUSEAU:-$(curl -fsS -m 5 https://ipapi.co/timezone 2>/dev/null || true)}"
+[[ -n "$FUSEAU" && -f "/usr/share/zoneinfo/$FUSEAU" ]] || { [[ "$LANGUE" == fr ]] && FUSEAU=Europe/Paris || FUSEAU=UTC; }
+ln -sf "/usr/share/zoneinfo/$FUSEAU" "$CIBLE/etc/localtime"
 arch-chroot "$CIBLE" hwclock --systohc
-sed -i 's/^#\(fr_FR.UTF-8 UTF-8\)/\1/; s/^#\(en_US.UTF-8 UTF-8\)/\1/' "$CIBLE/etc/locale.gen"
+sed -i 's/^#\(fr_FR.UTF-8 UTF-8\)/\1/; s/^#\(en_US.UTF-8 UTF-8\)/\1/; s/^#\(en_GB.UTF-8 UTF-8\)/\1/' "$CIBLE/etc/locale.gen"
 arch-chroot "$CIBLE" locale-gen >/dev/null
-echo "LANG=fr_FR.UTF-8" >"$CIBLE/etc/locale.conf"
-echo "KEYMAP=fr" >"$CIBLE/etc/vconsole.conf"
+if [[ "$LANGUE" == fr ]]; then echo "LANG=fr_FR.UTF-8" >"$CIBLE/etc/locale.conf"; else echo "LANG=en_US.UTF-8" >"$CIBLE/etc/locale.conf"; fi
+echo "KEYMAP=$CLAVIER" >"$CIBLE/etc/vconsole.conf"
+mkdir -p "$CIBLE/etc/X11/xorg.conf.d"
+printf 'Section "InputClass"\n  Identifier "system-keyboard"\n  MatchIsKeyboard "on"\n  Option "XkbLayout" "%s"\n  Option "XkbVariant" "%s"\nEndSection\n' \
+  "$XKB" "${XKB_VARIANTE:-}" >"$CIBLE/etc/X11/xorg.conf.d/00-keyboard.conf"
 echo "$HOTE" >"$CIBLE/etc/hostname"
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s.localdomain %s\n' "$HOTE" "$HOTE" >"$CIBLE/etc/hosts"
 
-etape "Démarrage : déverrouillage du disque au clavier français"
+etape "Démarrage : déverrouillage du disque avec ton clavier"
 sed -i 's/^HOOKS=.*/HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)/' "$CIBLE/etc/mkinitcpio.conf"
 arch-chroot "$CIBLE" mkinitcpio -P
 uuid="$(blkid -s UUID -o value "$P_LUKS")"
@@ -261,6 +292,7 @@ H="$CIBLE/home/$UTIL"
 mkdir -p "$H/.local/share" "$H/.config"
 git clone -q --branch "$BRANCHE" "$DEPOT" "$H/.local/share/foyer" || cp -a "$TMP" "$H/.local/share/foyer"
 cp -a "$CHOIX/.config/foyer" "$H/.config/foyer"
+echo "$LANGUE" >"$H/.config/foyer/langue"
 touch "$H/.config/foyer/installer-au-demarrage"
 cat >>"$H/.bash_profile" <<'EOF'
 

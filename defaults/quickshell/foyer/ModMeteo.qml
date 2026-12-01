@@ -10,9 +10,9 @@ CadreModule {
     property var dessin: null            // la vue Météo (pixels, libellés)
     property int cran: 1
     readonly property bool pret: !!(donnees && donnees.actuel && dessin)
-    readonly property var nomsJours: ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"]
+    readonly property var nomsJours: [Langue.t("DIM"), Langue.t("LUN"), Langue.t("MAR"), Langue.t("MER"), Langue.t("JEU"), Langue.t("VEN"), Langue.t("SAM")]
 
-    titre: cran === 0 ? "" : "MÉTÉO"
+    titre: cran === 0 ? "" : Langue.t("MÉTÉO")
     detail: pret && donnees.lieu ? donnees.lieu.toUpperCase() : ""
     cliquable: true
     marge: cran === 0 ? 10 : 14
@@ -40,7 +40,7 @@ CadreModule {
     Text {
         visible: !mod.pret
         Layout.fillWidth: true
-        text: Theme.retro ? "CHOISIR UNE VILLE ▸" : "Choisir une ville ›"
+        text: Theme.retro ? Langue.t("CHOISIR UNE VILLE ▸") : Langue.t("Choisir une ville ›")
         elide: Text.ElideRight
         color: Theme.accentTexte
         font.family: Theme.policeEtiquette
@@ -129,7 +129,7 @@ CadreModule {
         spacing: 6
         Text {
             visible: mod.pret && !mod.donnees.heures
-            text: "Heure par heure : à la prochaine mise à jour de la météo."
+            text: Langue.t("Heure par heure : à la prochaine mise à jour de la météo.")
             color: mod.pale
             font.family: Theme.policeEtiquette
             font.pixelSize: 10

@@ -41,7 +41,7 @@ Item {
             Text {
                 id: pleinTxt
                 anchors.centerIn: parent
-                text: "3 MODULES AU PLUS SUR UNE LIGNE"
+                text: Langue.t("3 MODULES AU PLUS SUR UNE LIGNE")
                 color: "#f2f0ea"
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -64,7 +64,7 @@ Item {
             Text {
                 id: coupeTxt
                 anchors.centerIn: parent
-                text: "TROP LARGE : PASSE À LA LIGNE"
+                text: Langue.t("TROP LARGE : PASSE À LA LIGNE")
                 color: "#1c1c1a"
                 font.family: Theme.policeMono
                 font.pixelSize: 9
@@ -88,7 +88,7 @@ Item {
         Text {
             id: txtFantome
             anchors.centerIn: parent
-            text: "⠿ " + (hub.glisse ? Disposition.CATALOGUE[hub.glisse].nom : "")
+            text: "⠿ " + (hub.glisse ? Langue.t(Disposition.CATALOGUE[hub.glisse].nom) : "")
             color: Theme.surAccent
             font.family: Theme.policeMono
             font.pixelSize: 12

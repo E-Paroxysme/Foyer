@@ -20,10 +20,30 @@ REGLAGES = FOYER / "reglages.json"
 FOYER_DIR = Path(__file__).resolve().parent.parent
 THEME_PERSO = FOYER / "theme.json"
 
+def disposition_systeme():
+    """Clavier choisi à l'installation : X11 (00-keyboard.conf, écrit par
+    l'installateur ou localectl), sinon la console, sinon d'après la langue."""
+    try:
+        t = Path("/etc/X11/xorg.conf.d/00-keyboard.conf").read_text()
+        m = re.search(r'"XkbLayout"\s+"([^"]+)"', t)
+        v = re.search(r'"XkbVariant"\s+"([^"]*)"', t)
+        if m:
+            return [{"code": m.group(1).split(",")[0], "variante": (v.group(1).split(",")[0] if v else "")}]
+    except OSError:
+        pass
+    try:
+        km = re.search(r"^KEYMAP=(\S+)", Path("/etc/vconsole.conf").read_text(), re.M).group(1)
+        code = {"uk": "gb", "be-latin1": "be", "cf": "ca", "fr_CH": "ch", "de-latin1": "de"}.get(km, km.split("-")[0])
+        return [{"code": code, "variante": "fr" if km in ("cf", "fr_CH") else ""}]
+    except (OSError, AttributeError):
+        pass
+    return [{"code": "fr" if os.environ.get("LANG", "").startswith("fr") else "us", "variante": ""}]
+
+
 DEFAUTS = {
     "veille": {"ecran": 300, "verrou": 600, "suspension": 1200},
     "entrees": {"sensibilite": 0.0, "defilementNaturel": True, "tapClic": True, "vitesseRepetition": 35,
-                "dispositions": [{"code": "fr", "variante": ""}]},
+                "dispositions": disposition_systeme()},
     # « auto » : Hyprland choisit selon la finesse de l'écran (2 sur un 4K de portable)
     "ecran": {"echelle": "auto"},
     "ecrans": {},
@@ -321,7 +341,7 @@ def echelle_txt(v):
 
 def ecrire_entrees(r):
     e, ec = r["entrees"], r["ecran"]
-    disp = e.get("dispositions") or [{"code": "fr", "variante": ""}]
+    disp = e.get("dispositions") or disposition_systeme()
     lignes = ["-- Géré par Foyer : produit par les Réglages du hub (ne pas modifier).", "hl.config({", "\tinput = {",
               f'\t\tkb_layout = "{",".join(d["code"] for d in disp)}",',
               f'\t\tkb_variant = "{",".join(d.get("variante", "") for d in disp)}",',
@@ -367,7 +387,7 @@ def cmd_entrees(a):
                 m = re.match(r"([a-z]+)(?:\(([\w-]+)\))?$", d.strip())
                 if m:
                     liste.append({"code": m.group(1), "variante": m.group(2) or ""})
-            r["entrees"]["dispositions"] = liste or [{"code": "fr", "variante": ""}]
+            r["entrees"]["dispositions"] = liste or disposition_systeme()
     ecrire(r)
     if ecrire_entrees(r) and not a.sans_relance:
         lancer(["hyprctl", "reload"])
@@ -463,6 +483,18 @@ def cmd_theme(a):
             o[morceaux[-1]] = valeur
     FOYER.mkdir(parents=True, exist_ok=True)
     THEME_PERSO.write_text(json.dumps(perso, ensure_ascii=False, indent=2) + "\n")
+    theme_en_fond()
+
+
+# --- Langue de l'interface (~/.config/foyer/langue : « fr » ou « en ») ------
+# Le hub et la pastille changent tout de suite ; l'écran de verrouillage et les
+# messages du système suivent après « foyer theme » (relancé ici en arrière-plan).
+def cmd_langue(a):
+    code = (a.args[0] if a.args else "").strip()
+    if code not in ("fr", "en"):
+        sys.exit("Langue inconnue (fr ou en)")
+    FOYER.mkdir(parents=True, exist_ok=True)
+    (FOYER / "langue").write_text(code + "\n")
     theme_en_fond()
 
 
@@ -1178,7 +1210,7 @@ def main():
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
         "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
         "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
-        "sons": cmd_sons, "contenu": cmd_contenu,
+        "sons": cmd_sons, "contenu": cmd_contenu, "langue": cmd_langue,
     }
     if a.commande not in table:
         sys.exit("Commande inconnue : " + a.commande)

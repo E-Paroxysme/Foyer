@@ -67,7 +67,7 @@ Item {
         if (l.genre === "epingle")
             lancer(["desepingler", String(l.index)], actualiser);
         else if (l.image)
-            message = "Seuls les textes peuvent être épinglés.";
+            message = Langue.t("Seuls les textes peuvent être épinglés.");
         else
             lancer(["epingler", String(l.id)], actualiser);
     }
@@ -116,8 +116,8 @@ Item {
         EnteteVue {
             visible: Theme.retro
             Layout.fillWidth: true
-            titre: "PRESSE-PAPIER"
-            detail: pp.historique.length + " COPIÉ" + (pp.historique.length > 1 ? "S" : "") + " · " + pp.epingles.length + " ÉPINGLÉ" + (pp.epingles.length > 1 ? "S" : "")
+            titre: Langue.t("PRESSE-PAPIER")
+            detail: pp.historique.length + Langue.t(" COPIÉ") + (pp.historique.length > 1 ? "S" : "") + " · " + pp.epingles.length + Langue.t(" ÉPINGLÉ") + (pp.epingles.length > 1 ? "S" : "")
             onRetour: pp.fermer()
         }
         RowLayout {
@@ -130,14 +130,14 @@ Item {
                 onClic: pp.fermer()
             }
             Text {
-                text: "Presse-papier"
+                text: Langue.t("Presse-papier")
                 color: Theme.texte
                 font.family: Theme.police
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
             Text {
-                text: pp.historique.length + " copié" + (pp.historique.length > 1 ? "s" : "") + ", " + pp.epingles.length + " épinglé" + (pp.epingles.length > 1 ? "s" : "")
+                text: pp.historique.length + Langue.t(" copié") + (pp.historique.length > 1 ? "s" : "") + ", " + pp.epingles.length + Langue.t(" épinglé") + (pp.epingles.length > 1 ? "s" : "")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 13
@@ -158,7 +158,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: 6
                 background: null
-                placeholderText: Theme.retro ? "FILTRER…" : "Filtrer…"
+                placeholderText: Theme.retro ? Langue.t("FILTRER…") : Langue.t("Filtrer…")
                 placeholderTextColor: Theme.paleModule
                 color: Theme.encreModule
                 font.family: Theme.policeEtiquette
@@ -240,7 +240,7 @@ Item {
                         visible: !ligne.modelData.image
                         Text {
                             anchors.centerIn: parent
-                            text: ligne.modelData.genre === "epingle" ? "Retirer" : "Épingler"
+                            text: ligne.modelData.genre === "epingle" ? Langue.t("Retirer") : Langue.t("Épingler")
                             color: zoneEp.containsMouse ? Theme.accentTexte : Theme.paleModule
                             font.family: Theme.policeEtiquette
                             font.pixelSize: 11
@@ -285,7 +285,7 @@ Item {
                 width: parent.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 visible: pp.charge && pp.lignes.length === 0
-                text: filtre.text ? "Rien ne correspond." : "Rien de copié depuis l'ouverture de session. Ce que tu copies (Ctrl+C) apparaîtra ici."
+                text: filtre.text ? Langue.t("Rien ne correspond.") : Langue.t("Rien de copié depuis l'ouverture de session. Ce que tu copies (Ctrl+C) apparaîtra ici.")
                 color: Theme.paleModule
                 font.family: Theme.police
                 font.pixelSize: 14
@@ -305,7 +305,7 @@ Item {
                 wrapMode: Text.Wrap
             }
             Bouton {
-                texte: "Tout effacer"
+                texte: Langue.t("Tout effacer")
                 visible: pp.historique.length > 0
                 onClic: pp.lancer(["vider"], pp.actualiser)
             }

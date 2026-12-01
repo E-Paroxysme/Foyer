@@ -1,406 +1,225 @@
 # Foyer
 
-Un bureau Arch Linux + Hyprland installé en une commande, pensé autour d'un point
-d'entrée unique (la touche Super) et du respect de la vie privée.
+*English · [Français](README.fr.md)*
 
-**Version 0.5** : système de base, pilotes, logiciels, réglages de vie privée,
-instantanés Btrfs, et la nouvelle identité visuelle « braise » :
+An Arch Linux + Hyprland desktop installed with one command, built around a
+single entry point (the Super key), privacy-friendly defaults, and an analog,
+hi-fi-inspired look.
 
-- **hub v3** (touche Super) : panneau flottant, recherche qui ouvre ses résultats
-  (calcul, applications, tuiles, fenêtres, fichiers, web), tuiles, lecteur de
-  musique avec égaliseur, fenêtres par bureau, calendrier (clic sur la date) ;
-- **pastille** en bas au centre : notifications et historique, témoins micro /
-  caméra / partage d'écran, volume, luminosité, batterie faible ;
-- **thème unique** pour tout le bureau (fenêtres, terminal, lanceur, écran de
-  verrouillage, applications GTK) ;
-- écran de verrouillage avec ton fond d'écran et l'icône du compte.
+- **Hub** (Super key): a floating panel with search that opens its results
+  (maths, apps, settings, windows, files, text inside documents, web), pinned
+  apps, a music player, desktops and windows, calendar, weather, radio, mixer,
+  notes, clipboard history. Every module can be moved, resized or put away.
+- **Pill** at the bottom center: notifications and history, microphone / camera
+  / screen-sharing indicators, volume, brightness, low battery, presentation
+  tools.
+- **One theme** for the whole desktop (windows, terminal, launcher, lock screen,
+  GTK apps). The *Atelier* theme is a light, retro-hardware design: LED keys, a
+  cassette player, VU meters.
+- **Settings** for Wi-Fi, Bluetooth, sound, screens and projectors, power,
+  keyboard and touchpad, notifications, privacy, default apps, calendars,
+  printers, snapshots.
+- **Safety nets**: Btrfs snapshots before and after every package change, a
+  fallback hub, a fallback login screen, a rescue menu, a fallback kernel.
 
-Si le hub ou la pastille rencontrent une erreur, une version de secours prend
-le relais (hub simple, notifications par mako).
+The interface is available in **English and French**.
 
-> **Documentation** : ce README (installation, utilisation) ·
-> [Dépannage](docs/DEPANNAGE.md) (le bureau ne s'ouvre plus, démarrage cassé…) ·
-> [Architecture](docs/ARCHITECTURE.md) (pour modifier Foyer) · [Tests](tests/README.md)
+> **Docs**: this README (install, usage) ·
+> [Troubleshooting](docs/DEPANNAGE.md) · [Architecture](docs/ARCHITECTURE.md) ·
+> [Tests](tests/README.md) *(those three are in French for now)*
 
-## Installation
+## Install
 
-### Installation express (tout en une commande, depuis la clé)
+### Express install (one command, from the Arch USB stick)
 
-Démarre sur la clé d'installation Arch (Secure Boot désactivé dans le BIOS),
-connecte-toi à Internet (câble, ou Wi-Fi avec `iwctl` comme plus bas), puis :
+Boot the official Arch install USB (Secure Boot off), connect to the Internet
+(cable, or Wi-Fi with `iwctl`, see below), then:
 
 ```
 bash <(curl -fsSL https://raw.githubusercontent.com/E-Paroxysme/Foyer/main/live.sh)
 ```
 
-L'installateur Atelier demande le disque à effacer, ton compte, la phrase de
-chiffrement, le nom de la machine et les choix de Foyer, montre un récapitulatif
-et ne touche à rien avant que tu aies tapé le nom du disque. Il installe Arch
-(Btrfs chiffré, GRUB, français), recopie ton Wi-Fi ; au redémarrage, Foyer
-s'installe tout seul à la première connexion. La méthode pas à pas ci-dessous
-(archinstall) reste valable.
+It first asks for your **language** and **keyboard layout**, then the disk to
+erase, your account, the disk encryption passphrase, the machine name and your
+Foyer choices. It shows a summary and touches nothing until you type the disk
+name. It installs Arch (encrypted Btrfs, GRUB, your language and keyboard, time
+zone guessed from your connection) and copies your Wi-Fi; after the reboot,
+Foyer installs itself at first login.
 
-### 1. Préparer la clé USB
+> The installer's own messages are still in French; your choice of English
+> applies to the installed system.
 
-Télécharge l'ISO officielle sur <https://archlinux.org/download/> et copie-la sur
-une clé USB (par exemple avec Fedora Media Writer, Ventoy, ou
-`sudo dd if=archlinux.iso of=/dev/sdX bs=4M status=progress`).
+### Step by step (archinstall)
 
-### 2. Démarrer sur la clé
+1. **USB stick**: download the ISO from <https://archlinux.org/download/> and
+   write it to a USB stick (Fedora Media Writer, Ventoy, or
+   `sudo dd if=archlinux.iso of=/dev/sdX bs=4M status=progress`).
+2. **Boot from it**: the boot-menu key is often **F12**, **F11**, **F8** or
+   **Esc** depending on the brand. UEFI preferred; Legacy works too.
+3. **Internet**: Ethernet just works. Wi-Fi: check `rfkill list`
+   (`rfkill unblock wifi` if needed), then:
+   ```
+   iwctl
+   station wlan0 connect "NetworkName"
+   exit
+   ```
+4. **archinstall**, with these choices:
 
-ThinkPad L520 : **F12** au démarrage pour choisir la clé. Dans la configuration
-du BIOS (**F1**), mode de démarrage « UEFI » si l'option existe, sinon « Legacy » :
-les deux fonctionnent.
+   | Section | Choice |
+   | --- | --- |
+   | Language / keyboard | yours |
+   | Disk | wipe the disk, default partitioning |
+   | File system | **btrfs** with the default subvolumes (needed for snapshots) |
+   | Encryption | **yes** |
+   | Bootloader | **GRUB** (works in UEFI and Legacy, can boot snapshots) |
+   | User | your user, with sudo rights |
+   | Profile | **Minimal** (no desktop: Foyer takes care of it) |
+   | Audio | PipeWire |
+   | Network | **NetworkManager** |
+   | Time zone | yours |
 
-### 3. Se connecter à Internet
+5. **Foyer**: log in as your user (Wi-Fi: `nmtui`), then:
+   ```
+   curl -fsSL https://raw.githubusercontent.com/E-Paroxysme/Foyer/main/install.sh | bash
+   ```
+   The installer asks four questions: extra **software groups** (office,
+   creative, development, games, sciences), the **theme**, the optional
+   **animated boot screen** and **login screen**, then shows a summary. Count 15
+   to 60 minutes. Reboot at the end: Hyprland starts after you log in.
 
-Câble Ethernet : rien à faire, c'est le plus simple. Wi-Fi : vérifie d'abord que
-l'**interrupteur sans fil** du ThinkPad (sur la tranche) est sur « marche »,
-puis vérifie que la carte n'est pas bloquée avec `rfkill list` (sinon :
-`rfkill unblock wifi`). Ensuite :
+## Usage
 
-```
-iwctl
-station wlan0 connect "NomDuReseau"
-exit
-```
-
-### 4. Installer Arch avec archinstall
-
-```
-archinstall
-```
-
-Choix à faire :
-
-| Rubrique | Choix |
+| Shortcut | Action |
 | --- | --- |
-| Langue / clavier | `fr` |
-| Disque | Effacer tout le disque, partitionnement par défaut |
-| Système de fichiers | **btrfs**, avec les sous-volumes par défaut (nécessaire aux instantanés) |
-| Chiffrement | **Oui** (mot de passe demandé à chaque démarrage) |
-| Chargeur de démarrage | **GRUB** (fonctionne en UEFI comme en Legacy, permet de démarrer sur un instantané) |
-| Nom de machine | neutre, par exemple `foyer` |
-| Utilisateur | ton utilisateur, avec les droits sudo |
-| Profil | **Minimal** (pas de bureau : Foyer s'en charge) |
-| Audio | PipeWire |
-| Réseau | **NetworkManager** (« Use NetworkManager ») : sans ça, pas de réseau après le redémarrage |
-| Fuseau horaire | Europe/Paris |
+| Super | Hub (search, apps, settings…) |
+| Click on the pill | Notification history |
+| Super + Space | Fallback launcher (fuzzel) |
+| Super + Enter | Terminal |
+| Super + B | Web browser (LibreWolf) |
+| Super + E | Files |
+| Super + Q | Close the window |
+| Super + Ctrl + Q | Force-quit a frozen window |
+| Ctrl + Alt + Del | Lock, log out, sleep, restart, shut down, task manager |
+| Ctrl + Shift + Esc | Task manager |
+| Super + W | All windows as thumbnails |
+| Super + F | Floating window |
+| Super + L | Lock |
+| Super + V | Clipboard history in the hub (Enter to copy again, Ctrl+E to pin) |
+| Super + key below Esc | Drop-down terminal |
+| Super + 1, 2, 3… | Go to desktop 1, 2, 3… (number row, whatever the layout) |
+| Print / Super + Shift + S | Screenshot of the screen / of an area |
+| Alt + Tab / Super + Tab | Next window / next desktop |
+| Super + P | Projector: laptop screen, mirror, extend, projector only |
+| Super + Alt + R (+ Shift) | Record the screen (an area) ; same shortcut to stop |
+| Super + ; or “:” in the hub | Emoji and special characters |
+| Super + Shift + E / right-click in the hub | Edit the hub: drag modules, sizes, position |
+| Super + Alt + B / F / Z | Projector: blank / freeze / zoom |
 
-Lance l'installation, puis redémarre et retire la clé.
+Touchpad: 3 fingers left/right to switch desktops, 4 fingers up for the hub,
+down for all windows. Touchscreen: tap to click, swipe to scroll, on-screen
+keyboard from the hub's KEYBOARD key. 4K laptop screens are scaled
+automatically (Settings › Screens to force 100–200 %).
 
-### 5. Installer Foyer
+### Editing the hub
 
-Connecte-toi avec ton utilisateur. Si tu es en Wi-Fi : `nmtui`. Puis :
+Right-click in the hub › **Edit the hub** (or Super + Shift + E):
 
-```
-curl -fsSL https://raw.githubusercontent.com/E-Paroxysme/Foyer/main/install.sh | bash
-```
+- **Drag a module** onto the side of another to put them side by side (3 per
+  row at most), above or below to give it its own row.
+- **Corner handle**: drag down for small / normal / large (each module has its
+  own versions: mini meters, window thumbnails, hourly weather…), right for
+  wider.
+- **✕** puts a module in the **drawer**; drag it back or use “+”.
+- **Position**: centered, left or right panel, top shade, or wide in two
+  columns. **Default** puts everything back.
+- **Pin** an app (right-click in All apps or on a search result), a folder or
+  file (Files: right-click › Scripts › Pin to hub), a website or a command.
 
-L'installateur (écran texte aux couleurs Atelier) pose quatre questions : les
-**groupes de logiciels** en plus (bureautique, création, développement, jeux, SI,
-SNT), le **thème**, l'**écran de démarrage animé** et l'**écran de connexion**
-(facultatifs), puis un récapitulatif. Une barre de progression globale indique
-ensuite l'avancement, et il propose de redémarrer à la fin. Compte 15 à 60 minutes selon la connexion
-et les groupes choisis. Redémarre à la fin : Hyprland se
-lance tout seul après la connexion.
+Keyboard works too: arrows to choose, Enter to pick up and drop, Shift+←/→ for
+width, + / − for height, Del for the drawer, Esc to finish. The layout lives in
+`~/.config/foyer/disposition.json`, pinned items in `tuiles.json`.
 
-## Utilisation
+### Presentations
 
-| Raccourci | Action |
-| --- | --- |
-| Super (seul) | Hub : recherche, tuiles, musique, fenêtres ouvertes par bureau (✕ pour fermer d'un clic) |
-| Dans le hub | Flèches pour naviguer, Entrée pour ouvrir, Suppr pour fermer la fenêtre choisie, Échap |
-| Clic sur la date du hub | Calendrier (← → pour changer de mois, Échap pour revenir) |
-| Clic sur la pastille | Historique des notifications |
-| Super + Espace | Lanceur de secours (fuzzel) |
-| Super + Entrée | Terminal |
-| Super + B | Navigateur (LibreWolf) |
-| Super + E | Fichiers |
-| Super + Q | Fermer la fenêtre |
-| Super + Ctrl + Q | Forcer à quitter la fenêtre (application bloquée) |
-| Ctrl + Alt + Suppr | Verrouiller, se déconnecter, veille, redémarrer, éteindre, gestionnaire de tâches |
-| Ctrl + Maj + Échap | Gestionnaire de tâches (vumètres, applications, « Arrêter ») |
-| Super + W | Toutes les fenêtres en vignettes (Entrée pour y aller, Suppr pour fermer) |
-| Super + F | Fenêtre flottante |
-| Super + L | Verrouiller |
-| Super + V | Presse-papier dans le hub : ce qui a été copié, textes épinglés (Entrée pour recopier, Ctrl+E pour épingler) |
-| Super + ² | Terminal déroulant : descend du haut de l'écran, remonte à la même touche |
-| Super + & é " ' … | Aller au bureau 1, 2, 3… |
-| Super + Maj + & é " ' … | Envoyer la fenêtre au bureau 1, 2, 3… |
-| Impr. écran / Super + Maj + S | Capture plein écran / d'une zone |
-| Alt + Tab / Super + Tab | Fenêtre suivante du bureau / bureau suivant (en boucle) |
-| Super + P | Vidéoprojecteur : écran du PC, dupliquer, étendre, projecteur seul (rappuyer pour changer) |
-| Super + Alt + R / + Maj | Enregistrer l'écran / une zone (Vidéos/Enregistrements) ; même raccourci pour arrêter |
-| Super + ; ou « : » dans le hub | Emojis et caractères spéciaux (œ, É, « », ², Ω…) |
-| Super + Maj + E / clic droit dans le hub | Modifier le hub : glisser les modules, tailles, position |
-| Super + Alt + B / F / Z | Projecteur : écran noir / image figée / loupe |
+Plugging in a screen turns on **presentation mode** (no notifications, no
+sleep) and Super+P picks the layout. From the “Presenting” indicator: **blank**
+the projector, **freeze** its image while you prepare the next thing, **zoom**
+around the pointer, **end** presentation mode.
 
-### Applis web
+### More
 
-Réglages › Applications › **Applis web** : un site (ENT ÉCLAT-BFC, Pronote, Office,
-Outlook, Teams…) devient une application : sa propre fenêtre sans onglets ni barre
-d'adresse, son icône dans le hub, la recherche et Alt+Tab, et sa connexion gardée à
-part de ton navigateur. Chromium est installé à la première ouverture (seul
-navigateur qui sait ouvrir un site « en appli »). En ligne de commande :
-`foyer-webapp ajouter "Pronote" https://…/pronote/`.
+- **Web apps** (Settings › Apps › Web apps): any website becomes an app with its
+  own window, icon and separate sign-in. `foyer-webapp ajouter "Name" https://…`
+- **App store** (hub button or “install” in the search): a curated selection
+  plus search across Flathub, Arch and the AUR. AUR packages come from the
+  community and are not vetted by Arch.
+- **Games**: `foyer installer jeux` enables multilib and installs Steam, Heroic,
+  Lutris, ProtonPlus, gamemode and MangoHud. On NVIDIA laptops the desktop
+  stays on the integrated GPU; `prime-run <game>` uses the NVIDIA card.
+- **Calendar**: click the date in the hub, add an event in one sentence. Connect
+  an iCal link (read-only) or a CalDAV account (Nextcloud, Google, iCloud…) with
+  `foyer agenda brancher`.
+- **Document search**: the hub search also looks inside PDFs and office
+  documents in Documents, Desktop and Downloads (ripgrep-all).
 
-### Écran 4K, écran tactile, pavé tactile
-
-- **Taille de l'affichage automatique** : Hyprland choisit selon la finesse de
-  l'écran (2 sur un 4K de portable). Réglages › Écran pour forcer 100–200 %.
-- **Pavé tactile** : 3 doigts gauche/droite pour changer de bureau, 4 doigts vers
-  le haut pour le hub, vers le bas pour toutes les fenêtres.
-- **Écran tactile** : toucher = clic, glisser = défiler ; clavier à l'écran
-  (installé seulement si l'écran est tactile) avec la touche CLAVIER de l'atelier.
-- **ScreenPad** (Zenbook) : luminosité ou extinction dans Réglages › Écran ; les
-  touches de luminosité agissent toujours sur l'écran principal.
-
-### Personnaliser le hub
-
-Clic droit dans le hub › **Modifier le hub** (ou Super + Maj + E, ou Réglages › Thème) :
-
-- **Glisser un module** (en-tête, recherche, touches, musique, instruments, atelier,
-  bureaux, fenêtres, calendrier, météo, radio, disque, notes, mixeur) : sur le côté
-  d'un autre pour les mettre **côte à côte** (3 par ligne au plus ; s'ils ne tiennent
-  pas, l'un passe à la ligne), au-dessus ou en dessous pour le mettre seul.
-- **Poignée du coin** (deux petits traits en biais) : vers le bas petit / normal / grand (chaque module a sa version :
-  cassette réduite à l'afficheur, mini-vumètres, fenêtres en icônes ou en vignettes,
-  météo heure par heure…) ; vers la droite, plus de place dans la ligne.
-- **✕** range le module dans le **tiroir** ; on l'en ressort en le glissant ou avec « + ».
-- **Position** : au centre, panneau gauche ou droit (toute la hauteur), store du haut,
-  ou large en deux colonnes (grands écrans). **Par défaut** remet tout comme avant.
-- **Épingler** une appli (clic droit dans Toutes les applications ou sur un résultat de
-  recherche), un dossier ou un fichier (Fichiers : clic droit › Scripts › Épingler au
-  hub), un site ou une commande (champ « Épingler au hub » du mode édition). En mode
-  édition, les touches se réordonnent en les glissant ; ✕ les désépingle.
-
-Au clavier aussi (mode édition) : flèches pour choisir un module, Entrée pour le
-prendre puis flèches pour le déplacer (Maj+←/→ : largeur, + / − : hauteur),
-Entrée pour le poser, Suppr pour le ranger, Échap pour terminer.
-
-Tout est enregistré dans `~/.config/foyer/disposition.json` (et les touches dans
-`tuiles.json`) : facile à sauvegarder ou à copier sur un autre PC.
-
-Écran externe branché : **mode présentation** automatique (notifications coupées,
-pas de mise en veille) et choix de l'affichage (Super+P : écran du PC, dupliquer,
-étendre, projecteur seul). Clic sur le témoin « Présentation » pour les outils :
-
-- **Écran noir** (Super+Alt+B) : le projecteur passe au noir, ton écran reste normal ;
-- **Figer** (Super+Alt+F) : le projecteur garde l'image du moment pendant que tu
-  prépares la suite (en « Dupliquer », passage d'une seconde en « Étendre ») ;
-- **Loupe** (Super+Alt+Z, Super+Alt+molette ou +/−) : zoom autour du pointeur ;
-- **Fin** : coupe le mode présentation jusqu'au prochain branchement.
-
-Un témoin orange « Projecteur noir / figé ▶ » le rappelle sur ton écran ; clic (ou
-le même raccourci) pour reprendre.
-Dans le hub : « rester éveillé », « mise à jour », « enregistrer »… Les mises à
-jour disponibles sont signalées par une notification (vérification toutes les 3 h).
-Réglages › Système : stockage (« Libérer de la place »), sauvegarde sur USB
-(Déjà Dup) et liaison avec le téléphone (KDE Connect, réseaux locaux seulement).
-Toutes les applications : clic droit pour désinstaller.
-
-**Logithèque** (bouton « Logithèque » du hub, touche LOGICIELS en Atelier, ou
-« installer » dans la recherche) : une sélection par catégories (internet, école,
-création, sciences, jeux, outils) et la recherche dans Flathub, les dépôts d'Arch
-et l'AUR. Installer, ouvrir, retirer d'un clic ; le mot de passe est demandé par
-la fenêtre du système. Les paquets AUR viennent de la communauté (non vérifiés par
-Arch). `foyer update` met aussi à jour l'AUR et les Flatpak. En ligne de commande :
-`foyer-logitheque chercher <mots>`.
-
-**AppImage** : un double-clic les lance (fuse2) ; Gear Lever les range dans les
-applications. **Firefox** est installé à côté de LibreWolf (sans télémétrie ;
-Netflix, Disney+ et les sites à lecture protégée y marchent).
-
-**Jeux** : `foyer installer jeux` active les bibliothèques 32 bits d'Arch
-(multilib) et installe Steam, Heroic (Epic, GOG, Amazon), Lutris, ProtonPlus,
-gamemode et MangoHud, avec les pilotes 32 bits de la carte graphique. Les jeux à
-anti-triche intégré au noyau de Windows (Valorant, League of Legends, Fortnite…)
-ne marchent pas sous Linux. Sur un portable avec carte NVIDIA, le bureau reste
-sur la puce Intel/AMD ; `prime-run <jeu>` lance un jeu sur la NVIDIA.
-
-La recherche du hub fouille aussi **dans le texte** des documents (PDF, Word,
-LibreOffice… de Documents, Bureau et Téléchargements), avec ripgrep-all : les
-résultats arrivent sous « Dans les documents », avec le passage trouvé.
-
-### Thème Atelier (rétro clair)
-
-`foyer theme atelier` : fond clair, touches à LED (allumée quand l'application a
-une fenêtre ouverte), lecteur cassette pour toute application qui joue du son
-(Spotify, LibreWolf, mpv… via MPRIS), molette de volume, vumètres CPU / GPU et
-bargraphe de mémoire, animation d'allumage à l'ouverture du hub. Touches du bas :
-
-- **Mixeur** : volume de la sortie, du micro et de chaque application qui joue.
-- **Radio** : FIP, France Inter, France Culture, France Musique, Nova (avec le
-  titre en cours). Ajoute tes stations dans `~/.config/foyer/radios.json`.
-- **Calcul** : calculatrice (clavier accepté ; clic sur l'afficheur pour copier).
-- **Météo** : Open-Meteo, sans compte ; ville réglée dans la vue météo.
-- **Envoi** : LocalSend, pour envoyer des fichiers vers un téléphone ou un autre
-  ordinateur du même réseau (sans compte ni Internet).
-- **Fenêtres** : la vue en vignettes (Super + W).
-
-Clés USB et disques branchés : petite disquette dans la pastille ; clic pour
-éjecter. Sons du système (clic des touches, notifications) : Réglages › Son,
-désactivés par défaut. Imprimantes et scanners : Réglages › Imprimantes.
-
-## Mettre à jour
+## Updating and going back
 
 ```
-foyer update             # tout
-foyer update vie-privee  # un seul module
-foyer update --tout      # relance aussi les modules sans changement (sautés sinon)
-foyer modules            # liste des modules
-foyer groupes            # groupes de logiciels optionnels (✔ = installé)
-foyer installer si       # ajoute un groupe plus tard
-foyer theme liste        # thèmes disponibles (braise, ocean, foret, aube, ardoise, atelier)
-foyer theme ocean        # choisit un thème
-foyer theme              # réapplique après avoir modifié ~/.config/foyer/theme.json
-foyer connexion graphique  # écran de connexion Foyer (au prochain démarrage)
-foyer connexion console    # revient à la connexion en console
-foyer demarrage anime      # écran de démarrage animé (Plymouth)
-foyer demarrage texte      # revient au démarrage en texte
-foyer version            # version installée
-foyer history            # versions installées sur cet ordinateur
-foyer rollback           # revient à la version précédente de Foyer
-foyer rollback 2d72f49   # revient à une version précise
+foyer update             # everything (unchanged modules are skipped)
+foyer update --tout      # rerun every module
+foyer groupes            # optional software groups (✔ = installed)
+foyer installer sciences # add a group later
+foyer theme liste        # themes: braise, ocean, foret, aube, ardoise, atelier
+foyer theme atelier      # pick a theme
+foyer langue en          # interface language: en or fr
+foyer connexion graphique|console  # Foyer login screen, or console login
+foyer demarrage anime|texte        # animated boot screen, or text boot
+foyer rollback           # previous version of Foyer
+foyer mesure             # time the hub, app launches, memory
+foyer secours            # rescue menu (from a console: Ctrl+Alt+F3)
 ```
 
-Écran de connexion et de démarrage : **facultatifs**, car ils touchent au
-démarrage. L'écran de connexion Foyer (greetd) bascule tout seul sur un écran
-texte (tuigreet) s'il échoue deux fois ; en dernier recours, Ctrl + Alt + F2,
-se connecter, puis `foyer connexion console`. L'écran de démarrage (Plymouth)
-montre un lecteur où entre la disquette « FOYER », puis le logo disquette dont la barre suit l'avancement réel (l'animation ne ralentit jamais le démarrage) ; l'écran suivant s'ouvre avec un effet de vieux téléviseur. Il affiche aussi la demande du mot de passe du disque chiffré ; `foyer demarrage
-texte` défait tout (copie de l'ancienne config : `/etc/mkinitcpio.conf.avant-foyer`).
+The login and boot screens are **optional** because they touch the boot
+process; both fall back to text if they fail. `foyer rollback` restores Foyer
+and its config files without touching your files in `~/.config/foyer`. Arch
+packages are restored with Btrfs snapshots (GRUB › “Arch Linux snapshots”).
 
-`foyer rollback` (ou la tuile « Version précédente ») remet Foyer et ses fichiers
-de config sur la version d'avant ; tes fichiers de `~/.config/foyer` ne sont pas
-touchés. Plusieurs `rollback` d'affilée remontent pas à pas ; `foyer update`
-revient à la dernière version. Les logiciels d'Arch, eux, se restaurent avec les
-instantanés Btrfs (voir plus bas).
+Your own tweaks go in `~/.config/foyer/perso.lua` and
+`~/.config/foyer/theme.json`: those files are never overwritten. Files marked
+“Géré par Foyer” (managed by Foyer) are replaced on every update.
 
-La mise à jour se répare seule : le dossier `~/.local/share/foyer` est toujours
-réaligné sur la version publiée (une modification faite à la main dedans est
-sauvegardée dans `~/.local/state/foyer/` puis remplacée), et la commande
-`foyer` restaure son propre programme s'il a été abîmé. En dernier recours :
-`bash ~/.local/share/foyer/bin/foyer update`.
+## Privacy defaults
 
-Tuiles du hub : modifie `~/.config/foyer/tuiles.json` (jamais écrasé) ; le hub
-relit le fichier tout seul.
+- Encrypted disk, firewall blocking all incoming connections.
+- Encrypted DNS to Quad9 with three modes (flexible, strict, network) in
+  Settings › Privacy.
+- A different MAC address per network and per boot.
+- Avahi off, Bluetooth off at boot, VS Code telemetry off.
+- Clipboard history cleared at every login; passwords copied from a password
+  manager are not stored.
+- LibreWolf, the Proton suite, Flatseal and Metadata Cleaner installed.
 
-Disposition du hub : `~/.config/foyer/disposition.json` (jamais écrasé, relu tout
-seul) : en-tête `compacte`, `ligne` ou `centree` ; bureaux `titres`, `segments`
-ou `badges` ; égaliseur `colonnes` ou `aucun` ; widgets à afficher.
+## Machine health
 
-Thème : `foyer theme <nom>` choisit un thème tout prêt. Pour l'ajuster,
-`~/.config/foyer/theme.json` (jamais écrasé, il retient le thème choisi dans
-`base`) : mets-y seulement ce que tu veux changer, avec les noms du thème par défaut
-(`~/.local/share/foyer/defaults/foyer/theme.json`), puis `foyer theme`. Exemple :
+- **Arch news** are shown before updating; an update that needs manual action
+  stops by default.
+- **Firmware** (fwupd), **disks** (smartd) and **out-of-memory** events
+  (earlyoom) are reported with a notification that says what happened.
 
-```json
-{ "couleurs": { "accent": "#5aa0e8" } }
-```
+## Language
 
-Le thème colore aussi les dossiers de l'explorateur de fichiers (icônes Papirus,
-clé `icones.dossiers` : orange, blue, green, pink, bluegrey…) ; les icônes des
-applications restent les officielles.
+English or French: Settings › Account › **Interface language**, or
+`foyer langue en|fr`. The hub, pill and settings switch immediately. Translations
+live in `defaults/langues/` (French text is the key): adding a language means
+adding a file. Installer and command-line messages are mostly French for now.
 
-Icône du compte (écran de verrouillage) : une image carrée dans `~/.face`, puis
-`foyer theme`. Sans elle, un rond aux couleurs du thème.
+## Status
 
-Réglages : tape « réglages » (ou « wifi », « son », « thème », « batterie »…) dans
-la recherche du hub, ou `qs -c foyer ipc call hub reglages wifi`. Rubriques : compte
-(photo, nom, mot de passe, fond d'écran), Wi-Fi et mode avion, Bluetooth, son,
-écrans (luminosité, éclairage nocturne, taille, vidéoprojecteur en recopie ou
-extension, résolution, orientation), énergie (veille, capot, mode d'énergie,
-limite de charge), souris et clavier (dispositions, Alt+Maj pour changer),
-notifications, thème, accessibilité, confidentialité, applications (par défaut,
-au démarrage), agendas, système (mises à jour, instantanés Btrfs, infos). Ce qui est réglé ici est rangé dans
-`~/.config/foyer/reglages.json` et survit aux mises à jour.
+Foyer is a personal project shared as is. It has been used on a small number of laptops;
+expect rough edges on other hardware. Bug reports and pull
+requests are welcome.
 
-Agenda : clic sur la date du hub. Ajoute un événement en une phrase
-(« lundi de 14h à 15h réunion https://… // salle B12 » : la date, les heures, le
-lien de visio et la note après `//` sont reconnus). Les événements sont des
-fichiers `.ics` dans `~/.local/share/foyer/agenda/personnel`. Pour brancher un
-agenda extérieur : `foyer agenda brancher` (ou le lien en bas du calendrier).
-Lien iCal (Pronote, ENT, agenda Proton partagé) = lecture seule ; compte CalDAV
-(Nextcloud, Google, iCloud, Infomaniak…) = lecture et écriture. Synchronisation
-toutes les 15 minutes, rappel dans la pastille 15 minutes avant chaque événement.
-Autres commandes : `foyer agenda liste`, `foyer agenda retirer <nom>`,
-`foyer agenda synchroniser`. Le mot de passe CalDAV est rangé dans
-`~/.config/foyer/agendas/` (lisible par toi seul).
+## License
 
-Barres de titre : toutes les fenêtres reçoivent réduire / agrandir / fermer grâce à
-l'extension officielle hyprbars, compilée par `hyprpm` (module `barres`, à lancer
-depuis la session : `foyer update barres`). Une fenêtre réduite se retrouve dans
-le hub (« Fenêtres réduites ») ; un clic la ramène. Après une mise à jour
-d'Hyprland, `foyer update` recompile l'extension ; tant que ce n'est pas fait,
-Hyprland démarre normalement, sans barres. Journal : `~/.local/state/foyer/hyprpm.log`.
-
-Fond d'écran : remplace `~/.config/foyer/fond.jpg` par l'image de ton choix.
-
-Tes réglages personnels vont dans `~/.config/foyer/perso.lua` : ce fichier n'est
-jamais écrasé. Les autres fichiers de config marqués « Géré par Foyer » sont
-remplacés à chaque mise à jour.
-
-## Vie privée, réglages par défaut
-
-- Disque chiffré (choisi dans archinstall).
-- Pare-feu : toutes les connexions entrantes bloquées.
-- DNS chiffré vers Quad9, trois modes dans Réglages › Confidentialité : **souple**
-  (par défaut : chiffré quand le réseau le permet, sinon en clair, Internet ne
-  coupe jamais), **strict** (toujours chiffré ; plus rien ne marche si le réseau
-  bloque le port 853) et **réseau** (DNS de la box, pour les Wi-Fi d'hôtel ou de
-  gare à page de connexion). Si le mode strict bloque, `foyer update` repasse
-  tout seul en souple.
-- Adresse MAC différente par réseau et par démarrage.
-- Avahi désactivé, Bluetooth éteint au démarrage.
-- Télémétrie de VS Code désactivée.
-- Historique du presse-papier vidé à chaque session.
-- LibreWolf, suite Proton, Flatseal, Metadata Cleaner installés.
-
-Pour aller vite, `foyer update` saute les modules dont rien n'a changé (code,
-fichiers utilisés, choix, matériel) depuis leur dernière réussite, sauf la mise à
-jour du système et les micrologiciels ; tout est relancé au moins tous les 14
-jours. La durée de chaque module est notée dans le journal. Les miroirs Arch sont
-choisis chaque semaine parmi les plus rapides (reflector), 10 téléchargements en
-parallèle.
-
-## Santé de la machine
-
-- **News d'Arch Linux** : `foyer update` les affiche avant de mettre le système à
-  jour. Si l'une demande une intervention manuelle, la mise à jour s'arrête par
-  défaut (`foyer nouvelles` pour les relire).
-- **Micrologiciels** (fwupd) : BIOS/UEFI, SSD… proposés pendant `foyer update`
-  quand le fabricant les publie (pas toutes les marques le font).
-- **Disques** (smartd) : notification si un disque montre un signe de faiblesse.
-- **Mémoire pleine** (earlyoom) : plutôt que de laisser l'ordinateur se figer, un
-  programme est fermé (d'abord un onglet de navigateur, jamais le bureau) et une
-  notification dit lequel et pourquoi. Historique : `~/.local/state/foyer/memoire.log`.
-- **Rapidité** : `foyer mesure` chronomètre l'ouverture du hub (et les images
-  perdues pendant les animations), le lancement de quelques applis jusqu'à leur
-  fenêtre, la mémoire prise par le bureau et le démarrage. Les résultats sont
-  gardés : la mesure suivante affiche l'écart (avant/après un changement).
-
-## Quand le bureau ne s'ouvre plus
-
-- **Écran de connexion** : si la session s'arrête juste après la connexion deux
-  fois de suite, l'écran de connexion texte prend le relais au lieu de boucler.
-- **`foyer secours`** : depuis une console (Ctrl+Alt+F3, connexion), un menu à
-  chiffres : rapport d'erreurs, ouvrir le bureau en voyant les messages, écran
-  de connexion texte, mettre ses réglages de côté, couper les barres de titre,
-  revenir à la version précédente de Foyer, Wi-Fi, mise à jour, instantanés.
-- **Noyau de secours** (linux-lts) : Échap pendant le démarrage › Options
-  avancées › linux-lts, si une mise à jour du noyau ou d'un pilote empêche de
-  démarrer. Pour ne pas l'installer : `echo non > ~/.config/foyer/noyau-secours`.
-
-## Revenir en arrière
-
-Un instantané du système est pris avant et après chaque installation de paquets.
-Si une mise à jour casse le démarrage : au menu GRUB, choisis « Arch Linux
-snapshots » et démarre sur l'instantané précédent. La restauration définitive
-depuis cet instantané reste à valider sur la machine (la procédure dépend de
-la disposition des sous-volumes créée par archinstall).
-
-## Journal
-
-En cas de problème : `~/.local/state/foyer/journal.log`.
+MIT (see [LICENSE](LICENSE)). The VT323 font is under the SIL Open Font License
+(`defaults/polices/VT323-OFL.txt`).

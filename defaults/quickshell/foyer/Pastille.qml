@@ -130,7 +130,7 @@ PanelWindow {
     readonly property var groupes: {
         const ordre = [], par = {};
         for (const n of notifications) {
-            const app = n.appName || "Système";
+            const app = n.appName || Langue.t("Système");
             if (!par[app]) {
                 par[app] = [];
                 ordre.push(app);
@@ -189,10 +189,10 @@ PanelWindow {
     property string modeProjection: "interne"
     property int choixProjection: 0
     readonly property var modesProjection: [
-        { id: "interne", nom: "Écran du PC" },
-        { id: "dupliquer", nom: "Dupliquer" },
-        { id: "etendre", nom: "Étendre" },
-        { id: "externe", nom: "Projecteur seul" }
+        { id: "interne", nom: Langue.t("Écran du PC") },
+        { id: "dupliquer", nom: Langue.t("Dupliquer") },
+        { id: "etendre", nom: Langue.t("Étendre") },
+        { id: "externe", nom: Langue.t("Projecteur seul") }
     ]
 
     property int externesAvant: 0
@@ -286,7 +286,7 @@ PanelWindow {
                     e = JSON.parse(text);
                 } catch (err) {}
                 pastille.modeProjection = e.mode;
-                pastille.messageProjection = e.externes > 0 ? "" : "Aucun écran externe : branche un vidéoprojecteur ou un écran.";
+                pastille.messageProjection = e.externes > 0 ? "" : Langue.t("Aucun écran externe : branche un vidéoprojecteur ou un écran.");
                 pastille.choixProjection = Math.max(0, pastille.modesProjection.findIndex(m => m.id === e.mode));
                 pastille.mode = "projection";
                 minuteur.interval = e.externes > 0 ? 6000 : 3000;
@@ -374,7 +374,7 @@ PanelWindow {
     }
     function mettreAJour() {
         Quickshell.execDetached(["uwsm", "app", "--", "foot", "-T", "Mise à jour de Foyer", "sh", "-c",
-            '"$HOME/.local/share/foyer/bin/foyer" update; echo; read -r -p "Terminé. Entrée pour fermer." _']);
+            '"$HOME/.local/share/foyer/bin/foyer" update; echo; read -r -p Langue.t("Terminé. Entrée pour fermer.") _']);
         majDispo = 0;
     }
 
@@ -510,7 +510,7 @@ PanelWindow {
         onExited: code => {
             pastille.ejection = "";
             Quickshell.execDetached(["notify-send", "-i", "media-removable", code === 0 ? "Tu peux retirer « " + ejecteur.nom + " »" : "Éjection impossible",
-                code === 0 ? "Les fichiers sont bien écrits." : (erreurEjection.text.trim() || "Un fichier est peut-être encore ouvert.")]);
+                code === 0 ? Langue.t("Les fichiers sont bien écrits.") : (erreurEjection.text.trim() || Langue.t("Un fichier est peut-être encore ouvert."))]);
             lectureDisques.running = true;
         }
     }
@@ -670,20 +670,20 @@ PanelWindow {
                 spacing: 6
                 Temoin {
                     visible: pastille.micros.length > 0
-                    libelle: "Micro"
+                    libelle: Langue.t("Micro")
                     couleur: Theme.accent
                     applis: pastille.nomsApplis(pastille.micros)
                 }
                 Temoin {
                     visible: pastille.videos.length > 0 && !pastille.enregistre
-                    libelle: "Caméra / écran"
+                    libelle: Langue.t("Caméra / écran")
                     couleur: Theme.accentClair
                     applis: pastille.nomsApplis(pastille.videos)
                 }
                 Temoin {
                     visible: pastille.enregistre
                     cliquable: true
-                    libelle: "Enregistrement " + pastille.duree(pastille.secondesEnregistrement) + "  ■"
+                    libelle: Langue.t("Enregistrement ") + pastille.duree(pastille.secondesEnregistrement) + "  ■"
                     couleur: "#e5484d"
                     onClic: pastille.enregistrer(false)
                 }
@@ -691,7 +691,7 @@ PanelWindow {
                 Temoin {
                     visible: pastille.etatProjecteur !== ""
                     cliquable: true
-                    libelle: (pastille.etatProjecteur === "noir" ? "Projecteur noir" : "Projecteur figé") + "  ▶"
+                    libelle: (pastille.etatProjecteur === "noir" ? Langue.t("Projecteur noir") : Langue.t("Projecteur figé")) + "  ▶"
                     couleur: Theme.accent
                     onClic: pastille.projecteur.reprendre()
                 }
@@ -699,7 +699,7 @@ PanelWindow {
                 Temoin {
                     visible: pastille.presentation
                     cliquable: true
-                    libelle: "Présentation  ▾"
+                    libelle: Langue.t("Présentation  ▾")
                     couleur: Theme.bouton
                     sombre: false
                     onClic: pastille.ouvrirOutils()
@@ -710,7 +710,7 @@ PanelWindow {
                         required property var modelData
                         disquette: true
                         cliquable: true
-                        libelle: pastille.ejection === modelData.chemin ? "Éjection…" : (modelData.nom.length > 14 ? modelData.nom.slice(0, 13) + "…" : modelData.nom) + "  ⏏"
+                        libelle: pastille.ejection === modelData.chemin ? Langue.t("Éjection…") : (modelData.nom.length > 14 ? modelData.nom.slice(0, 13) + "…" : modelData.nom) + "  ⏏"
                         couleur: Theme.bouton
                         sombre: false
                         teinteDisquette: modelData.genre === "cle" ? Theme.accent : Theme.texte
@@ -720,7 +720,7 @@ PanelWindow {
                 Temoin {
                     visible: pastille.eveille && !pastille.presentation
                     cliquable: true
-                    libelle: "Éveillé"
+                    libelle: Langue.t("Éveillé")
                     couleur: Theme.bouton
                     sombre: false
                     onClic: pastille.eveille = false
@@ -794,7 +794,7 @@ PanelWindow {
             }
             Pilule {
                 visible: pastille.codeDe(pastille.notifCourante) !== ""
-                libelle: "Copier " + pastille.codeDe(pastille.notifCourante)
+                libelle: Langue.t("Copier ") + pastille.codeDe(pastille.notifCourante)
                 actif: true
                 onClic: {
                     pastille.copier(pastille.codeDe(pastille.notifCourante));
@@ -917,10 +917,10 @@ PanelWindow {
             }
             Repeater {
                 model: [
-                    { id: "noir", nom: "Écran noir", touche: "Super+Alt+B" },
-                    { id: "fige", nom: "Figer", touche: "Super+Alt+F" },
-                    { id: "loupe", nom: "Loupe", touche: "Super+Alt+Z" },
-                    { id: "fin", nom: "Fin", touche: "" }
+                    { id: "noir", nom: Langue.t("Écran noir"), touche: "Super+Alt+B" },
+                    { id: "fige", nom: Langue.t("Figer"), touche: "Super+Alt+F" },
+                    { id: "loupe", nom: Langue.t("Loupe"), touche: "Super+Alt+Z" },
+                    { id: "fin", nom: Langue.t("Fin"), touche: "" }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -982,14 +982,14 @@ PanelWindow {
                 spacing: 0
                 Layout.fillWidth: true
                 Text {
-                    text: "Batterie faible — " + Math.round(pastille.pctBatt * 100) + " %"
+                    text: Langue.t("Batterie faible — ") + Math.round(pastille.pctBatt * 100) + " %"
                     color: Theme.texte
                     font.family: Theme.police
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
                 }
                 Text {
-                    text: "Branche le chargeur"
+                    text: Langue.t("Branche le chargeur")
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 12
@@ -1003,7 +1003,7 @@ PanelWindow {
                 Text {
                     id: texteEco
                     anchors.centerIn: parent
-                    text: "Économie d'énergie"
+                    text: Langue.t("Économie d'énergie")
                     color: Theme.surAccent
                     font.family: Theme.police
                     font.pixelSize: 13
@@ -1044,7 +1044,7 @@ PanelWindow {
             height: 32
             spacing: 6
             Text {
-                text: "Notifications"
+                text: Langue.t("Notifications")
                 color: Theme.texte
                 font.family: Theme.police
                 font.pixelSize: 15
@@ -1052,12 +1052,12 @@ PanelWindow {
                 Layout.fillWidth: true
             }
             Pilule {
-                libelle: pastille.nePasDeranger ? "Ne pas déranger : oui" : "Ne pas déranger"
+                libelle: pastille.nePasDeranger ? Langue.t("Ne pas déranger : oui") : Langue.t("Ne pas déranger")
                 actif: pastille.nePasDeranger
                 onClic: pastille.nePasDeranger = !pastille.nePasDeranger
             }
             Pilule {
-                libelle: "Tout effacer"
+                libelle: Langue.t("Tout effacer")
                 onClic: {
                     for (const n of pastille.notifications.slice())
                         n.dismiss();
@@ -1069,7 +1069,7 @@ PanelWindow {
             visible: pastille.notifications.length === 0
             anchors.horizontalCenter: parent.horizontalCenter
             y: entetePanneau.y + entetePanneau.height + 22
-            text: "Aucune notification"
+            text: Langue.t("Aucune notification")
             color: Theme.discret
             font.family: Theme.police
             font.pixelSize: 13
@@ -1111,7 +1111,7 @@ PanelWindow {
                     Item { Layout.fillWidth: true }
                     Text {
                         visible: (elementListe.modelData.nombre || 0) > 1
-                        text: "Effacer"
+                        text: Langue.t("Effacer")
                         color: Theme.discret
                         font.family: Theme.police
                         font.pixelSize: 11
@@ -1200,13 +1200,13 @@ PanelWindow {
                             spacing: 6
                             Pilule {
                                 visible: carteNotif.code !== ""
-                                libelle: "Copier " + carteNotif.code
+                                libelle: Langue.t("Copier ") + carteNotif.code
                                 actif: true
                                 onClic: pastille.copier(carteNotif.code)
                             }
                             Pilule {
                                 visible: carteNotif.lien !== ""
-                                libelle: "Ouvrir le lien"
+                                libelle: Langue.t("Ouvrir le lien")
                                 onClic: {
                                     Quickshell.execDetached(["xdg-open", carteNotif.lien]);
                                     pastille.historique = false;

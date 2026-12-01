@@ -10,6 +10,23 @@ mkdir -p "$FOYER_ETAT"
 
 _ecrire() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$FOYER_JOURNAL"; }
 etape()   { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; _ecrire "== $*"; }
+# Langue de l'interface : ~/.config/foyer/langue (« fr » ou « en »), sinon celle
+# du système. t "texte français" rend le texte dans cette langue
+# (traductions : defaults/langues/<code>.json, le français sert de clé).
+langue_foyer() {
+  local l
+  l="$( { tr -d '[:space:]' <"$FOYER_CONFIG/foyer/langue"; } 2>/dev/null || true)"
+  case "$l" in fr|en) echo "$l"; return ;; esac
+  case "${LANG:-}" in fr*) echo fr ;; *) echo en ;; esac
+}
+t() {
+  local f="${FOYER_DIR:-$HOME/.local/share/foyer}/defaults/langues/$(langue_foyer).json"
+  if [[ -f "$f" ]] && command -v jq >/dev/null; then
+    jq -r --arg k "$1" '.[$k] // $k' "$f"
+  else
+    printf '%s\n' "$1"
+  fi
+}
 info()    { printf '\033[1;34m  -> %s\033[0m\n' "$*"; _ecrire "   $*"; }
 avertir() { printf '\033[1;33m  !! %s\033[0m\n' "$*"; _ecrire "!! $*"; }
 succes()  { printf '\n\033[1;32m%s\033[0m\n' "$*"; _ecrire "OK $*"; }

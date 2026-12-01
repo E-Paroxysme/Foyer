@@ -22,12 +22,12 @@ CadreModule {
         evenements.forEach(e => j[e.date] = true);
         return j;
     }
-    readonly property var nomsMois: ["JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE"]
+    readonly property var nomsMois: [Langue.t("JANVIER"), Langue.t("FÉVRIER"), Langue.t("MARS"), Langue.t("AVRIL"), Langue.t("MAI"), Langue.t("JUIN"), Langue.t("JUILLET"), Langue.t("AOÛT"), Langue.t("SEPTEMBRE"), Langue.t("OCTOBRE"), Langue.t("NOVEMBRE"), Langue.t("DÉCEMBRE")]
     readonly property int decalage: (new Date(maintenant.getFullYear(), maintenant.getMonth(), 1).getDay() + 6) % 7
     readonly property int nbJours: new Date(maintenant.getFullYear(), maintenant.getMonth() + 1, 0).getDate()
 
     titre: cran === 0 ? "" : nomsMois[maintenant.getMonth()] + " " + maintenant.getFullYear()
-    detail: cran > 0 && aVenir.length ? aVenir.length + " À VENIR" : ""
+    detail: cran > 0 && aVenir.length ? aVenir.length + Langue.t(" À VENIR") : ""
     cliquable: true
     marge: cran === 0 ? 10 : 14
     signal ouvrirVue
@@ -56,7 +56,7 @@ CadreModule {
     }
     function texteRdv(e) {
         if (!e) return "";
-        const jour = e.date === aujourdhui ? "" : (Qt.locale("fr_FR").toString(new Date(e.date + "T12:00"), "ddd d").replace(".", "") + " ");
+        const jour = e.date === aujourdhui ? "" : (Qt.locale(Langue.locale).toString(new Date(e.date + "T12:00"), "ddd d").replace(".", "") + " ");
         return jour + (e.journee ? "" : e.debut + " ") + e.titre;
     }
 
@@ -80,7 +80,7 @@ CadreModule {
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 6; color: Theme.accent }
                 Text {
                     anchors.centerIn: parent
-                    text: Qt.locale("fr_FR").toString(mod.maintenant, "MMM").replace(".", "").toUpperCase()
+                    text: Qt.locale(Langue.locale).toString(mod.maintenant, "MMM").replace(".", "").toUpperCase()
                     color: Theme.surAccent
                     font.family: Theme.policeMono
                     font.pixelSize: 8
@@ -101,7 +101,7 @@ CadreModule {
             Layout.fillWidth: true
             spacing: 2
             Text {
-                text: Qt.locale("fr_FR").toString(mod.maintenant, "dddd").toUpperCase()
+                text: Qt.locale(Langue.locale).toString(mod.maintenant, "dddd").toUpperCase()
                 color: mod.pale
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -109,7 +109,7 @@ CadreModule {
             }
             Text {
                 Layout.fillWidth: true
-                text: mod.aVenir.length ? mod.texteRdv(mod.aVenir[0]) : "Rien de prévu"
+                text: mod.aVenir.length ? mod.texteRdv(mod.aVenir[0]) : Langue.t("Rien de prévu")
                 color: mod.encre
                 font.family: Theme.police
                 font.pixelSize: 13
@@ -127,7 +127,7 @@ CadreModule {
         columns: 7
         readonly property real cote: Math.min(30, width / 7)
         Repeater {
-            model: ["L", "M", "M", "J", "V", "S", "D"]
+            model: Langue.initialesJours
             delegate: Text {
                 required property string modelData
                 width: grille.width / 7
@@ -203,7 +203,7 @@ CadreModule {
     }
     Text {
         visible: mod.cran === 2 && mod.aVenir.length === 0
-        text: "Aucun rendez-vous à venir ce mois-ci"
+        text: Langue.t("Aucun rendez-vous à venir ce mois-ci")
         color: mod.pale
         font.family: Theme.police
         font.pixelSize: 12

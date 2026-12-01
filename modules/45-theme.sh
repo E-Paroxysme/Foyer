@@ -64,6 +64,9 @@ utilisateur="${USER:-$(id -un)}"
 nom="$(jq -r '.compte.nom // ""' "$FOYER_CONFIG/foyer/reglages.json" 2>/dev/null || true)"
 [[ -n "$nom" ]] || nom="$(getent passwd "$utilisateur" | cut -d: -f5 | cut -d, -f1)"
 printf 'verrou.nom\t%s\nverrou.image\t%s\n' "${nom:-$utilisateur}" "$cache/verrou.png" >>"$valeurs"
+# Langue : consigne de l'écran de verrouillage et format de la date
+if [[ "$(langue_foyer)" == fr ]]; then locale_date=fr_FR.UTF-8; else locale_date=en_GB.UTF-8; fi
+printf 'verrou.consigne\t%s\nlangue.locale\t%s\n' "$(t "Tape ton mot de passe")" "$locale_date" >>"$valeurs"
 
 # Barre de titre du terminal : celle de hyprbars quand l'extension est active
 # (repère posé par le module barres), sinon celle de foot.

@@ -44,10 +44,10 @@ Item {
     readonly property string outilAgenda: home + "/.local/share/foyer/bin/foyer-agenda"
 
     readonly property var titres: ({
-        accueil: "Réglages", compte: "Compte", wifi: "Wi-Fi", bluetooth: "Bluetooth", son: "Son",
-        ecrans: "Écrans", energie: "Énergie", entrees: "Souris et clavier", notifications: "Notifications", theme: "Thème",
-        accessibilite: "Accessibilité", confidentialite: "Confidentialité", applications: "Applications",
-        agendas: "Agendas", systeme: "Système", imprimantes: "Imprimantes"
+        accueil: Langue.t("Réglages"), compte: Langue.t("Compte"), wifi: "Wi-Fi", bluetooth: "Bluetooth", son: Langue.t("Son"),
+        ecrans: Langue.t("Écrans"), energie: Langue.t("Énergie"), entrees: Langue.t("Souris et clavier"), notifications: Langue.t("Notifications"), theme: Langue.t("Thème"),
+        accessibilite: Langue.t("Accessibilité"), confidentialite: Langue.t("Confidentialité"), applications: Langue.t("Applications"),
+        agendas: Langue.t("Agendas"), systeme: Langue.t("Système"), imprimantes: Langue.t("Imprimantes")
     })
     // Icônes au trait (24×24) : Icones.js
     readonly property var icones: Icones.reglages
@@ -210,7 +210,7 @@ Item {
     }
     function octets(n) {
         if (!n) return "—";
-        const u = ["o", "Ko", "Mo", "Go", "To"];
+        const u = [Langue.fr ? "o" : "B", Langue.t("Ko"), Langue.t("Mo"), Langue.t("Go"), Langue.t("To")];
         let i = 0;
         while (n >= 1024 && i < 4) { n /= 1024; i++; }
         return (n >= 100 ? Math.round(n) : n.toFixed(1)).toString().replace(".", ",") + " " + u[i];
@@ -224,29 +224,29 @@ Item {
     function etatRubrique(cle) {
         switch (cle) {
         case "wifi": {
-            if (r("avion", false)) return "Mode avion";
+            if (r("avion", false)) return Langue.t("Mode avion");
             const c = (wifi.reseaux || []).find(w => w.connecte);
-            return wifi.actif ? (c ? c.nom : "Non connecté") : "Désactivé";
+            return wifi.actif ? (c ? c.nom : Langue.t("Non connecté")) : Langue.t("Désactivé");
         }
         case "bluetooth": {
             const c = (bt.appareils || []).filter(a => a.connecte);
-            return bt.actif ? (c.length ? c[0].nom + " connecté" : "Activé") : "Désactivé";
+            return bt.actif ? (c.length ? c[0].nom + Langue.t(" connecté") : Langue.t("Activé")) : Langue.t("Désactivé");
         }
         case "son": {
             const s = Pipewire.defaultAudioSink;
-            return s ? Math.round((s.audio ? s.audio.volume : 0) * 100) + " %" + (s.audio && s.audio.muted ? " · muet" : "") : "—";
+            return s ? Math.round((s.audio ? s.audio.volume : 0) * 100) + " %" + (s.audio && s.audio.muted ? Langue.t(" · muet") : "") : "—";
         }
-        case "ecrans": return r("nuit.mode", "non") !== "non" ? "Éclairage nocturne" : (ecrans.length > 1 ? ecrans.length + " écrans" : "Luminosité, taille");
-        case "energie": return batterie && batterie.isLaptopBattery ? "Batterie " + Math.round(batterie.percentage * 100) + " %" : "Veille, capot";
-        case "entrees": return "Pavé tactile, clavier";
-        case "notifications": return pastille && pastille.nePasDeranger ? "Ne pas déranger" : "Activées";
+        case "ecrans": return r("nuit.mode", "non") !== "non" ? Langue.t("Éclairage nocturne") : (ecrans.length > 1 ? ecrans.length + Langue.t(" écrans") : Langue.t("Luminosité, taille"));
+        case "energie": return batterie && batterie.isLaptopBattery ? Langue.t("Batterie ") + Math.round(batterie.percentage * 100) + " %" : Langue.t("Veille, capot");
+        case "entrees": return Langue.t("Pavé tactile, clavier");
+        case "notifications": return pastille && pastille.nePasDeranger ? Langue.t("Ne pas déranger") : Langue.t("Activées");
         case "theme": return (etat.theme ? etat.theme.base : "braise").replace(/^./, c => c.toUpperCase());
-        case "accessibilite": return Theme.animations ? "Texte, animations" : "Animations réduites";
-        case "confidentialite": return "Fichiers récents, corbeille";
-        case "applications": return "Par défaut, démarrage, applis web";
-        case "agendas": return "Agendas branchés";
-        case "systeme": return "Mises à jour, instantanés";
-        case "imprimantes": return "Imprimantes, scanners";
+        case "accessibilite": return Theme.animations ? Langue.t("Texte, animations") : Langue.t("Animations réduites");
+        case "confidentialite": return Langue.t("Fichiers récents, corbeille");
+        case "applications": return Langue.t("Par défaut, démarrage, applis web");
+        case "agendas": return Langue.t("Agendas branchés");
+        case "systeme": return Langue.t("Mises à jour, instantanés");
+        case "imprimantes": return Langue.t("Imprimantes, scanners");
         }
         return "";
     }
@@ -287,7 +287,7 @@ Item {
             }
             Text {
                 visible: reglages.page !== "accueil"
-                text: "Réglages ›"
+                text: Langue.t("Réglages ›")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 13
@@ -302,7 +302,7 @@ Item {
             Item { Layout.fillWidth: true }
             Text {
                 visible: reglages.page === "accueil"
-                text: "Tape aussi « wifi », « son »… dans la recherche"
+                text: Langue.t("Tape aussi « wifi », « son »… dans la recherche")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 12
@@ -386,7 +386,7 @@ Item {
                             font.weight: Font.DemiBold
                         }
                         Text {
-                            text: (reglages.etat.compte ? reglages.etat.compte.utilisateur : "") + " · photo, nom, mot de passe, fond d'écran"
+                            text: (reglages.etat.compte ? reglages.etat.compte.utilisateur : "") + Langue.t(" · photo, nom, mot de passe, fond d'écran")
                             color: Theme.discret
                             font.family: Theme.police
                             font.pixelSize: 13
@@ -479,13 +479,13 @@ Item {
                 Avatar { taille: 112; Layout.alignment: Qt.AlignHCenter; nom: reglages.etat.compte ? reglages.etat.compte.nom : ""; photo: reglages.etat.compte && reglages.etat.compte.photo ? reglages.etat.compte.photoChemin : "" }
                 Bouton {
                     Layout.alignment: Qt.AlignHCenter
-                    texte: "Changer la photo"
+                    texte: Langue.t("Changer la photo")
                     onClic: { reglages.choixImage = "photo"; reglages.lireImages(); }
                 }
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: "Aussi sur l'écran de verrouillage"
+                    text: Langue.t("Aussi sur l'écran de verrouillage")
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 11
@@ -496,7 +496,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 spacing: 10
-                Etiquette { texte: "Nom affiché" }
+                Etiquette { texte: Langue.t("Nom affiché") }
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 42
@@ -520,22 +520,27 @@ Item {
                         Keys.onEscapePressed: reglages.retour()
                     }
                 }
-                Ligne { titre: "Nom d'utilisateur"; valeur: reglages.etat.compte ? reglages.etat.compte.utilisateur : "" }
+                Ligne { titre: Langue.t("Nom d'utilisateur"); valeur: reglages.etat.compte ? reglages.etat.compte.utilisateur : "" }
                 Ligne {
-                    titre: "Mot de passe"
-                    bouton: "Changer…"
-                    onAction: reglages.terminal("Mot de passe", ["passwd"])
+                    titre: Langue.t("Mot de passe")
+                    bouton: Langue.t("Changer…")
+                    onAction: reglages.terminal(Langue.t("Mot de passe"), ["passwd"])
                 }
-                Ligne { titre: "Langue et clavier"; valeur: "Français · AZERTY" }
+                LigneSegments {
+                    titre: Langue.t("Langue de l'interface")
+                    choix: [{ nom: "Français", valeur: "fr" }, { nom: "English", valeur: "en" }]
+                    valeur: Langue.code
+                    onChoisi: v => reglages.agir(["langue", v], () => {}, Langue.t("Changement refusé."))
+                }
                 Ligne {
-                    titre: "Fond d'écran"
-                    bouton: "Changer"
+                    titre: Langue.t("Fond d'écran")
+                    bouton: Langue.t("Changer")
                     onAction: { reglages.choixImage = "fond"; reglages.lireImages(); }
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     Item { Layout.fillWidth: true }
-                    Bouton { texte: "Fond aux couleurs du thème"; onClic: reglages.agir(["fond", "theme"]) }
+                    Bouton { texte: Langue.t("Fond aux couleurs du thème"); onClic: reglages.agir(["fond", "theme"]) }
                 }
             }
         }
@@ -547,14 +552,14 @@ Item {
         ColumnLayout {
             spacing: 12
             Text {
-                text: reglages.choixImage === "photo" ? "Choisis une photo (elle sera recadrée en carré)" : "Choisis un fond d'écran"
+                text: reglages.choixImage === "photo" ? Langue.t("Choisis une photo (elle sera recadrée en carré)") : Langue.t("Choisis un fond d'écran")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 13
             }
             Text {
                 visible: reglages.images.length === 0
-                text: "Aucune image trouvée dans Images, Bureau ou Téléchargements."
+                text: Langue.t("Aucune image trouvée dans Images, Bureau ou Téléchargements.")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 14
@@ -593,7 +598,7 @@ Item {
                             onClicked: {
                                 const genre = reglages.choixImage;
                                 reglages.choixImage = "";
-                                reglages.agir([genre, vignette.modelData], () => reglages.lireEtat(), genre === "photo" ? "La photo n'a pas pu être changée." : "Le fond n'a pas pu être changé.");
+                                reglages.agir([genre, vignette.modelData], () => reglages.lireEtat(), genre === "photo" ? Langue.t("La photo n'a pas pu être changée.") : Langue.t("Le fond n'a pas pu être changé."));
                             }
                         }
                     }
@@ -610,16 +615,16 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Mode avion"
-                    aide: "Coupe le Wi-Fi et le Bluetooth d'un coup"
+                    titre: Langue.t("Mode avion")
+                    aide: Langue.t("Coupe le Wi-Fi et le Bluetooth d'un coup")
                     actif: reglages.r("avion", false)
                     onBascule: v => reglages.basculerAvion(v)
                 }
             }
-            Etiquette { texte: reglages.wifi.actif ? "Réseaux disponibles" : "Wi-Fi désactivé"; Layout.topMargin: 4 }
+            Etiquette { texte: reglages.wifi.actif ? Langue.t("Réseaux disponibles") : Langue.t("Wi-Fi désactivé"); Layout.topMargin: 4 }
             Text {
                 visible: reglages.wifi.actif && (reglages.wifi.reseaux || []).length === 0
-                text: "Recherche des réseaux…"
+                text: Langue.t("Recherche des réseaux…")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 14
@@ -667,7 +672,7 @@ Item {
                             elide: Text.ElideRight
                         }
                         Text {
-                            text: reseau.modelData.connecte ? "Connecté" : (reseau.modelData.connu ? "Enregistré" : "")
+                            text: reseau.modelData.connecte ? Langue.t("Connecté") : (reseau.modelData.connu ? Langue.t("Enregistré") : "")
                             color: reseau.modelData.connecte ? Theme.accentClair : Theme.discret
                             font.family: Theme.police
                             font.pixelSize: 12
@@ -680,7 +685,7 @@ Item {
                         }
                         Bouton {
                             visible: reseau.modelData.connu
-                            texte: "Oublier"
+                            texte: Langue.t("Oublier")
                             onClic: reglages.agir(["wifi-oublier", reseau.modelData.nom], () => reglages.lireWifi())
                         }
                     }
@@ -696,7 +701,7 @@ Item {
                                 return;
                             }
                             reglages.message = "";
-                            reglages.agir(["wifi-connecter", w.nom], () => reglages.lireWifi(), "Connexion à « " + w.nom + " » impossible.", "");
+                            reglages.agir(["wifi-connecter", w.nom], () => reglages.lireWifi(), Langue.t("Connexion à « ") + w.nom + Langue.t(" » impossible."), "");
                         }
                     }
                     RowLayout {
@@ -717,7 +722,7 @@ Item {
                                 anchors.fill: parent
                                 background: null
                                 echoMode: TextInput.Password
-                                placeholderText: "Mot de passe"
+                                placeholderText: Langue.t("Mot de passe")
                                 placeholderTextColor: Theme.discret
                                 color: Theme.texte
                                 font.family: Theme.police
@@ -729,21 +734,21 @@ Item {
                         }
                         Bouton {
                             id: connecter
-                            texte: "Se connecter"
+                            texte: Langue.t("Se connecter")
                             plein: true
                             onClic: {
                                 const nom = reseau.modelData.nom;
                                 reglages.saisieWifi = "";
                                 reglages.message = "";
-                                reglages.agir(["wifi-connecter", nom], () => reglages.lireWifi(), "Connexion à « " + nom + " » impossible : mot de passe ?", mdp.text);
+                                reglages.agir(["wifi-connecter", nom], () => reglages.lireWifi(), Langue.t("Connexion à « ") + nom + Langue.t(" » impossible : mot de passe ?"), mdp.text);
                             }
                         }
                     }
                 }
             }
             Lien {
-                texte: "Réglages avancés… (réseau caché, Wi-Fi d'entreprise, IP fixe)"
-                onClic: reglages.terminal("Réseau", ["nmtui"])
+                texte: Langue.t("Réglages avancés… (réseau caché, Wi-Fi d'entreprise, IP fixe)")
+                onClic: reglages.terminal(Langue.t("Réseau"), ["nmtui"])
             }
         }
     }
@@ -756,16 +761,16 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Mode avion"
-                    aide: "Coupe le Wi-Fi et le Bluetooth d'un coup"
+                    titre: Langue.t("Mode avion")
+                    aide: Langue.t("Coupe le Wi-Fi et le Bluetooth d'un coup")
                     actif: reglages.r("avion", false)
                     onBascule: v => reglages.basculerAvion(v)
                 }
             }
-            Etiquette { texte: "Mes appareils"; Layout.topMargin: 4 }
+            Etiquette { texte: Langue.t("Mes appareils"); Layout.topMargin: 4 }
             Text {
                 visible: reglages.bt.actif && (reglages.bt.appareils || []).filter(a => a.appaire).length === 0
-                text: "Aucun appareil appairé."
+                text: Langue.t("Aucun appareil appairé.")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 14
@@ -780,17 +785,17 @@ Item {
             RowLayout {
                 visible: reglages.bt.actif
                 Layout.topMargin: 8
-                Etiquette { texte: "À proximité" }
+                Etiquette { texte: Langue.t("À proximité") }
                 Item { Layout.fillWidth: true }
                 Bouton {
-                    texte: reglages.btRecherche ? "Recherche…" : "Rechercher"
+                    texte: reglages.btRecherche ? Langue.t("Recherche…") : Langue.t("Rechercher")
                     actif: !reglages.btRecherche
                     onClic: reglages.lireBt(true)
                 }
             }
             Text {
                 visible: reglages.bt.actif
-                text: reglages.btRecherche ? "Mets ton appareil en mode appairage…" : "Clique sur Rechercher, puis choisis l'appareil."
+                text: reglages.btRecherche ? Langue.t("Mets ton appareil en mode appairage…") : Langue.t("Clique sur Rechercher, puis choisis l'appareil.")
                 color: Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 13
@@ -812,7 +817,7 @@ Item {
     }
     function actionBt(act, m) {
         message = "";
-        agir(["bt-action", act, m.mac], () => reglages.lireBt(false), act === "appairer" ? "Appairage avec « " + m.nom + " » impossible." : "« " + m.nom + " » ne répond pas.");
+        agir(["bt-action", act, m.mac], () => reglages.lireBt(false), act === "appairer" ? Langue.t("Appairage avec « ") + m.nom + Langue.t(" » impossible.") : "« " + m.nom + Langue.t(" » ne répond pas."));
     }
     // ===================== Son =====================
     Component {
@@ -829,7 +834,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                Etiquette { texte: "Sortie" }
+                Etiquette { texte: Langue.t("Sortie") }
                 Repeater {
                     model: grilleSon.sorties
                     delegate: ChoixRadio {
@@ -867,7 +872,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                Etiquette { texte: "Entrée" }
+                Etiquette { texte: Langue.t("Entrée") }
                 Repeater {
                     model: grilleSon.entrees
                     delegate: ChoixRadio {
@@ -877,10 +882,10 @@ Item {
                         onClic: Pipewire.preferredDefaultAudioSource = modelData
                     }
                 }
-                Etiquette { texte: "Par application"; Layout.topMargin: 8 }
+                Etiquette { texte: Langue.t("Par application"); Layout.topMargin: 8 }
                 Text {
                     visible: grilleSon.applis.length === 0
-                    text: "Aucune application ne joue de son."
+                    text: Langue.t("Aucune application ne joue de son.")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 }
                 Repeater {
@@ -907,8 +912,8 @@ Item {
                 Layout.fillWidth: true
                 Layout.columnSpan: 2
                 LigneInter {
-                    titre: "Sons du système"
-                    aide: "Petit clic des touches, ouverture du hub, notifications, capture d'écran"
+                    titre: Langue.t("Sons du système")
+                    aide: Langue.t("Petit clic des touches, ouverture du hub, notifications, capture d'écran")
                     actif: Sons.actifs
                     onBascule: v => reglages.agir(["sons", v ? "oui" : "non"], () => { if (v) Sons.essayer("notification"); })
                 }
@@ -939,20 +944,20 @@ Item {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    Etiquette { texte: "Imprimantes"; Layout.fillWidth: true }
-                    Bouton { texte: "Actualiser"; onClic: reglages.lireImpression() }
+                    Etiquette { texte: Langue.t("Imprimantes"); Layout.fillWidth: true }
+                    Bouton { texte: Langue.t("Actualiser"); onClic: reglages.lireImpression() }
                     Bouton { texte: "+ Ajouter une imprimante"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "system-config-printer"]); reglages.fermer(); } }
                 }
                 Text {
                     visible: !reglages.impression
-                    text: "Recherche des imprimantes…"
+                    text: Langue.t("Recherche des imprimantes…")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 }
                 Text {
                     visible: !!reglages.impression && !colImp.d.service
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Le service d'impression (CUPS) n'est pas démarré. « foyer update » l'installe et le lance."
+                    text: Langue.t("Le service d'impression (CUPS) n'est pas démarré. « foyer update » l'installe et le lance.")
                     color: Theme.accentTexte; font.family: Theme.police; font.pixelSize: 12
                 }
                 Text {
@@ -976,22 +981,22 @@ Item {
                             Text { text: imp.modelData.nom.replace(/_/g, " "); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
                             Text { text: (imp.parDefaut ? "Par défaut · " : "") + (imp.modelData.etat || "—"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                         }
-                        Bouton { visible: !imp.parDefaut; texte: "Par défaut"; onClic: reglages.agir(["imprimante", "defaut", imp.modelData.nom], () => reglages.lireImpression()) }
-                        Bouton { texte: "Page de test"; onClic: reglages.agir(["imprimante", "test", imp.modelData.nom], () => reglages.message = "Page de test envoyée.", "Page de test impossible.") }
+                        Bouton { visible: !imp.parDefaut; texte: Langue.t("Par défaut"); onClic: reglages.agir(["imprimante", "defaut", imp.modelData.nom], () => reglages.lireImpression()) }
+                        Bouton { texte: Langue.t("Page de test"); onClic: reglages.agir(["imprimante", "test", imp.modelData.nom], () => reglages.message = Langue.t("Page de test envoyée."), Langue.t("Page de test impossible.")) }
                     }
                 }
             }
             Carte {
                 Layout.fillWidth: true
                 visible: !!reglages.impression && reglages.impression.travaux.length > 0
-                Etiquette { texte: "En cours d'impression" }
+                Etiquette { texte: Langue.t("En cours d'impression") }
                 Repeater {
                     model: reglages.impression ? reglages.impression.travaux : []
                     delegate: Ligne {
                         required property var modelData
                         titre: modelData.id
                         valeur: modelData.proprietaire
-                        bouton: "Annuler"
+                        bouton: Langue.t("Annuler")
                         onAction: reglages.agir(["imprimante", "annuler", modelData.id], () => reglages.lireImpression())
                     }
                 }
@@ -1000,14 +1005,14 @@ Item {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    Etiquette { texte: "Scanners"; Layout.fillWidth: true }
+                    Etiquette { texte: Langue.t("Scanners"); Layout.fillWidth: true }
                     Bouton { texte: "Numériser"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "simple-scan"]); reglages.fermer(); } }
                 }
                 Text {
                     visible: !!reglages.impression && reglages.impression.scanners.length === 0
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Aucun scanner détecté. Branche-le en USB ou allume-le sur le même réseau, puis « Actualiser »."
+                    text: Langue.t("Aucun scanner détecté. Branche-le en USB ou allume-le sur le même réseau, puis « Actualiser ».")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 }
                 Repeater {
@@ -1073,14 +1078,14 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Éclairage nocturne"
-                    choix: [{ nom: "Non", valeur: "non" }, { nom: "Le soir", valeur: "soir" }, { nom: "Toujours", valeur: "toujours" }]
+                    titre: Langue.t("Éclairage nocturne")
+                    choix: [{ nom: Langue.t("Non"), valeur: "non" }, { nom: Langue.t("Le soir"), valeur: "soir" }, { nom: Langue.t("Toujours"), valeur: "toujours" }]
                     valeur: reglages.r("nuit.mode", "non")
                     onChoisi: v => reglages.changerNuit("mode", v)
                 }
                 Text {
                     visible: reglages.r("nuit.mode", "non") === "soir"
-                    text: "De " + reglages.r("nuit.debut", "21:00") + " à " + reglages.r("nuit.fin", "07:00")
+                    text: Langue.t("De ") + reglages.r("nuit.debut", "21:00") + Langue.t(" à ") + reglages.r("nuit.fin", "07:00")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 }
                 ColumnLayout {
@@ -1104,13 +1109,13 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Taille de l'affichage"
-                    choix: [{ nom: "Auto", valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
+                    titre: Langue.t("Taille de l'affichage")
+                    choix: [{ nom: Langue.t("Auto"), valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
                     valeur: reglages.r("ecran.echelle", "auto")
                     onChoisi: v => reglages.agir(["entrees", "echelle=" + v], () => reglages.lireEtat())
                 }
             }
-            Etiquette { texte: reglages.ecrans.length > 1 ? reglages.ecrans.length + " écrans branchés" : "Écran"; Layout.topMargin: 4 }
+            Etiquette { texte: reglages.ecrans.length > 1 ? reglages.ecrans.length + Langue.t(" écrans branchés") : Langue.t("Écran"); Layout.topMargin: 4 }
             Repeater {
                 model: reglages.ecrans
                 delegate: Carte {
@@ -1125,7 +1130,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 1
                             Text {
-                                text: (carteEcran.modelData.interne ? "Écran du portable" : (carteEcran.modelData.description || carteEcran.modelData.nom))
+                                text: (carteEcran.modelData.interne ? Langue.t("Écran du portable") : (carteEcran.modelData.description || carteEcran.modelData.nom))
                                 color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; font.weight: Font.Medium
                             }
                             Text {
@@ -1141,8 +1146,8 @@ Item {
                     }
                     LigneSegments {
                         visible: !carteEcran.modelData.interne && reglages.ecrans.length > 1
-                        titre: "Place"
-                        choix: [{ nom: "À gauche", valeur: "auto-left" }, { nom: "À droite", valeur: "auto-right" }, { nom: "Au-dessus", valeur: "auto-up" }, { nom: "Recopie", valeur: "recopie" }]
+                        titre: Langue.t("Place")
+                        choix: [{ nom: Langue.t("À gauche"), valeur: "auto-left" }, { nom: Langue.t("À droite"), valeur: "auto-right" }, { nom: Langue.t("Au-dessus"), valeur: "auto-up" }, { nom: Langue.t("Recopie"), valeur: "recopie" }]
                         valeur: carteEcran.reg.recopie ? "recopie" : (carteEcran.reg.position || "auto-right")
                         onChoisi: v => reglages.changerEcran(carteEcran.modelData.nom, v === "recopie" ? ["recopie=" + carteEcran.principal] : ["recopie=", "position=" + v])
                     }
@@ -1167,8 +1172,8 @@ Item {
                         }
                     }
                     LigneSegments {
-                        titre: "Orientation"
-                        choix: [{ nom: "Normale", valeur: 0 }, { nom: "90°", valeur: 1 }, { nom: "180°", valeur: 2 }, { nom: "270°", valeur: 3 }]
+                        titre: Langue.t("Orientation")
+                        choix: [{ nom: Langue.t("Normale"), valeur: 0 }, { nom: "90°", valeur: 1 }, { nom: "180°", valeur: 2 }, { nom: "270°", valeur: 3 }]
                         valeur: carteEcran.reg.rotation !== undefined ? carteEcran.reg.rotation : carteEcran.modelData.rotation
                         onChoisi: v => reglages.changerEcran(carteEcran.modelData.nom, ["rotation=" + v])
                     }
@@ -1177,7 +1182,7 @@ Item {
             Text {
                 visible: reglages.ecrans.length <= 1
                 Layout.fillWidth: true
-                text: "Branche un vidéoprojecteur ou un second écran : il apparaîtra ici (recopie ou extension)."
+                text: Langue.t("Branche un vidéoprojecteur ou un second écran : il apparaîtra ici (recopie ou extension).")
                 color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 wrapMode: Text.Wrap
             }
@@ -1209,8 +1214,8 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Rester éveillé"
-                    aide: reglages.pastille && reglages.pastille.presentation ? "Déjà bloqué : mode présentation (écran externe branché)" : "Bloque la veille et l'extinction de l'écran jusqu'à ce que tu le coupes"
+                    titre: Langue.t("Rester éveillé")
+                    aide: reglages.pastille && reglages.pastille.presentation ? Langue.t("Déjà bloqué : mode présentation (écran externe branché)") : Langue.t("Bloque la veille et l'extinction de l'écran jusqu'à ce que tu le coupes")
                     actif: !!(reglages.pastille && reglages.pastille.eveille)
                     onBascule: v => { if (reglages.pastille) reglages.pastille.eveille = v; }
                 }
@@ -1218,20 +1223,20 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Éteindre l'écran après"
-                    choix: [{ nom: "2 min", valeur: 120 }, { nom: "5 min", valeur: 300 }, { nom: "10 min", valeur: 600 }, { nom: "Jamais", valeur: 0 }]
+                    titre: Langue.t("Éteindre l'écran après")
+                    choix: [{ nom: "2 min", valeur: 120 }, { nom: "5 min", valeur: 300 }, { nom: "10 min", valeur: 600 }, { nom: Langue.t("Jamais"), valeur: 0 }]
                     valeur: reglages.r("veille.ecran", 300)
                     onChoisi: v => reglages.changerVeille("ecran", v)
                 }
                 LigneSegments {
-                    titre: "Verrouiller après"
-                    choix: [{ nom: "5 min", valeur: 300 }, { nom: "10 min", valeur: 600 }, { nom: "30 min", valeur: 1800 }, { nom: "Jamais", valeur: 0 }]
+                    titre: Langue.t("Verrouiller après")
+                    choix: [{ nom: "5 min", valeur: 300 }, { nom: "10 min", valeur: 600 }, { nom: "30 min", valeur: 1800 }, { nom: Langue.t("Jamais"), valeur: 0 }]
                     valeur: reglages.r("veille.verrou", 600)
                     onChoisi: v => reglages.changerVeille("verrou", v)
                 }
                 LigneSegments {
-                    titre: "Mise en veille après"
-                    choix: [{ nom: "10 min", valeur: 600 }, { nom: "20 min", valeur: 1200 }, { nom: "1 h", valeur: 3600 }, { nom: "Jamais", valeur: 0 }]
+                    titre: Langue.t("Mise en veille après")
+                    choix: [{ nom: "10 min", valeur: 600 }, { nom: "20 min", valeur: 1200 }, { nom: "1 h", valeur: 3600 }, { nom: Langue.t("Jamais"), valeur: 0 }]
                     valeur: reglages.r("veille.suspension", 1200)
                     onChoisi: v => reglages.changerVeille("suspension", v)
                 }
@@ -1239,24 +1244,24 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Quand on ferme le capot"
-                    choix: [{ nom: "Veille", valeur: "veille" }, { nom: "Verrouiller", valeur: "verrou" }, { nom: "Rien", valeur: "rien" }]
+                    titre: Langue.t("Quand on ferme le capot")
+                    choix: [{ nom: Langue.t("Veille"), valeur: "veille" }, { nom: Langue.t("Verrouiller"), valeur: "verrou" }, { nom: Langue.t("Rien"), valeur: "rien" }]
                     valeur: reglages.energieEtat.capot
-                    onChoisi: v => reglages.agir(["capot", v], () => reglages.lireEnergie(), "Réglage du capot non appliqué (mot de passe refusé ?).")
+                    onChoisi: v => reglages.agir(["capot", v], () => reglages.lireEnergie(), Langue.t("Réglage du capot non appliqué (mot de passe refusé ?)."))
                 }
                 LigneSegments {
                     visible: (reglages.etat.energie || "") !== ""
-                    titre: "Mode d'énergie"
-                    choix: [{ nom: "Économie", valeur: "power-saver" }, { nom: "Équilibré", valeur: "balanced" }, { nom: "Performance", valeur: "performance" }]
+                    titre: Langue.t("Mode d'énergie")
+                    choix: [{ nom: Langue.t("Économie"), valeur: "power-saver" }, { nom: Langue.t("Équilibré"), valeur: "balanced" }, { nom: Langue.t("Performance"), valeur: "performance" }]
                     valeur: reglages.etat.energie || ""
-                    onChoisi: v => reglages.agir(["energie", v], () => reglages.lireEtat(), "Ce mode n'est pas disponible sur cet ordinateur.")
+                    onChoisi: v => reglages.agir(["energie", v], () => reglages.lireEtat(), Langue.t("Ce mode n'est pas disponible sur cet ordinateur."))
                 }
                 LigneInter {
                     visible: reglages.energieEtat.limiteDisponible
-                    titre: "Préserver la batterie"
-                    aide: "Arrête la charge à 80 % (le mot de passe est demandé)"
+                    titre: Langue.t("Préserver la batterie")
+                    aide: Langue.t("Arrête la charge à 80 % (le mot de passe est demandé)")
                     actif: reglages.energieEtat.limite !== null && reglages.energieEtat.limite < 100
-                    onBascule: v => reglages.agir(["limite-charge", v ? 80 : 100], () => reglages.lireEnergie(), "Limite de charge non appliquée.")
+                    onBascule: v => reglages.agir(["limite-charge", v ? 80 : 100], () => reglages.lireEnergie(), Langue.t("Limite de charge non appliquée."))
                 }
             }
             Carte {
@@ -1267,7 +1272,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         readonly property var b: reglages.batterie
-                        text: b ? "Batterie · " + Math.round(b.percentage * 100) + " %" + (b.timeToEmpty > 0 ? " · environ " + Math.floor(b.timeToEmpty / 3600) + " h " + String(Math.floor((b.timeToEmpty % 3600) / 60)).padStart(2, "0") : (b.timeToFull > 0 ? " · en charge" : "")) : ""
+                        text: b ? Langue.t("Batterie · ") + Math.round(b.percentage * 100) + " %" + (b.timeToEmpty > 0 ? Langue.t(" · environ ") + Math.floor(b.timeToEmpty / 3600) + " h " + String(Math.floor((b.timeToEmpty % 3600) / 60)).padStart(2, "0") : (b.timeToFull > 0 ? Langue.t(" · en charge") : "")) : ""
                         color: Theme.texte; font.family: Theme.police; font.pixelSize: 14
                     }
                     Rectangle {
@@ -1307,7 +1312,7 @@ Item {
                     Text { text: "Vitesse du pointeur"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
                     Text {
                         readonly property real s: reglages.r("entrees.sensibilite", 0)
-                        text: s === 0 ? "normale" : (s < 0 ? "plus lente" : "plus rapide")
+                        text: s === 0 ? "normale" : (s < 0 ? Langue.t("plus lente") : Langue.t("plus rapide"))
                         color: Theme.discret; font.family: Theme.police; font.pixelSize: 13
                     }
                 }
@@ -1318,14 +1323,14 @@ Item {
                     onLache: v => reglages.changerEntree("sensibilite", Math.round(v * 10) / 10)
                 }
                 LigneInter {
-                    titre: "Défilement naturel"
-                    aide: "Le contenu suit les doigts, comme sur un téléphone"
+                    titre: Langue.t("Défilement naturel")
+                    aide: Langue.t("Le contenu suit les doigts, comme sur un téléphone")
                     actif: reglages.r("entrees.defilementNaturel", true)
                     onBascule: v => reglages.changerEntree("defilementNaturel", v)
                 }
                 LigneInter {
-                    titre: "Toucher pour cliquer"
-                    aide: "Une tape sur le pavé tactile vaut un clic"
+                    titre: Langue.t("Toucher pour cliquer")
+                    aide: Langue.t("Une tape sur le pavé tactile vaut un clic")
                     actif: reglages.r("entrees.tapClic", true)
                     onBascule: v => reglages.changerEntree("tapClic", v)
                 }
@@ -1333,8 +1338,8 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Répétition des touches"
-                    choix: [{ nom: "Lente", valeur: 25 }, { nom: "Normale", valeur: 35 }, { nom: "Rapide", valeur: 50 }]
+                    titre: Langue.t("Répétition des touches")
+                    choix: [{ nom: Langue.t("Lente"), valeur: 25 }, { nom: Langue.t("Normale"), valeur: 35 }, { nom: Langue.t("Rapide"), valeur: 50 }]
                     valeur: reglages.r("entrees.vitesseRepetition", 35)
                     onChoisi: v => reglages.changerEntree("vitesseRepetition", v)
                 }
@@ -1343,7 +1348,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
                     property bool ajout: false
-                    readonly property var noms: ({ "fr": "Français (AZERTY)", "fr(bepo)": "Français (BÉPO)", "fr(oss)": "Français (variante)", "us": "Anglais (QWERTY)", "us(intl)": "Anglais international", "gb": "Anglais (Royaume-Uni)", "de": "Allemand", "es": "Espagnol", "it": "Italien", "ch(fr)": "Suisse romand", "be": "Belge", "ca(fr)": "Canadien français", "ar": "Arabe", "ru": "Russe" })
+                    readonly property var noms: ({ "fr": Langue.t("Français (AZERTY)"), "fr(bepo)": Langue.t("Français (BÉPO)"), "fr(oss)": Langue.t("Français (variante)"), "us": Langue.t("Anglais (QWERTY)"), "us(intl)": Langue.t("Anglais international"), "gb": Langue.t("Anglais (Royaume-Uni)"), "de": Langue.t("Allemand"), "es": Langue.t("Espagnol"), "it": Langue.t("Italien"), "ch(fr)": Langue.t("Suisse romand"), "be": Langue.t("Belge"), "ca(fr)": Langue.t("Canadien français"), "ar": Langue.t("Arabe"), "ru": Langue.t("Russe") })
                     readonly property var actives: (reglages.r("entrees.dispositions", [{ code: "fr", variante: "" }])).map(d => d.code + (d.variante ? "(" + d.variante + ")" : ""))
                     RowLayout {
                         Layout.fillWidth: true
@@ -1362,7 +1367,7 @@ Item {
                                 onClic: if (colClavier.actives.length > 1) reglages.changerClavier(colClavier.actives.filter((x, i) => i !== index))
                             }
                         }
-                        Bouton { texte: "+ Ajouter"; onClic: colClavier.ajout = !colClavier.ajout }
+                        Bouton { texte: Langue.t("+ Ajouter"); onClic: colClavier.ajout = !colClavier.ajout }
                     }
                     Flow {
                         visible: colClavier.ajout
@@ -1378,7 +1383,7 @@ Item {
                         }
                     }
                 }
-                Ligne { titre: "Raccourcis"; valeur: "Super : hub · Super+Entrée : terminal · Super+Q : fermer" }
+                Ligne { titre: Langue.t("Raccourcis"); valeur: Langue.t("Super : hub · Super+Entrée : terminal · Super+Q : fermer") }
             }
         }
     }
@@ -1407,22 +1412,22 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Ne pas déranger"
-                    aide: "Les notifications arrivent dans l'historique sans s'afficher (sauf les urgentes)"
+                    titre: Langue.t("Ne pas déranger")
+                    aide: Langue.t("Les notifications arrivent dans l'historique sans s'afficher (sauf les urgentes)")
                     actif: !!(reglages.pastille && reglages.pastille.nePasDeranger)
                     onBascule: v => { if (reglages.pastille) reglages.pastille.nePasDeranger = v; }
                 }
                 Ligne {
-                    titre: "Historique"
-                    valeur: reglages.pastille ? (reglages.pastille.nonLues + " non lue" + (reglages.pastille.nonLues > 1 ? "s" : "")) : ""
-                    bouton: "Ouvrir"
+                    titre: Langue.t("Historique")
+                    valeur: reglages.pastille ? (reglages.pastille.nonLues + Langue.t(" non lue") + (reglages.pastille.nonLues > 1 ? "s" : "")) : ""
+                    bouton: Langue.t("Ouvrir")
                     onAction: {
                         reglages.fermer();
                         Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "pastille", "historique"]);
                     }
                 }
-                Ligne { titre: "Durée d'affichage"; valeur: "5 secondes" }
-                Ligne { titre: "Rappels de l'agenda"; valeur: "15 minutes avant" }
+                Ligne { titre: Langue.t("Durée d'affichage"); valeur: Langue.t("5 secondes") }
+                Ligne { titre: Langue.t("Rappels de l'agenda"); valeur: Langue.t("15 minutes avant") }
             }
         }
     }
@@ -1437,7 +1442,7 @@ Item {
             readonly property string base: reglages.etat.theme ? reglages.etat.theme.base : "braise"
             Carte {
                 Layout.fillWidth: true
-                Etiquette { texte: "Thème" }
+                Etiquette { texte: Langue.t("Thème") }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -1479,7 +1484,7 @@ Item {
                         }
                     }
                 }
-                Etiquette { texte: "Couleur d'accent"; Layout.topMargin: 4 }
+                Etiquette { texte: Langue.t("Couleur d'accent"); Layout.topMargin: 4 }
                 Row {
                     spacing: 8
                     Repeater {
@@ -1513,7 +1518,7 @@ Item {
             }
             Carte {
                 Layout.fillWidth: true
-                Etiquette { texte: "Apparence" }
+                Etiquette { texte: Langue.t("Apparence") }
                 RowLayout {
                     Layout.fillWidth: true
                     Text { text: "Transparence du panneau"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
@@ -1540,21 +1545,21 @@ Item {
                     }
                 }
                 LigneInter {
-                    titre: "Animations"
-                    aide: "Pastille, calendrier, transitions"
+                    titre: Langue.t("Animations")
+                    aide: Langue.t("Pastille, calendrier, transitions")
                     actif: Theme.animations
                     onBascule: v => reglages.changerTheme(["animations.actives=" + v])
                 }
                 LigneInter {
-                    titre: "Profil économe"
-                    aide: "Moins d'effets, pour les ordinateurs modestes"
+                    titre: Langue.t("Profil économe")
+                    aide: Langue.t("Moins d'effets, pour les ordinateurs modestes")
                     actif: Theme.eco
                     onBascule: v => reglages.changerTheme(["eco=" + (v ? 1 : 0)])
                 }
             }
             Carte {
                 Layout.fillWidth: true
-                Etiquette { texte: "Disposition du hub" }
+                Etiquette { texte: Langue.t("Disposition du hub") }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 16
@@ -1563,31 +1568,31 @@ Item {
                         Layout.alignment: Qt.AlignTop
                         spacing: 10
                         LigneSegments {
-                            titre: "En-tête"
-                            choix: [{ nom: "Compacte", valeur: "compacte" }, { nom: "Ligne", valeur: "ligne" }, { nom: "Centrée", valeur: "centree" }]
+                            titre: Langue.t("En-tête")
+                            choix: [{ nom: Langue.t("Compacte"), valeur: "compacte" }, { nom: Langue.t("Ligne"), valeur: "ligne" }, { nom: Langue.t("Centrée"), valeur: "centree" }]
                             valeur: reglages.disposition.entete || "compacte"
                             onChoisi: v => reglages.changerDisposition("entete", v)
                         }
                         LigneSegments {
-                            titre: "Fenêtres"
-                            choix: [{ nom: "Titres", valeur: "titres" }, { nom: "Segments", valeur: "segments" }, { nom: "Badges", valeur: "badges" }]
+                            titre: Langue.t("Fenêtres")
+                            choix: [{ nom: Langue.t("Titres"), valeur: "titres" }, { nom: Langue.t("Segments"), valeur: "segments" }, { nom: Langue.t("Badges"), valeur: "badges" }]
                             valeur: reglages.disposition.bureaux || "titres"
                             onChoisi: v => reglages.changerDisposition("bureaux", v)
                         }
                         LigneSegments {
-                            titre: "Égaliseur"
-                            choix: [{ nom: "Colonnes", valeur: "colonnes" }, { nom: "Aucun", valeur: "aucun" }]
+                            titre: Langue.t("Égaliseur")
+                            choix: [{ nom: Langue.t("Colonnes"), valeur: "colonnes" }, { nom: Langue.t("Aucun"), valeur: "aucun" }]
                             valeur: reglages.disposition.visualiseur || "colonnes"
                             onChoisi: v => reglages.changerDisposition("visualiseur", v)
                         }
                         LigneInter {
-                            titre: "Lecteur de musique"
+                            titre: Langue.t("Lecteur de musique")
                             aide: ""
                             actif: !reglages.disposition.widgets || reglages.disposition.widgets.musique !== false
                             onBascule: v => reglages.changerDisposition("widgets.musique", v ? 1 : 0)
                         }
                         LigneInter {
-                            titre: "Fenêtres ouvertes"
+                            titre: Langue.t("Fenêtres ouvertes")
                             aide: ""
                             actif: !reglages.disposition.widgets || reglages.disposition.widgets.fenetres !== false
                             onBascule: v => reglages.changerDisposition("widgets.fenetres", v ? 1 : 0)
@@ -1598,13 +1603,13 @@ Item {
                             Layout.topMargin: 4
                             spacing: 10
                             Bouton {
-                                texte: "Modifier le hub…"
+                                texte: Langue.t("Modifier le hub…")
                                 plein: true
                                 onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "hub", "modifier"])
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Glisser les modules, tailles, position (Super+Maj+E)"
+                                text: Langue.t("Glisser les modules, tailles, position (Super+Maj+E)")
                                 wrapMode: Text.WordWrap
                                 color: Theme.discret
                                 font.family: Theme.police
@@ -1615,7 +1620,7 @@ Item {
                     ColumnLayout {
                         Layout.alignment: Qt.AlignTop
                         spacing: 6
-                        Etiquette { texte: "Aperçu" }
+                        Etiquette { texte: Langue.t("Aperçu") }
                         ApercuHub {
                             entete: reglages.disposition.entete || "compacte"
                             bureaux: reglages.disposition.bureaux || "titres"
@@ -1629,7 +1634,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Item { Layout.fillWidth: true }
-                Bouton { texte: "Revenir au thème d'origine"; onClic: reglages.changerTheme(["reinitialiser=1", "eco=0"]) }
+                Bouton { texte: Langue.t("Revenir au thème d'origine"); onClic: reglages.changerTheme(["reinitialiser=1", "eco=0"]) }
             }
         }
     }
@@ -1645,7 +1650,7 @@ Item {
         agir(["disposition", cle + "=" + v]);
     }
     function changerTheme(args) {
-        agir(["theme"].concat(args), () => reglages.lireEtat(), "Le thème n'a pas pu être appliqué.");
+        agir(["theme"].concat(args), () => reglages.lireEtat(), Langue.t("Le thème n'a pas pu être appliqué."));
     }
 
     // ===================== Accessibilité =====================
@@ -1656,26 +1661,26 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneSegments {
-                    titre: "Taille du texte des applications"
-                    choix: [{ nom: "Petit", valeur: 10 }, { nom: "Normal", valeur: 11 }, { nom: "Grand", valeur: 13 }, { nom: "Très grand", valeur: 15 }]
+                    titre: Langue.t("Taille du texte des applications")
+                    choix: [{ nom: Langue.t("Petit"), valeur: 10 }, { nom: Langue.t("Normal"), valeur: 11 }, { nom: Langue.t("Grand"), valeur: 13 }, { nom: Langue.t("Très grand"), valeur: 15 }]
                     valeur: Theme.v("police.taille", 11)
                     onChoisi: v => reglages.changerTheme(["police.taille=" + v])
                 }
                 LigneSegments {
-                    titre: "Taille de tout l'affichage"
-                    choix: [{ nom: "Auto", valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
+                    titre: Langue.t("Taille de tout l'affichage")
+                    choix: [{ nom: Langue.t("Auto"), valeur: "auto" }, { nom: "100 %", valeur: 1 }, { nom: "125 %", valeur: 1.25 }, { nom: "150 %", valeur: 1.5 }, { nom: "200 %", valeur: 2 }]
                     valeur: reglages.r("ecran.echelle", "auto")
                     onChoisi: v => reglages.agir(["entrees", "echelle=" + v], () => reglages.lireEtat())
                 }
                 LigneInter {
-                    titre: "Réduire les animations"
-                    aide: "Tout apparaît sans mouvement"
+                    titre: Langue.t("Réduire les animations")
+                    aide: Langue.t("Tout apparaît sans mouvement")
                     actif: !Theme.animations
                     onBascule: v => reglages.changerTheme(["animations.actives=" + !v])
                 }
                 LigneInter {
-                    titre: "Panneaux opaques"
-                    aide: "Plus de contraste : le fond ne transparaît plus"
+                    titre: Langue.t("Panneaux opaques")
+                    aide: Langue.t("Plus de contraste : le fond ne transparaît plus")
                     actif: Theme.v("transparence.panneau", 0.86) >= 0.99
                     onBascule: v => reglages.changerTheme(["transparence.panneau=" + (v ? "1" : "null")])
                 }
@@ -1691,52 +1696,52 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Se souvenir des fichiers récents"
-                    aide: "Liste des derniers fichiers ouverts dans les applications"
+                    titre: Langue.t("Se souvenir des fichiers récents")
+                    aide: Langue.t("Liste des derniers fichiers ouverts dans les applications")
                     actif: reglages.etat.confidentialite ? reglages.etat.confidentialite.recents : true
                     onBascule: v => reglages.agir(["confidentialite", "recents=" + (v ? 1 : 0)], () => reglages.lireEtat())
                 }
                 LigneInter {
-                    titre: "Vider la corbeille automatiquement"
-                    aide: "Les fichiers de plus de 30 jours sont supprimés"
+                    titre: Langue.t("Vider la corbeille automatiquement")
+                    aide: Langue.t("Les fichiers de plus de 30 jours sont supprimés")
                     actif: reglages.etat.confidentialite ? reglages.etat.confidentialite.corbeille : false
                     onBascule: v => reglages.agir(["confidentialite", "corbeille=" + (v ? 1 : 0)], () => reglages.lireEtat())
                 }
                 Ligne {
-                    titre: "Historique du presse-papier"
-                    valeur: "Vidé à chaque ouverture de session"
-                    bouton: "Vider maintenant"
+                    titre: Langue.t("Historique du presse-papier")
+                    valeur: Langue.t("Vidé à chaque ouverture de session")
+                    bouton: Langue.t("Vider maintenant")
                     onAction: reglages.agir(["confidentialite", "presse-papier=1"])
                 }
                 Ligne {
-                    titre: "Micro, caméra, partage d'écran"
-                    valeur: "Signalés par la pastille dès qu'ils servent"
+                    titre: Langue.t("Micro, caméra, partage d'écran")
+                    valeur: Langue.t("Signalés par la pastille dès qu'ils servent")
                 }
             }
             // DNS : qui voit les sites que tu visites
             Carte {
                 Layout.fillWidth: true
-                Etiquette { texte: "Noms des sites (DNS)" }
+                Etiquette { texte: Langue.t("Noms des sites (DNS)") }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 12
-                    text: "Souple : chiffré vers Quad9 quand le réseau le permet, sinon en clair, Internet ne coupe jamais. Strict : toujours chiffré, mais plus rien ne marche si le réseau le bloque. Réseau : celui de la box ou du Wi-Fi, utile pour les Wi-Fi d'hôtel ou de gare à page de connexion."
+                    text: Langue.t("Souple : chiffré vers Quad9 quand le réseau le permet, sinon en clair, Internet ne coupe jamais. Strict : toujours chiffré, mais plus rien ne marche si le réseau le bloque. Réseau : celui de la box ou du Wi-Fi, utile pour les Wi-Fi d'hôtel ou de gare à page de connexion.")
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
                     readonly property string mode: reglages.etat.confidentialite ? (reglages.etat.confidentialite.dns || "souple") : "souple"
                     Repeater {
-                        model: [["souple", "Souple"], ["strict", "Strict"], ["reseau", "Réseau"]]
+                        model: [["souple", Langue.t("Souple")], ["strict", Langue.t("Strict")], ["reseau", Langue.t("Réseau")]]
                         delegate: Bouton {
                             required property var modelData
                             Layout.fillWidth: true
                             texte: modelData[1]
                             plein: parent.mode === modelData[0]
-                            onClic: reglages.agir(["confidentialite", "dns=" + modelData[0]], () => reglages.lireEtat(), "Changement refusé.")
+                            onClic: reglages.agir(["confidentialite", "dns=" + modelData[0]], () => reglages.lireEtat(), Langue.t("Changement refusé."))
                         }
                     }
                 }
@@ -1752,15 +1757,15 @@ Item {
             spacing: 6
             property string ouvert: ""
             readonly property var genres: [
-                { cle: "navigateur", nom: "Navigateur web", cat: ["WebBrowser"] },
-                { cle: "courriel", nom: "Courriel", cat: ["Email"] },
-                { cle: "fichiers", nom: "Fichiers", cat: ["FileManager"] },
-                { cle: "pdf", nom: "Documents PDF", cat: ["Viewer", "Office"] },
-                { cle: "images", nom: "Images", cat: ["Graphics", "Viewer"] },
-                { cle: "musique", nom: "Musique", cat: ["Audio", "Music"] },
-                { cle: "video", nom: "Vidéos", cat: ["Video"] }
+                { cle: "navigateur", nom: Langue.t("Navigateur web"), cat: ["WebBrowser"] },
+                { cle: "courriel", nom: Langue.t("Courriel"), cat: ["Email"] },
+                { cle: "fichiers", nom: Langue.t("Fichiers"), cat: ["FileManager"] },
+                { cle: "pdf", nom: Langue.t("Documents PDF"), cat: ["Viewer", "Office"] },
+                { cle: "images", nom: Langue.t("Images"), cat: ["Graphics", "Viewer"] },
+                { cle: "musique", nom: Langue.t("Musique"), cat: ["Audio", "Music"] },
+                { cle: "video", nom: Langue.t("Vidéos"), cat: ["Video"] }
             ]
-            Etiquette { texte: "Par défaut" }
+            Etiquette { texte: Langue.t("Par défaut") }
             Repeater {
                 model: colDefauts.genres
                 delegate: Rectangle {
@@ -1804,17 +1809,17 @@ Item {
                         }
                         Text {
                             visible: genre.candidats.length === 0
-                            text: "Aucune application installée pour ça."
+                            text: Langue.t("Aucune application installée pour ça.")
                             color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                         }
                     }
                 }
             }
 
-            Etiquette { texte: "Au démarrage de la session"; Layout.topMargin: 10 }
+            Etiquette { texte: Langue.t("Au démarrage de la session"); Layout.topMargin: 10 }
             Text {
                 visible: reglages.demarrage.length === 0
-                text: "Aucune application ne s'ouvre toute seule."
+                text: Langue.t("Aucune application ne s'ouvre toute seule.")
                 color: Theme.discret; font.family: Theme.police; font.pixelSize: 13
             }
             Repeater {
@@ -1831,7 +1836,7 @@ Item {
                         anchors.rightMargin: 8
                         Text { text: parent.parent.modelData.nom; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
                         Bouton {
-                            texte: "Retirer"
+                            texte: Langue.t("Retirer")
                             onClic: reglages.agir(["demarrage", "retirer", parent.parent.modelData.id], () => reglages.lireDemarrage())
                         }
                     }
@@ -1842,7 +1847,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 6
                 property bool ouvert: false
-                Bouton { texte: ajoutDemarrage.ouvert ? "Fermer la liste" : "+ Ouvrir une application au démarrage"; onClic: ajoutDemarrage.ouvert = !ajoutDemarrage.ouvert }
+                Bouton { texte: ajoutDemarrage.ouvert ? Langue.t("Fermer la liste") : Langue.t("+ Ouvrir une application au démarrage"); onClic: ajoutDemarrage.ouvert = !ajoutDemarrage.ouvert }
                 Flow {
                     visible: ajoutDemarrage.ouvert
                     Layout.fillWidth: true
@@ -1852,17 +1857,17 @@ Item {
                         delegate: Bouton {
                             required property var modelData
                             texte: modelData.name
-                            onClic: { ajoutDemarrage.ouvert = false; reglages.agir(["demarrage", "ajouter", modelData.id], () => reglages.lireDemarrage(), "Impossible d'ajouter cette application."); }
+                            onClic: { ajoutDemarrage.ouvert = false; reglages.agir(["demarrage", "ajouter", modelData.id], () => reglages.lireDemarrage(), Langue.t("Impossible d'ajouter cette application.")); }
                         }
                     }
                 }
             }
 
             // --- Applis web : un site dans sa propre fenêtre, comme une appli ---
-            Etiquette { texte: "Applis web"; Layout.topMargin: 10 }
+            Etiquette { texte: Langue.t("Applis web"); Layout.topMargin: 10 }
             Text {
                 Layout.fillWidth: true
-                text: "Un site (Pronote, ENT, Office…) ouvert dans sa propre fenêtre, sans onglets ni barre d'adresse, avec son icône dans le hub, la recherche et Alt+Tab. Sa connexion est gardée à part de ton navigateur."
+                text: Langue.t("Un site (messagerie, Office, outil de travail…) ouvert dans sa propre fenêtre, sans onglets ni barre d'adresse, avec son icône dans le hub, la recherche et Alt+Tab. Sa connexion est gardée à part de ton navigateur.")
                 wrapMode: Text.WordWrap
                 color: Theme.discret
                 font.family: Theme.police
@@ -1876,7 +1881,7 @@ Item {
                     Ligne {
                         titre: modelData.nom
                         valeur: modelData.url.replace(/^https?:\/\//, "").replace(/\/$/, "")
-                        bouton: "Retirer"
+                        bouton: Langue.t("Retirer")
                         onAction: reglages.agirCmd([reglages.outilWeb, "retirer", modelData.id], () => reglages.lireWebapps())
                     }
                 }
@@ -1884,7 +1889,7 @@ Item {
             Carte {
                 id: ajoutWeb
                 Layout.fillWidth: true
-                property string aide: "Choisis un modèle ou tape un nom et une adresse"
+                property string aide: Langue.t("Choisis un modèle ou tape un nom et une adresse")
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6
@@ -1896,7 +1901,7 @@ Item {
                             onClic: {
                                 champNomWeb.text = modelData.nom;
                                 champUrlWeb.text = modelData.url;
-                                ajoutWeb.aide = modelData.aide;
+                                ajoutWeb.aide = Langue.t(modelData.aide);
                                 champUrlWeb.forceActiveFocus();
                             }
                         }
@@ -1905,10 +1910,10 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    ChampWeb { id: champNomWeb; Layout.preferredWidth: 150; indication: "Nom" }
-                    ChampWeb { id: champUrlWeb; Layout.fillWidth: true; indication: "Adresse (https://…)" }
+                    ChampWeb { id: champNomWeb; Layout.preferredWidth: 150; indication: Langue.t("Nom") }
+                    ChampWeb { id: champUrlWeb; Layout.fillWidth: true; indication: Langue.t("Adresse (https://…)") }
                     Bouton {
-                        texte: "Ajouter"
+                        texte: Langue.t("Ajouter")
                         plein: champNomWeb.text.trim() !== "" && champUrlWeb.text.trim() !== ""
                         onClic: {
                             if (champNomWeb.text.trim() === "" || champUrlWeb.text.trim() === "")
@@ -1916,7 +1921,7 @@ Item {
                             reglages.agirCmd([reglages.outilWeb, "ajouter", champNomWeb.text.trim(), champUrlWeb.text.trim()], () => reglages.lireWebapps());
                             champNomWeb.text = "";
                             champUrlWeb.text = "";
-                            ajoutWeb.aide = "Ajoutée : elle apparaît dans la recherche du hub.";
+                            ajoutWeb.aide = Langue.t("Ajoutée : elle apparaît dans la recherche du hub.");
                         }
                     }
                 }
@@ -1974,13 +1979,13 @@ Item {
                             Text { text: ligneAg.modelData.nom; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; font.weight: Font.Medium }
                             Text {
                                 readonly property var m: ligneAg.modelData
-                                text: m.source + (m.modifiable ? "" : " · lecture seule")
+                                text: m.source + (m.modifiable ? "" : Langue.t(" · lecture seule"))
                                 color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                             }
                         }
                         Bouton {
                             visible: !!ligneAg.modelData.branchement
-                            texte: "Débrancher"
+                            texte: Langue.t("Débrancher")
                             onClic: reglages.agirCmd([reglages.outilAgenda, "retirer", ligneAg.modelData.branchement], () => reglages.lireAgendas())
                         }
                     }
@@ -1989,18 +1994,18 @@ Item {
             RowLayout {
                 Layout.topMargin: 4
                 Bouton {
-                    texte: "Brancher un agenda"
+                    texte: Langue.t("Brancher un agenda")
                     plein: true
-                    onClic: reglages.terminal("Brancher un agenda", ["foyer", "agenda", "brancher"])
+                    onClic: reglages.terminal(Langue.t("Brancher un agenda"), ["foyer", "agenda", "brancher"])
                 }
                 Bouton {
-                    texte: "Synchroniser maintenant"
+                    texte: Langue.t("Synchroniser maintenant")
                     onClic: reglages.agirCmd([reglages.outilAgenda, "synchroniser", "--silencieux"], () => reglages.lireAgendas())
                 }
             }
             Text {
                 Layout.fillWidth: true
-                text: "Lien iCal (Pronote, ENT, agenda Proton partagé) : lecture seule. Compte CalDAV (Nextcloud, Google, iCloud, Infomaniak…) : lecture et écriture. Mise à jour toutes les 15 minutes."
+                text: Langue.t("Lien iCal (emploi du temps de l'école ou du travail, agenda partagé) : lecture seule. Compte CalDAV (Nextcloud, Google, iCloud, Infomaniak…) : lecture et écriture. Mise à jour toutes les 15 minutes.")
                 color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 wrapMode: Text.Wrap
             }
@@ -2023,9 +2028,9 @@ Item {
                         Text { text: "Foyer " + (reglages.etat.foyer ? reglages.etat.foyer.version : ""); color: Theme.texte; font.family: Theme.police; font.pixelSize: 16; font.weight: Font.DemiBold }
                         Text { text: "Mises à jour avec instantané Btrfs avant chaque changement"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                     }
-                    Bouton { texte: "Version précédente"; onClic: reglages.terminal("Foyer", ["foyer", "rollback"]) }
+                    Bouton { texte: Langue.t("Version précédente"); onClic: reglages.terminal("Foyer", ["foyer", "rollback"]) }
                     Bouton {
-                        texte: reglages.pastille && reglages.pastille.majDispo > 0 ? "Mettre à jour (" + reglages.pastille.majDispo + ")" : "Mettre à jour"
+                        texte: reglages.pastille && reglages.pastille.majDispo > 0 ? Langue.t("Mettre à jour (") + reglages.pastille.majDispo + ")" : Langue.t("Mettre à jour")
                         plein: true
                         onClic: { if (reglages.pastille) reglages.pastille.mettreAJour(); reglages.fermer(); }
                     }
@@ -2052,7 +2057,7 @@ Item {
                     spacing: 6
                     visible: !!reglages.stockage
                     Repeater {
-                        model: reglages.stockage ? reglages.stockage.dossiers.filter(x => x.taille > 50e6).slice(0, 5).concat(reglages.stockage.caches > 100e6 ? [{ nom: "Caches", taille: reglages.stockage.caches }] : []) : []
+                        model: reglages.stockage ? reglages.stockage.dossiers.filter(x => x.taille > 50e6).slice(0, 5).concat(reglages.stockage.caches > 100e6 ? [{ nom: Langue.t("Caches"), taille: reglages.stockage.caches }] : []) : []
                         delegate: Rectangle {
                             required property var modelData
                             implicitWidth: texteDossier.implicitWidth + 18
@@ -2073,21 +2078,21 @@ Item {
                     spacing: 8
                     Text {
                         Layout.fillWidth: true
-                        text: reglages.stockage ? reglages.octets(reglages.stockage.libre) + " libres" : ""
+                        text: reglages.stockage ? reglages.octets(reglages.stockage.libre) + Langue.t(" libres") : ""
                         color: reglages.stockage && reglages.stockage.libre < 6e9 ? Theme.accentTexte : Theme.discret
                         font.family: Theme.police; font.pixelSize: 12
                     }
                     Bouton {
-                        texte: "Libérer de la place"
-                        onClic: reglages.agir(["nettoyer"], () => { reglages.message = "Caches vidés."; reglages.lireStockage(); }, () => reglages.message = "Nettoyage interrompu.")
+                        texte: Langue.t("Libérer de la place")
+                        onClic: reglages.agir(["nettoyer"], () => { reglages.message = Langue.t("Caches vidés."); reglages.lireStockage(); }, () => reglages.message = Langue.t("Nettoyage interrompu."))
                     }
                     Bouton {
-                        texte: "Analyser"
+                        texte: Langue.t("Analyser")
                         onClic: { Quickshell.execDetached(["uwsm", "app", "--", "baobab"]); reglages.fermer(); }
                     }
                 }
             }
-            Etiquette { texte: "Sauvegarde et téléphone"; Layout.topMargin: 6 }
+            Etiquette { texte: Langue.t("Sauvegarde et téléphone"); Layout.topMargin: 6 }
             Carte {
                 Layout.fillWidth: true
                 RowLayout {
@@ -2116,8 +2121,8 @@ Item {
             Carte {
                 Layout.fillWidth: true
                 LigneInter {
-                    titre: "Date et heure automatiques"
-                    aide: "Fuseau : " + (reglages.etat.heure ? reglages.etat.heure.fuseau : "")
+                    titre: Langue.t("Date et heure automatiques")
+                    aide: Langue.t("Fuseau : ") + (reglages.etat.heure ? reglages.etat.heure.fuseau : "")
                     actif: reglages.etat.heure ? reglages.etat.heure.auto : true
                     onBascule: v => reglages.agir(["heure", v ? 1 : 0], () => reglages.lireEtat())
                 }
@@ -2130,8 +2135,8 @@ Item {
                 Repeater {
                     model: {
                         const p = reglages.etat.pc || {};
-                        return [["Ordinateur", ((p.fabricant || "") + " " + (p.modele || "")).trim() || "—"], ["Processeur", p.processeur || "—"],
-                                ["Mémoire", reglages.octets(p.memoire)], ["Graphismes", Theme.eco ? "Profil économe" : "Profil normal"], ["Noyau Linux", p.noyau || "—"]];
+                        return [[Langue.t("Ordinateur"), ((p.fabricant || "") + " " + (p.modele || "")).trim() || "—"], [Langue.t("Processeur"), p.processeur || "—"],
+                                [Langue.t("Mémoire"), reglages.octets(p.memoire)], [Langue.t("Graphismes"), Theme.eco ? Langue.t("Profil économe") : Langue.t("Profil normal")], [Langue.t("Noyau Linux"), p.noyau || "—"]];
                     }
                     delegate: Rectangle {
                         required property var modelData
@@ -2150,13 +2155,13 @@ Item {
                     }
                 }
             }
-            Etiquette { texte: "Instantanés Btrfs"; Layout.topMargin: 6 }
+            Etiquette { texte: Langue.t("Instantanés Btrfs"); Layout.topMargin: 6 }
             Carte {
                 Layout.fillWidth: true
                 Text {
                     visible: !reglages.instantanes.disponible
                     Layout.fillWidth: true
-                    text: "Instantanés non disponibles (système de fichiers autre que Btrfs, ou accès pas encore donné : lance foyer update)."
+                    text: Langue.t("Instantanés non disponibles (système de fichiers autre que Btrfs, ou accès pas encore donné : lance foyer update).")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                     wrapMode: Text.Wrap
                 }
@@ -2181,7 +2186,7 @@ Item {
                             Text { text: modelData.date; color: Theme.discret; font.family: Theme.police; font.pixelSize: 11 }
                         }
                         Bouton {
-                            texte: "Parcourir"
+                            texte: Langue.t("Parcourir")
                             onClic: { Quickshell.execDetached(["xdg-open", "/.snapshots/" + parent.modelData.numero + "/snapshot"]); reglages.fermer(); }
                         }
                     }
@@ -2190,11 +2195,11 @@ Item {
                     visible: reglages.instantanes.disponible
                     Layout.fillWidth: true
                     Item { Layout.fillWidth: true }
-                    Bouton { texte: "Créer un instantané maintenant"; onClic: reglages.agir(["instantanes", "creer"], () => reglages.lireInstantanes(), "Instantané non créé.") }
+                    Bouton { texte: Langue.t("Créer un instantané maintenant"); onClic: reglages.agir(["instantanes", "creer"], () => reglages.lireInstantanes(), Langue.t("Instantané non créé.")) }
                 }
             }
             Lien {
-                texte: "Imprimantes…"
+                texte: Langue.t("Imprimantes…")
                 onClic: { Qt.openUrlExternally("http://localhost:631"); reglages.fermer(); }
             }
         }

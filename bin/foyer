@@ -21,6 +21,7 @@
 #   foyer nouvelles          les dernières news d'Arch Linux
 #   foyer verifier           contrôle la machine (services, démarrage, bureau) : à faire après une mise à jour
 #   foyer mesure             chronomètre le hub, l'ouverture des applis, la mémoire (compare à la fois d'avant)
+#   foyer langue fr|en       langue de l'interface (français ou anglais)
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -64,7 +65,7 @@ empreinte_module() {
   {
     set +e   # une commande absente (lspci…) ne doit pas tout arrêter
     cat "$f" "$FOYER_DIR/modules/commun.sh"
-    for c in groupes exclus ajouts theme.json reglages.json connexion demarrage dns noyau-secours profil-graphique; do
+    for c in groupes exclus ajouts theme.json reglages.json connexion demarrage dns noyau-secours profil-graphique langue; do
       printf '%s:' "$c"; cat "$FOYER_CONFIG/foyer/$c" 2>/dev/null; echo
     done
     case "$nom" in
@@ -76,7 +77,8 @@ empreinte_module() {
       agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" ;;
       services) contenu_dossiers "$FOYER_DIR/defaults/systemd" ;;
       connexion) contenu_dossiers "$FOYER_DIR/defaults/greeter" "$FOYER_DIR/defaults/plymouth" "$FOYER_DIR/defaults/polices" \
-                   "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png"
+                   "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png" \
+                   "$FOYER_DIR/bin/foyer-reglages"; cat /etc/vconsole.conf /etc/X11/xorg.conf.d/00-keyboard.conf
                  lspci -nn; pacman -Q linux plymouth greetd 2>/dev/null; grep -E '^(MODULES|HOOKS)=' /etc/mkinitcpio.conf ;;
       secours) pacman -Q linux linux-lts grub 2>/dev/null ;;
       instantanes) findmnt -no FSTYPE / ;;
@@ -353,6 +355,33 @@ version_courte() {
     || echo "Foyer (version inconnue)"
 }
 
+aide_en() {
+  cat <<'AIDE'
+Foyer's main command.
+  foyer install            install everything (all modules, then migrations)
+  foyer update             update the repository, rerun all modules and migrations
+  foyer update <module>    update and rerun a single module (e.g. foyer update vie-privee)
+  foyer update --tout      also rerun unchanged modules (otherwise skipped)
+  foyer modules            list available modules
+  foyer groupes            list optional software groups
+  foyer installer <group>  install an optional group (e.g. foyer installer sciences)
+  foyer agenda brancher    connect a calendar (CalDAV or iCal link); also: liste, retirer, synchroniser
+  foyer theme liste        list themes
+  foyer theme <name>       choose a theme (e.g. foyer theme ocean)
+  foyer theme              reapply the theme (after editing ~/.config/foyer/theme.json)
+  foyer connexion graphique|console  Foyer login screen (greetd) or console login
+  foyer demarrage anime|texte        animated boot screen (Plymouth) or text boot
+  foyer version            show the installed version
+  foyer history            list versions installed on this computer
+  foyer rollback           go back to the previous version of Foyer
+  foyer rollback <version> go back to a specific version (see: foyer history)
+  foyer secours            the desktop no longer opens: rescue menu (from Ctrl+Alt+F3)
+  foyer nouvelles          latest Arch Linux news
+  foyer verifier           check the machine (services, boot, desktop): run after an update
+  foyer mesure             time the hub, app launches, memory (compares with last time)
+  foyer langue fr|en       interface language (French or English)
+AIDE
+}
 cmd="${1:-aide}"
 case "$cmd" in
   install)
@@ -493,16 +522,23 @@ case "$cmd" in
   nouvelles|news)
     python3 "$FOYER_DIR/bin/foyer-nouvelles" liste
     ;;
+  langue|language)
+    [[ "${2:-}" == fr || "${2:-}" == en ]] || erreur "foyer langue fr|en"
+    mkdir -p "$FOYER_CONFIG/foyer"
+    echo "$2" >"$FOYER_CONFIG/foyer/langue"
+    bash "$FOYER_DIR/modules/45-theme.sh" >/dev/null 2>&1 || true
+    succes "$(t "Langue de l'interface") : $2"
+    ;;
   mesure|mesurer)
     shift
     exec python3 "$FOYER_DIR/bin/foyer-mesure" "$@"
     ;;
-  aide|-h|--help)
-    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  aide|-h|--help|help)
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     ;;
   *)
-    printf 'Commande inconnue : « %s »\n\n' "$cmd" >&2
-    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    printf '%s « %s »\n\n' "$(t "Commande inconnue :")" "$cmd" >&2
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     exit 1
     ;;
 esac

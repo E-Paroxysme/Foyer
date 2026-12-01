@@ -19,7 +19,7 @@ Singleton {
         { nom: "FIP", court: "FIP", url: "https://icecast.radiofrance.fr/fip-hifi.aac" },
         { nom: "France Inter", court: "INTER", url: "https://icecast.radiofrance.fr/franceinter-hifi.aac" },
         { nom: "France Culture", court: "CULTURE", url: "https://icecast.radiofrance.fr/franceculture-hifi.aac" },
-        { nom: "France Musique", court: "MUSIQUE", url: "https://icecast.radiofrance.fr/francemusique-hifi.aac" },
+        { nom: "France Musique", court: Langue.t("MUSIQUE"), url: "https://icecast.radiofrance.fr/francemusique-hifi.aac" },
         { nom: "Radio Nova", court: "NOVA", url: "https://novazz.ice.infomaniak.ch/novazz-128.mp3" }
     ]
 
@@ -38,7 +38,7 @@ Singleton {
             }
         }
         onLoadFailed: Quickshell.execDetached(["sh", "-c", "[ -e \"$1\" ] || printf '%s\\n' \"$2\" > \"$1\"", "_", radio.fichier,
-            JSON.stringify({ description: "Stations de la radio Foyer : nom, court (nom affiché sur le cadran), url du flux.", stations: radio.defaut }, null, 2)])
+            JSON.stringify({ description: Langue.t("Stations de la radio Foyer : nom, court (nom affiché sur le cadran), url du flux."), stations: radio.defaut }, null, 2)])
     }
 
     Process {
@@ -57,7 +57,7 @@ Singleton {
         }
         onExited: code => {
             if (radio.enEcoute && code !== 0 && code !== 4) {
-                radio.erreur = "Station injoignable";
+                radio.erreur = Langue.t("Station injoignable");
                 radio.enEcoute = false;
             }
         }

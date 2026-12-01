@@ -7,7 +7,7 @@ Text {
     property bool majuscules: false
     signal clic
 
-    readonly property string libelle: date.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM")
+    readonly property string libelle: date.toLocaleDateString(Qt.locale(Langue.locale), "dddd d MMMM")
     text: majuscules ? libelle.toUpperCase() : libelle
     color: zone.containsMouse ? Theme.accentClair : Theme.discret
     font.family: Theme.police

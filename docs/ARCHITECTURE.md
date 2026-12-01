@@ -104,3 +104,17 @@ par `ERREURS 0`.
 | `~/.config/foyer/` | choix et réglages de la personne (jamais écrasés) |
 | `~/.local/state/foyer/` | journal, empreintes, versions, traces du démarrage |
 | `/usr/share/foyer/`, `/usr/local/lib/foyer/` | greeter, alerte disque (installés par les modules) |
+
+## Langues
+
+- Interface : tout texte affiché passe par `Langue.t("texte français")`
+  (singleton `Langue.qml`). Le français sert de clé ; les traductions sont dans
+  `defaults/langues/<code>.json`. `tests/traductions.py` vérifie que chaque texte
+  a sa traduction anglaise.
+- Langue choisie : `~/.config/foyer/langue` (`fr` ou `en`), sinon `LANG`.
+  `foyer langue en`, ou Réglages › Compte. Côté bash : `langue_foyer` et
+  `t "texte"` (modules/commun.sh).
+- Écran de connexion : le greeter ne lit pas `~/.config` ; `80-connexion.sh`
+  écrit la langue et le clavier du compte dans `/usr/share/foyer/greeter/`.
+- Ajouter une langue : copier `en.json`, traduire les valeurs, puis ajouter le
+  code dans `Langue.qml`, `langue_foyer` et le choix de Réglages.

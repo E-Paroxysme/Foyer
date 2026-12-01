@@ -29,7 +29,7 @@ Rectangle {
                 color: Theme.accent
             }
             Text {
-                text: "MODE ÉDITION"
+                text: Langue.t("MODE ÉDITION")
                 color: Theme.retro ? "#f2f0ea" : Theme.texte
                 font.family: Theme.policeMono
                 font.pixelSize: 12
@@ -38,7 +38,7 @@ Rectangle {
             }
             Item { Layout.fillWidth: true }
             Repeater {
-                model: [["+ MODULE", "module"], ["PAR DÉFAUT", "defaut"], ["TERMINER", "terminer"]]
+                model: [[Langue.t("+ MODULE"), "module"], [Langue.t("PAR DÉFAUT"), "defaut"], [Langue.t("TERMINER"), "terminer"]]
                 delegate: Item {
                     id: actEd
                     required property var modelData
@@ -70,7 +70,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
             Text {
-                text: "POSITION"
+                text: Langue.t("POSITION")
                 color: Theme.retro ? "#a8a39a" : Theme.discret
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -78,7 +78,7 @@ Rectangle {
                 Layout.rightMargin: 4
             }
             Repeater {
-                model: [["centre", "CENTRE"], ["gauche", "GAUCHE"], ["droite", "DROITE"], ["store", "HAUT"], ["large", "LARGE"]]
+                model: [["centre", Langue.t("CENTRE")], ["gauche", Langue.t("GAUCHE")], ["droite", Langue.t("DROITE")], ["store", Langue.t("HAUT")], ["large", Langue.t("LARGE")]]
                 delegate: Item {
                     id: posEd
                     required property var modelData
@@ -121,7 +121,7 @@ Rectangle {
         }
         Text {
             Layout.fillWidth: true
-            text: "Glisse un module : sur le côté d'un autre pour les mettre côte à côte (3 au plus), au-dessus ou en dessous pour le mettre seul sur sa ligne. Poignée en bas à droite : vers le bas petit / normal / grand, vers la droite plus large. ✕ le range dans le tiroir."
+            text: Langue.t("Glisse un module : sur le côté d'un autre pour les mettre côte à côte (3 au plus), au-dessus ou en dessous pour le mettre seul sur sa ligne. Poignée en bas à droite : vers le bas petit / normal / grand, vers la droite plus large. ✕ le range dans le tiroir.")
             wrapMode: Text.WordWrap
             color: Theme.retro ? "#c9c4ba" : Theme.discret
             font.family: Theme.police

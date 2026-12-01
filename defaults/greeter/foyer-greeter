@@ -43,7 +43,13 @@ n=$(cat "$ECHECS" 2>/dev/null || echo 0)
 [ "$n" -ge 2 ] && texte
 command -v cage >/dev/null && command -v qs >/dev/null && [ -f /usr/share/foyer/greeter/shell.qml ] || texte
 
-export XKB_DEFAULT_LAYOUT=fr
+# Clavier et langue du compte (écrits par « foyer connexion graphique »)
+CLAVIER=$(cut -f1 /usr/share/foyer/greeter/clavier 2>/dev/null)
+VARIANTE=$(cut -f2 -s /usr/share/foyer/greeter/clavier 2>/dev/null)
+export XKB_DEFAULT_LAYOUT="${CLAVIER:-fr}"
+[ -n "$VARIANTE" ] && export XKB_DEFAULT_VARIANT="$VARIANTE"
+LANGUE=$(cat /usr/share/foyer/greeter/langue 2>/dev/null)
+export FOYER_LANGUE="${LANGUE:-fr}"
 # Machines virtuelles et cartes sans accélération : curseur logiciel, rendu
 # logiciel permis. Cache de Quickshell hors du dossier personnel du greeter.
 export WLR_NO_HARDWARE_CURSORS=1
@@ -52,7 +58,7 @@ export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export WLR_RENDERER_ALLOW_SOFTWARE=1
 export XDG_CACHE_HOME=/tmp/foyer-greeter-cache
 export QT_QPA_PLATFORM=wayland
-export LANG=fr_FR.UTF-8
+if [ "$FOYER_LANGUE" = en ]; then export LANG=en_US.UTF-8; else export LANG=fr_FR.UTF-8; fi
 # Journal de chaque essai : /tmp/foyer-greeter.log (lisible après connexion)
 { echo "=== $(date) essai $((n + 1))"; } >>"$JOURNAL" 2>/dev/null
 cage -s -- qs -p /usr/share/foyer/greeter >>"$JOURNAL" 2>&1

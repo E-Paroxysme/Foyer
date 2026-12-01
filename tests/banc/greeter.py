@@ -58,7 +58,7 @@ def essai(mdp):
     from PySide6.QtCore import QMetaObject
     QMetaObject.invokeMethod(r, 'connecter')
 
-r.setProperty('utilisateur', 'elie')
+r.setProperty('utilisateur', 'alex')
 QTimer.singleShot(400, lambda: essai('faux'))
 QTimer.singleShot(900, lambda: essai('bon'))
 QTimer.singleShot(1500, app.quit)

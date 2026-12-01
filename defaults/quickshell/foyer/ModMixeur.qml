@@ -15,15 +15,15 @@ CadreModule {
         && (n.properties || {})["media.class"] === "Stream/Output/Audio"
         && !String((n.properties || {})["application.name"] || "").toLowerCase().includes("cava"))
     readonly property var voies: [
-        { noeud: Pipewire.defaultAudioSink, nom: "SORTIE" },
-        { noeud: Pipewire.defaultAudioSource, nom: "MICRO" }
+        { noeud: Pipewire.defaultAudioSink, nom: Langue.t("SORTIE") },
+        { noeud: Pipewire.defaultAudioSource, nom: Langue.t("MICRO") }
     ].filter(v => v.noeud).concat(cran === 0 ? [] : applis.map(n => ({
         noeud: n,
-        nom: String((n.properties || {})["application.name"] || n.description || n.name || "APPLI").toUpperCase()
+        nom: String((n.properties || {})["application.name"] || n.description || n.name || Langue.t("APPLI")).toUpperCase()
     })))
 
-    titre: "MIXEUR"
-    detail: applis.length ? applis.length + (applis.length > 1 ? " APPLIS" : " APPLI") : ""
+    titre: Langue.t("MIXEUR")
+    detail: applis.length ? applis.length + (applis.length > 1 ? Langue.t(" APPLIS") : Langue.t(" APPLI")) : ""
     cliquable: true
     onOuvrir: ouvrirVue()
 
@@ -72,7 +72,7 @@ CadreModule {
                 visible: mod.cran === 2 || mod.width > 260
                 Layout.preferredWidth: 34
                 horizontalAlignment: Text.AlignRight
-                text: voie.muet ? "MUET" : voie.volume + "%"
+                text: voie.muet ? Langue.t("MUET") : voie.volume + "%"
                 color: mod.pale
                 font.family: Theme.policeMono
                 font.pixelSize: 10
@@ -96,7 +96,7 @@ CadreModule {
     }
     Text {
         visible: mod.cran > 0 && mod.applis.length === 0
-        text: "Aucune appli ne joue"
+        text: Langue.t("Aucune appli ne joue")
         color: mod.pale
         font.family: Theme.policeEtiquette
         font.pixelSize: 10

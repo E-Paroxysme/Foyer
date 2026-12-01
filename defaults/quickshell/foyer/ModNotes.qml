@@ -13,8 +13,8 @@ CadreModule {
     property bool charge: false
     signal finEdition                      // Échap : rend le clavier à la recherche
 
-    titre: "NOTES"
-    detail: zone.activeFocus ? "ENTRÉE : NOUVELLE LIGNE" : ""
+    titre: Langue.t("NOTES")
+    detail: zone.activeFocus ? Langue.t("ENTRÉE : NOUVELLE LIGNE") : ""
     marge: cran === 0 ? 10 : 14
     teinte: Theme.retro ? "#fff6d6" : Theme.carte
 
@@ -41,7 +41,7 @@ CadreModule {
         clip: true
         TextArea {
             id: zone
-            placeholderText: "Une idée, une liste, un numéro…"
+            placeholderText: Langue.t("Une idée, une liste, un numéro…")
             placeholderTextColor: mod.pale
             color: mod.encre
             font.family: Theme.policeDonnees

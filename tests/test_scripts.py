@@ -47,7 +47,7 @@ class Epingler(DossierPerso):
         return json.loads((self.home / ".config/foyer/tuiles.json").read_text())["tuiles"]
 
     def test_site_dossier_commande(self):
-        self.lancer(BIN / "foyer-epingler", "site", "pronote.index-education.net")
+        self.lancer(BIN / "foyer-epingler", "site", "fr.wikipedia.org")
         self.lancer(BIN / "foyer-epingler", "chemin", self.home)
         self.lancer(BIN / "foyer-epingler", "auto", "foot -e htop")
         types = [t["action"]["type"] for t in self.tuiles()[-3:]]
@@ -152,16 +152,16 @@ class Webapp(DossierPerso):
         self.env["XDG_DATA_HOME"] = str(self.home / ".local/share")
 
     def test_ajouter_retirer(self):
-        r = self.lancer(BIN / "foyer-webapp", "ajouter", "Pronote", "lyc.index-education.net/pronote/")
+        r = self.lancer(BIN / "foyer-webapp", "ajouter", "Wiki", "fr.wikipedia.org/wiki/")
         self.assertEqual(r.returncode, 0, r.stderr)
-        raccourci = self.home / ".local/share/applications/foyer-web-pronote.desktop"
+        raccourci = self.home / ".local/share/applications/foyer-web-wiki.desktop"
         texte = raccourci.read_text()
         self.assertIn("Exec=", texte)
-        self.assertIn("lancer pronote", texte)
-        self.assertIn("StartupWMClass=chrome-lyc.index-education.net__pronote-Default", texte)
+        self.assertIn("lancer wiki", texte)
+        self.assertIn("StartupWMClass=chrome-fr.wikipedia.org__wiki-Default", texte)
         liste = json.loads(self.lancer(BIN / "foyer-webapp", "liste").stdout)
-        self.assertEqual(liste[0]["url"], "https://lyc.index-education.net/pronote/")
-        self.lancer(BIN / "foyer-webapp", "retirer", "pronote")
+        self.assertEqual(liste[0]["url"], "https://fr.wikipedia.org/wiki/")
+        self.lancer(BIN / "foyer-webapp", "retirer", "wiki")
         self.assertFalse(raccourci.exists())
         self.assertEqual(json.loads(self.lancer(BIN / "foyer-webapp", "liste").stdout), [])
 
@@ -171,7 +171,7 @@ class Webapp(DossierPerso):
 
     def test_modeles(self):
         m = json.loads(self.lancer(BIN / "foyer-webapp", "modeles").stdout)
-        self.assertTrue(any(x["nom"].startswith("ENT") for x in m))
+        self.assertTrue(any(x["nom"] == "Office 365" for x in m))
 
 
 class Disposition(DossierPerso):
