@@ -104,13 +104,68 @@ modifier_parametres() {  # modifier_parametres ajouter|retirer mot
   fi
   [[ "$fait" == 1 ]]
 }
+# Reconstruit la config de GRUB puis les images de démarrage (initramfs).
+# C'est l'étape la plus délicate de Foyer : une image incomplète empêche de
+# démarrer (« VFS: Unable to mount root fs »). Donc :
+#  - place libre dans /boot vérifiée avant ;
+#  - images actuelles copiées dans /var/lib/foyer/demarrage-avant ;
+#  - après mkinitcpio, chaque image est relue ; si l'une est illisible, les
+#    copies sont remises et un message dit de ne pas redémarrer ;
+#  - grub.cfg doit garder une ligne « initrd » par noyau, sinon 10_linux est
+#    remis comme avant et la config refaite.
+#   regenerer          GRUB (si demandé) + images
+#   regenerer grub     GRUB seulement (paramètres, menu, messages)
 regenerer() {
+  local f
   if [[ -f "$FOYER_ETAT/.grub-a-regenerer" ]]; then
-    sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || avertir "grub-mkconfig a échoué."
+    if sudo grub-mkconfig -o /boot/grub/grub.cfg >>"$FOYER_ETAT/journal.log" 2>&1; then
+      if [[ "$(sudo grep -c '^[[:space:]]*linux[[:space:]]' /boot/grub/grub.cfg)" -gt "$(sudo grep -c '^[[:space:]]*initrd[[:space:]]' /boot/grub/grub.cfg)" ]] \
+         && [[ -f /etc/default/grub-10_linux.avant-foyer ]]; then
+        avertir "Menu de démarrage incomplet (image de démarrage absente) : retour au script GRUB d'origine."
+        sudo install -m 755 /etc/default/grub-10_linux.avant-foyer /etc/grub.d/10_linux
+        sed -i '/^grub-messages$/d' "$FOYER_ETAT/demarrage-modules" 2>/dev/null || true
+        sudo grub-mkconfig -o /boot/grub/grub.cfg >>"$FOYER_ETAT/journal.log" 2>&1 || true
+      fi
+    else
+      avertir "grub-mkconfig a échoué (détails dans le journal) ; le menu de démarrage précédent reste en place."
+    fi
     rm -f "$FOYER_ETAT/.grub-a-regenerer"
   fi
-  info "Reconstruction de l'image de démarrage (mkinitcpio)…"
-  sudo mkinitcpio -P >/dev/null 2>&1 || avertir "mkinitcpio a signalé une erreur : voir « sudo mkinitcpio -P »."
+  [[ "${1:-}" == grub ]] && return 0
+
+  local images=() taille=0 libre
+  for f in /boot/initramfs-*.img; do
+    [[ -f "$f" && "$f" != *-fallback.img ]] || continue
+    images+=("$f")
+    (( $(stat -c %s "$f") > taille )) && taille=$(stat -c %s "$f")
+  done
+  libre=$(( $(df --output=avail -B1 /boot | tail -1) ))
+  if (( libre < taille + 30 * 1024 * 1024 )); then
+    avertir "Pas assez de place dans /boot ($((libre / 1048576)) Mo libres) : images de démarrage NON reconstruites. Rien n'est cassé ; voir « df -h /boot »."
+    return 1
+  fi
+  sudo install -d -m 700 /var/lib/foyer/demarrage-avant
+  for f in "${images[@]}"; do sudo cp -f "$f" /var/lib/foyer/demarrage-avant/; done
+
+  info "Reconstruction de l'image de démarrage (mkinitcpio) : ne pas éteindre l'ordinateur pendant cette étape…"
+  local ok=1
+  sudo mkinitcpio -P >>"$FOYER_ETAT/journal.log" 2>&1 || ok=0
+  for f in "${images[@]}"; do
+    if [[ ! -s "$f" ]] || ! sudo lsinitcpio "$f" >/dev/null 2>&1; then
+      ok=0
+      avertir "Image illisible : $f"
+    fi
+  done
+  if ((ok)); then
+    return 0
+  fi
+  for f in "${images[@]}"; do
+    [[ -f "/var/lib/foyer/demarrage-avant/$(basename "$f")" ]] && sudo cp -f "/var/lib/foyer/demarrage-avant/$(basename "$f")" "$f"
+  done
+  erreur_demarrage="mkinitcpio a échoué : les images précédentes ont été remises. Avant de redémarrer, lance « sudo mkinitcpio -P » et vérifie qu'il ne signale pas d'erreur."
+  avertir "$erreur_demarrage"
+  notify-send -u critical -a Foyer "Démarrage" "$erreur_demarrage" 2>/dev/null || true
+  return 1
 }
 
 # La dernière image de Plymouth reste affichée jusqu'à ce que l'écran suivant
@@ -141,6 +196,8 @@ demarrage_propre() {
   for mot in "${PARAMS_PROPRES[@]}"; do
     grep -qxF "$mot" "$FOYER_ETAT/demarrage-params" && continue
     grep -qwF -- "$mot" /proc/cmdline && continue
+    # Image unifiée (UKI) : les paramètres sont dans l'image, elle doit être refaite
+    [[ -f /etc/kernel/cmdline ]] && IMAGE_A_REFAIRE=1
     if modifier_parametres ajouter "$mot"; then
       echo "$mot" >>"$FOYER_ETAT/demarrage-params"
       changement=1
@@ -159,6 +216,7 @@ demarrage_propre() {
     grep -qE "^MODULES=.*\b$mod\b" /etc/mkinitcpio.conf && continue
     sudo sed -i -E "s/^MODULES=\(([^)]*)\)/MODULES=(\1 $mod)/; s/^MODULES=\( /MODULES=(/" /etc/mkinitcpio.conf
     echo "$mod" >>"$FOYER_ETAT/demarrage-modules"
+    IMAGE_A_REFAIRE=1
     changement=1
   done
   if [[ -f /etc/default/grub ]] && ! grep -q '^GRUB_TIMEOUT_STYLE=hidden' /etc/default/grub; then
@@ -231,7 +289,8 @@ case "$DEMARRAGE" in
         regenerer
       elif demarrage_propre; then
         info "Démarrage plus discret (pilote graphique tôt, messages masqués, menu caché)"
-        regenerer
+        # Seul le menu de GRUB a changé : pas besoin de refaire les images de démarrage
+        if [[ -n "${IMAGE_A_REFAIRE:-}" ]]; then regenerer; else regenerer grub; fi
       fi
       garder_image
     else

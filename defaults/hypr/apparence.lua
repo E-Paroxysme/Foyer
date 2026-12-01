@@ -33,18 +33,14 @@ hl.config({
 -- portable. Le hub et la pastille ont leurs propres animations (QML) : les
 -- couches (layers) n'ont donc qu'un fondu très bref, sinon deux animations
 -- s'enchaînent et l'ouverture du hub paraît lente.
--- La syntaxe a changé entre Hyprland 0.55/0.56 (bezier = …) et 0.57 (curve = …) :
--- on essaie l'une puis l'autre, sans erreur si aucune ne passe.
+-- Le nom de la courbe passe par « bezier = … » : c'est ce qu'attend Hyprland
+-- 0.55/0.56 (« curve = … » y est accepté sans erreur immédiate, puis refusé à la
+-- vérification de la config : « bezier or spring is required »).
 local function courbe(nom, x0, y0, x1, y1)
 	pcall(hl.curve, nom, { type = "bezier", points = { { x0, y0 }, { x1, y1 } } })
 end
 local function anim(feuille, vitesse, nom, style)
-	local t = { leaf = feuille, enabled = true, speed = vitesse, curve = nom, style = style }
-	if not pcall(hl.animation, t) then
-		t.curve = nil
-		t.bezier = nom
-		pcall(hl.animation, t)
-	end
+	pcall(hl.animation, { leaf = feuille, enabled = true, speed = vitesse, bezier = nom, style = style })
 end
 if hl.curve and hl.animation then
 	courbe("foyer_vif", 0.05, 0.9, 0.1, 1.0) -- démarre vite, se pose en douceur
