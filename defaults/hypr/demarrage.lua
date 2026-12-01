@@ -15,6 +15,9 @@ hl.on("hyprland.start", function()
 	-- KDE Connect (liaison avec le téléphone) : démon en arrière-plan s'il est installé
 	hl.exec_cmd("sh -c 'd=/usr/lib/kdeconnectd; [ -x \"$d\" ] || d=$(command -v kdeconnectd) || exit 0; exec uwsm app -s b -- \"$d\"'")
 	hl.exec_cmd("systemctl --user start hyprpolkitagent")
+	-- Avertissement « mémoire pleine » : démarré ici aussi, au cas où la cible
+	-- graphical-session.target de systemd n'aurait pas lancé le service.
+	hl.exec_cmd("systemctl --user start foyer-memoire.service")
 	-- Thème des applications GTK (police, accent, curseur, boutons des fenêtres)
 	hl.exec_cmd("sh " .. os.getenv("HOME") .. "/.config/foyer/session-theme.sh")
 	-- Clavier à l'écran (écrans tactiles) : prêt mais caché ; touche CLAVIER de l'atelier

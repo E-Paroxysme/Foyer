@@ -161,6 +161,7 @@ PanelWindow {
     // Icône d'une tuile : celle de l'application quand l'action lance une app et
     // qu'aucune icône n'est imposée (ou "auto") ; sinon l'icône indiquée.
     function iconeTuile(t) {
+        const lues = DesktopEntries.applications.values.length;  // recalcul quand la liste se remplit
         const a = t.action || {};
         if ((!t.icone || t.icone === "auto") && a.type === "app") {
             const e = DesktopEntries.byId(a.cible) || DesktopEntries.heuristicLookup(a.cible);

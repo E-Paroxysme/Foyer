@@ -1050,6 +1050,10 @@ PanelWindow {
     }
 
     function iconeTuile(t) {
+        // Lire la liste des applications fait recalculer l'icône quand elle se
+        // remplit : au démarrage, elle est encore vide (avant, la vue Applications,
+        // créée tout de suite, la chargeait plus tôt ; elle est maintenant différée).
+        const lues = DesktopEntries.applications.values.length;
         const a = t.action || {};
         if ((!t.icone || t.icone === "auto") && a.type === "app") {
             const e = DesktopEntries.byId(a.cible) || DesktopEntries.heuristicLookup(a.cible);
