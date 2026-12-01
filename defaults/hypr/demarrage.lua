@@ -20,5 +20,7 @@ hl.on("hyprland.start", function()
 	-- Clavier à l'écran (écrans tactiles) : prêt mais caché ; touche CLAVIER de l'atelier
 	hl.exec_cmd("sh -c 'command -v wvkbd-deskintl >/dev/null && exec uwsm app -s b -- wvkbd-deskintl --hidden -L 280'")
 	-- Historique du presse-papier : vidé à chaque ouverture de session, puis enregistré
-	hl.exec_cmd("sh -c 'cliphist wipe; exec uwsm app -s b -- wl-paste --watch cliphist store'")
+	-- (sauf ce qu'un gestionnaire de mots de passe marque comme sensible). Les
+	-- éléments épinglés dans le hub, eux, restent.
+	hl.exec_cmd("sh -c 'cliphist wipe; exec uwsm app -s b -- wl-paste --watch " .. os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-presse-papier garder'")
 end)

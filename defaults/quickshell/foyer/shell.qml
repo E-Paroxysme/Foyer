@@ -103,6 +103,13 @@ ShellRoot {
             if (racine.hub)
                 racine.hub.ouvert = true;
         }
+        // Super+V : historique du presse-papier
+        function pressePapier(): void {
+            if (racine.hub && typeof racine.hub.ouvrirVue === "function") {
+                racine.hub.ouvert = true;
+                racine.hub.ouvrirVue("pressepapier");
+            }
+        }
         function fermer(): void {
             if (racine.hub)
                 racine.hub.ouvert = false;

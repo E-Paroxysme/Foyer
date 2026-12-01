@@ -64,6 +64,7 @@ PanelWindow {
     readonly property var vueLogitheque: chargeLogitheque.item
     readonly property var vueApplications: chargeApplications.item
     readonly property var vueReglages: chargeReglages.item
+    readonly property var vuePressePapier: chargePressePapier.item
     readonly property var soiMeme: hub
 
     // --- Modules de l'accueil -------------------------------------------------
@@ -104,6 +105,7 @@ PanelWindow {
         { id: "calendrier", texte: "AGENDA", nom: "Agenda", trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
         { id: "reglages", texte: "RÉGLAGES", nom: "Réglages", trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
         { id: "verrou", texte: "VERROU", nom: "Verrouiller", trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
+        { id: "pressepapier", texte: "COPIÉS", nom: "Presse-papier", trace: "M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 11h7M8.5 14.5h7M8.5 18h4" },
         { id: "clavier", texte: "CLAVIER", nom: "Clavier à l'écran", trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
     ]
     function retirerTouche(i) {
@@ -651,6 +653,8 @@ PanelWindow {
             ["projection", "Affichage du projecteur", "⧉", "projecteur videoprojecteur dupliquer etendre recopie affichage presentation second ecran", "Super + P"],
             ["maj", p && p.majDispo > 0 ? "Mettre à jour (" + p.majDispo + ")" : "Mettre à jour", "⟳", "mise a jour mettre a jour maj update upgrade", "Lance « foyer update » dans un terminal"],
             ["modifier-hub", "Modifier le hub", "✥", "modifier hub disposition modules deplacer glisser edition personnaliser position panneau gauche droite", "Super + Maj + E"],
+            ["deroulant", "Terminal déroulant", "▾", "terminal deroulant console quake commande shell", "Super + ²"],
+            ["pressepapier", "Presse-papier", "📋", "presse papier copier coller copie historique clipboard epingler", "Super + V"],
             ["caracteres", "Emojis et caractères spéciaux", "☺", "emoji emojis smiley caractere caracteres speciaux symbole accent majuscule", "Super + ; ou « : » dans la recherche"]
         ];
         for (const a of actions) {
@@ -836,6 +840,16 @@ PanelWindow {
                 modifier();
                 return;
             }
+            if (r.valeur === "deroulant") {
+                ouvert = false;
+                Quickshell.execDetached([home + "/.local/share/foyer/bin/foyer-deroulant"]);
+                return;
+            }
+            if (r.valeur === "pressepapier") {
+                recherche.text = "";
+                ouvrirVue("pressepapier");
+                return;
+            }
             if (r.valeur === "stockage") {
                 ouvrirReglages("systeme");
                 return;
@@ -1015,7 +1029,7 @@ PanelWindow {
                 actionEdition("terminer");
             return;
         }
-        if (["applications", "mixeur", "radio", "calculatrice", "meteo", "logitheque"].includes(vue)) {
+        if (["applications", "mixeur", "radio", "calculatrice", "meteo", "logitheque", "pressepapier"].includes(vue)) {
             vue = "accueil";
             recherche.forceActiveFocus();
         }
@@ -1082,7 +1096,7 @@ PanelWindow {
     // Vues de l'atelier : mixeur, radio, calculatrice, météo
     function ouvrirVue(nom) {
         vue = nom;
-        const v = ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo, logitheque: vueLogitheque })[nom];
+        const v = ({ mixeur: vueMixeur, radio: vueRadio, calculatrice: vueCalcul, meteo: vueMeteo, logitheque: vueLogitheque, pressepapier: vuePressePapier })[nom];
         if (v)
             Qt.callLater(() => v.ouvrir());
         if (nom === "meteo" && !meteo) {
@@ -2394,6 +2408,22 @@ PanelWindow {
                 lectureMeteo.running = false;
                 lectureMeteo.command = [hub.home + "/.local/share/foyer/bin/foyer-reglages", "meteo", "forcer"];
                 lectureMeteo.running = true;
+            }
+        }
+
+        // ===================== Presse-papier =====================
+        VueDifferee {
+            id: chargePressePapier
+            racine: hub
+            nom: "pressepapier"
+            x: 28
+            y: 26
+            width: parent.width - 56
+            sourceComponent: PressePapier {
+                hauteur: hub.hauteurAccueil
+                actif: hub.vue === "pressepapier" && hub.ouvert
+                onFermer: hub.echap()
+                onCopie: hub.ouvert = false
             }
         }
 

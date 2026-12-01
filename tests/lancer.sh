@@ -14,6 +14,7 @@ etape "Syntaxe des scripts"
 for f in install.sh live.sh modules/*.sh bin/foyer bin/foyer-installateur bin/foyer-secours bin/foyer-barres bin/foyer-capture; do
   [[ -f "$f" ]] && verifier "bash -n $f" bash -n "$f"
 done
+verifier "sh -n foyer-deroulant" sh -n bin/foyer-deroulant
 verifier "sh -n foyer-greeter" sh -n defaults/greeter/foyer-greeter
 verifier "sh -n alerte-disque" sh -n defaults/systeme/alerte-disque
 for f in bin/*; do

@@ -1,0 +1,314 @@
+// Géré par Foyer. Vue « Presse-papier » du hub : ce qui a été copié depuis
+// l'ouverture de session (cliphist), et des textes épinglés qui restent.
+// Entrée ou clic : l'élément revient dans le presse-papier, le hub se ferme,
+// on colle avec Ctrl+V. Travail fait par bin/foyer-presse-papier.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+
+Item {
+    id: pp
+    property bool actif: false
+    property real hauteur: 520
+    signal fermer
+    signal copie                     // le hub se ferme
+
+    readonly property string outil: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-presse-papier"
+    property var epingles: []
+    property var historique: []
+    property bool charge: false
+    property int choix: 0
+    property string message: ""
+
+    // Liste affichée : épinglés puis historique, filtrés
+    readonly property var lignes: {
+        const q = normaliser(filtre.text.trim());
+        const res = [];
+        epingles.forEach((t, i) => res.push({ genre: "epingle", index: i, texte: t, image: false }));
+        historique.forEach(h => res.push({ genre: "historique", id: h.id, texte: h.texte, image: h.image }));
+        return q === "" ? res : res.filter(l => normaliser(l.texte).includes(q));
+    }
+    implicitHeight: hauteur
+
+    function normaliser(t) {
+        return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    }
+    function ouvrir() {
+        filtre.text = "";
+        choix = 0;
+        message = "";
+        actualiser();
+        filtre.forceActiveFocus();
+    }
+    function actualiser() {
+        lecture.running = false;
+        lecture.running = true;
+    }
+    function lancer(args, puis) {
+        const p = action.createObject(pp, { command: [outil].concat(args) });
+        p.fini.connect(() => {
+            if (puis)
+                puis();
+            p.destroy();
+        });
+        p.running = true;
+    }
+    function copier(l) {
+        if (!l)
+            return;
+        lancer(l.genre === "epingle" ? ["copier-epingle", String(l.index)] : ["copier", String(l.id)]);
+        pp.copie();
+    }
+    function basculerEpingle(l) {
+        if (!l)
+            return;
+        if (l.genre === "epingle")
+            lancer(["desepingler", String(l.index)], actualiser);
+        else if (l.image)
+            message = "Seuls les textes peuvent être épinglés.";
+        else
+            lancer(["epingler", String(l.id)], actualiser);
+    }
+    function supprimer(l) {
+        if (!l)
+            return;
+        lancer(l.genre === "epingle" ? ["desepingler", String(l.index)] : ["supprimer", String(l.id)], actualiser);
+    }
+    function bouger(sens) {
+        if (lignes.length === 0)
+            return;
+        choix = Math.max(0, Math.min(lignes.length - 1, choix + sens));
+        liste.positionViewAtIndex(choix, ListView.Contain);
+    }
+
+    Process {
+        id: lecture
+        command: [pp.outil, "liste"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const d = JSON.parse(text);
+                    pp.epingles = d.epingles || [];
+                    pp.historique = d.historique || [];
+                } catch (e) {
+                    pp.epingles = [];
+                    pp.historique = [];
+                }
+                pp.charge = true;
+                pp.choix = Math.min(pp.choix, Math.max(0, pp.lignes.length - 1));
+            }
+        }
+    }
+    Component {
+        id: action
+        Process {
+            signal fini
+            onExited: fini()
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 14
+
+        EnteteVue {
+            visible: Theme.retro
+            Layout.fillWidth: true
+            titre: "PRESSE-PAPIER"
+            detail: pp.historique.length + " COPIÉ" + (pp.historique.length > 1 ? "S" : "") + " · " + pp.epingles.length + " ÉPINGLÉ" + (pp.epingles.length > 1 ? "S" : "")
+            onRetour: pp.fermer()
+        }
+        RowLayout {
+            visible: !Theme.retro
+            Layout.fillWidth: true
+            spacing: 12
+            Bouton {
+                glyphe: "‹"
+                rond: true
+                onClic: pp.fermer()
+            }
+            Text {
+                text: "Presse-papier"
+                color: Theme.texte
+                font.family: Theme.police
+                font.pixelSize: 22
+                font.weight: Font.DemiBold
+            }
+            Text {
+                text: pp.historique.length + " copié" + (pp.historique.length > 1 ? "s" : "") + ", " + pp.epingles.length + " épinglé" + (pp.epingles.length > 1 ? "s" : "")
+                color: Theme.discret
+                font.family: Theme.police
+                font.pixelSize: 13
+            }
+            Item { Layout.fillWidth: true }
+        }
+
+        // Filtre
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 40
+            radius: Theme.retro ? 10 : 12
+            color: Theme.fondCreux
+            border.width: 1
+            border.color: filtre.activeFocus ? Theme.accent : Theme.bordModule
+            TextField {
+                id: filtre
+                anchors.fill: parent
+                anchors.leftMargin: 6
+                background: null
+                placeholderText: Theme.retro ? "FILTRER…" : "Filtrer…"
+                placeholderTextColor: Theme.paleModule
+                color: Theme.encreModule
+                font.family: Theme.policeEtiquette
+                font.pixelSize: 14
+                onTextChanged: pp.choix = 0
+                Keys.onEscapePressed: pp.fermer()
+                Keys.onUpPressed: pp.bouger(-1)
+                Keys.onDownPressed: pp.bouger(1)
+                Keys.onReturnPressed: pp.copier(pp.lignes[pp.choix])
+                Keys.onEnterPressed: pp.copier(pp.lignes[pp.choix])
+                Keys.onPressed: e => {
+                    if (e.key === Qt.Key_Delete) {
+                        pp.supprimer(pp.lignes[pp.choix]);
+                        e.accepted = true;
+                    } else if (e.key === Qt.Key_E && (e.modifiers & Qt.ControlModifier)) {
+                        pp.basculerEpingle(pp.lignes[pp.choix]);
+                        e.accepted = true;
+                    }
+                }
+            }
+        }
+
+        ListView {
+            id: liste
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: 6
+            boundsBehavior: Flickable.StopAtBounds
+            model: pp.actif ? pp.lignes : []
+            ScrollBar.vertical: ScrollBar { policy: liste.contentHeight > liste.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+            delegate: Rectangle {
+                id: ligne
+                required property var modelData
+                required property int index
+                readonly property bool choisie: index === pp.choix
+                width: liste.width - 8
+                implicitHeight: Math.max(46, texteLigne.implicitHeight + 22)
+                radius: Theme.retro ? 10 : Theme.arrondiLigne
+                color: choisie ? (Theme.retro ? Theme.creux : Theme.carteChoisie) : Theme.fondModule
+                border.width: 1
+                border.color: choisie ? Theme.accent : Theme.bordModule
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: pp.choix = ligne.index
+                    onClicked: pp.copier(ligne.modelData)
+                }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 6
+                    spacing: 10
+                    Text {
+                        // Repère : épinglé (punaise) ou image
+                        visible: ligne.modelData.genre === "epingle" || ligne.modelData.image
+                        text: ligne.modelData.genre === "epingle" ? "📌" : "🖼"
+                        font.pixelSize: 14
+                    }
+                    Text {
+                        id: texteLigne
+                        Layout.fillWidth: true
+                        text: ligne.modelData.texte
+                        color: ligne.modelData.image ? Theme.paleModule : Theme.encreModule
+                        font.family: Theme.police
+                        font.pixelSize: 14
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+                    // Épingler / désépingler (Ctrl+E)
+                    Rectangle {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 36
+                        radius: 8
+                        color: zoneEp.containsMouse ? Theme.fondCreux : "transparent"
+                        visible: !ligne.modelData.image
+                        Text {
+                            anchors.centerIn: parent
+                            text: ligne.modelData.genre === "epingle" ? "Retirer" : "Épingler"
+                            color: zoneEp.containsMouse ? Theme.accentTexte : Theme.paleModule
+                            font.family: Theme.policeEtiquette
+                            font.pixelSize: 11
+                        }
+                        MouseArea {
+                            id: zoneEp
+                            anchors.fill: parent
+                            anchors.margins: -2
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pp.basculerEpingle(ligne.modelData)
+                        }
+                        Layout.minimumWidth: 64
+                    }
+                    // Supprimer (Suppr)
+                    Rectangle {
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        radius: 8
+                        visible: ligne.modelData.genre !== "epingle"
+                        color: zoneSup.containsMouse ? Theme.fondCreux : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: zoneSup.containsMouse ? Theme.danger : Theme.paleModule
+                            font.pixelSize: 13
+                        }
+                        MouseArea {
+                            id: zoneSup
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pp.supprimer(ligne.modelData)
+                        }
+                    }
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                width: parent.width - 40
+                horizontalAlignment: Text.AlignHCenter
+                visible: pp.charge && pp.lignes.length === 0
+                text: filtre.text ? "Rien ne correspond." : "Rien de copié depuis l'ouverture de session. Ce que tu copies (Ctrl+C) apparaîtra ici."
+                color: Theme.paleModule
+                font.family: Theme.police
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Text {
+                Layout.fillWidth: true
+                text: pp.message || "Entrée : copier puis coller avec Ctrl+V · Ctrl+E : épingler · Suppr : retirer. L'historique s'efface à chaque session ; les mots de passe copiés depuis un gestionnaire ne sont pas gardés. Les épinglés restent sur le disque : pas de mot de passe."
+                color: Theme.paleModule
+                font.family: Theme.police
+                font.pixelSize: 11
+                wrapMode: Text.Wrap
+            }
+            Bouton {
+                texte: "Tout effacer"
+                visible: pp.historique.length > 0
+                onClic: pp.lancer(["vider"], pp.actualiser)
+            }
+        }
+    }
+}

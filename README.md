@@ -124,7 +124,8 @@ lance tout seul après la connexion.
 | Super + W | Toutes les fenêtres en vignettes (Entrée pour y aller, Suppr pour fermer) |
 | Super + F | Fenêtre flottante |
 | Super + L | Verrouiller |
-| Super + V | Historique du presse-papier |
+| Super + V | Presse-papier dans le hub : ce qui a été copié, textes épinglés (Entrée pour recopier, Ctrl+E pour épingler) |
+| Super + ² | Terminal déroulant : descend du haut de l'écran, remonte à la même touche |
 | Super + & é " ' … | Aller au bureau 1, 2, 3… |
 | Super + Maj + & é " ' … | Envoyer la fenêtre au bureau 1, 2, 3… |
 | Impr. écran / Super + Maj + S | Capture plein écran / d'une zone |
@@ -375,6 +376,10 @@ parallèle.
 - **Mémoire pleine** (earlyoom) : plutôt que de laisser l'ordinateur se figer, un
   programme est fermé (d'abord un onglet de navigateur, jamais le bureau) et une
   notification dit lequel et pourquoi. Historique : `~/.local/state/foyer/memoire.log`.
+- **Rapidité** : `foyer mesure` chronomètre l'ouverture du hub (et les images
+  perdues pendant les animations), le lancement de quelques applis jusqu'à leur
+  fenêtre, la mémoire prise par le bureau et le démarrage. Les résultats sont
+  gardés : la mesure suivante affiche l'écart (avant/après un changement).
 
 ## Quand le bureau ne s'ouvre plus
 

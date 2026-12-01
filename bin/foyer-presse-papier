@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Historique du presse-papier (cliphist) pour la vue du hub.
+#   foyer-presse-papier garder         lancé par « wl-paste --watch » : enregistre
+#                                      la copie, sauf si l'appli l'a marquée
+#                                      sensible (gestionnaire de mots de passe)
+#   foyer-presse-papier liste          JSON : { epingles: [...], historique: [...] }
+#   foyer-presse-papier copier ID      remet un élément de l'historique dans le presse-papier
+#   foyer-presse-papier copier-epingle N
+#   foyer-presse-papier epingler ID    garde un texte de l'historique (même après effacement)
+#   foyer-presse-papier desepingler N
+#   foyer-presse-papier supprimer ID
+#   foyer-presse-papier vider          efface l'historique (pas les épinglés)
+# Les épinglés sont dans ~/.config/foyer/presse-papier.json (texte en clair sur
+# le disque : ne pas y épingler de mot de passe).
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "foyer"
+EPINGLES = CONFIG / "presse-papier.json"
+MAX_HISTORIQUE = 150
+MAX_EPINGLES = 40
+MAX_APERCU = 400
+
+
+def lire_epingles():
+    try:
+        d = json.loads(EPINGLES.read_text())
+        return [t for t in d.get("epingles", []) if isinstance(t, str)]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def ecrire_epingles(liste):
+    CONFIG.mkdir(parents=True, exist_ok=True)
+    tmp = EPINGLES.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"epingles": liste[:MAX_EPINGLES]}, ensure_ascii=False, indent=1) + "\n")
+    os.chmod(tmp, 0o600)
+    tmp.replace(EPINGLES)
+
+
+def lignes_cliphist():
+    try:
+        r = subprocess.run(["cliphist", "list"], capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [l for l in r.stdout.decode("utf-8", "replace").split("\n") if "\t" in l]
+
+
+def est_binaire(apercu):
+    return apercu.startswith("[[ binary data")
+
+
+def decoder(ident):
+    r = subprocess.run(["cliphist", "decode", str(ident)], capture_output=True, timeout=5)
+    if r.returncode != 0:
+        raise SystemExit("élément introuvable")
+    return r.stdout
+
+
+def vers_presse_papier(donnees):
+    # wl-copy reste en arrière-plan pour servir le contenu : ne pas attendre sa fin
+    p = subprocess.Popen(["wl-copy"], stdin=subprocess.PIPE, start_new_session=True)
+    p.stdin.write(donnees)
+    p.stdin.close()
+
+
+def apercu(texte):
+    t = " ".join(texte.split())
+    return t[:MAX_APERCU] + ("…" if len(t) > MAX_APERCU else "")
+
+
+def cmd_liste():
+    historique = []
+    for l in lignes_cliphist()[:MAX_HISTORIQUE]:
+        ident, _, texte = l.partition("\t")
+        if est_binaire(texte):
+            # « [[ binary data 12 KiB png 640x480 ]] »
+            mots = texte.strip("[] ").split()
+            genre = next((m for m in mots if m in ("png", "jpeg", "jpg", "gif", "webp", "bmp", "svg")), "")
+            taille = next((m for m in mots if "x" in m and m.replace("x", "").isdigit()), "")
+            historique.append({"id": ident, "image": bool(genre), "texte": ("Image " + genre.upper() + " " + taille).strip() if genre else "Données"})
+        else:
+            historique.append({"id": ident, "image": False, "texte": apercu(texte)})
+    print(json.dumps({"epingles": [apercu(t) for t in lire_epingles()], "historique": historique}, ensure_ascii=False))
+
+
+def cmd_garder():
+    # wl-clipboard (≥ 2.2) passe CLIPBOARD_STATE=sensitive quand l'appli source
+    # le demande (KeePassXC, Proton Pass, Bitwarden…) : rien n'est gardé ;
+    # « clear » : le presse-papier a été vidé.
+    if os.environ.get("CLIPBOARD_STATE") in ("sensitive", "clear", "nil"):
+        sys.stdin.buffer.read()
+        return
+    os.execvp("cliphist", ["cliphist", "store"])
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        print("Usage : foyer-presse-papier liste|copier ID|epingler ID|desepingler N|supprimer ID|vider|garder")
+        sys.exit(2)
+    cmd = a[0]
+    if cmd == "garder":
+        cmd_garder()
+    elif cmd == "liste":
+        cmd_liste()
+    elif cmd == "copier" and len(a) > 1:
+        vers_presse_papier(decoder(a[1]))
+    elif cmd == "copier-epingle" and len(a) > 1:
+        ep = lire_epingles()
+        i = int(a[1])
+        if 0 <= i < len(ep):
+            vers_presse_papier(ep[i].encode())
+    elif cmd == "epingler" and len(a) > 1:
+        donnees = decoder(a[1])
+        try:
+            texte = donnees.decode("utf-8")
+        except UnicodeDecodeError:
+            raise SystemExit("seuls les textes peuvent être épinglés")
+        ep = [t for t in lire_epingles() if t != texte]
+        ecrire_epingles([texte] + ep)
+    elif cmd == "desepingler" and len(a) > 1:
+        ep = lire_epingles()
+        i = int(a[1])
+        if 0 <= i < len(ep):
+            del ep[i]
+            ecrire_epingles(ep)
+    elif cmd == "supprimer" and len(a) > 1:
+        ligne = next((l for l in lignes_cliphist() if l.partition("\t")[0] == a[1]), None)
+        if ligne:
+            subprocess.run(["cliphist", "delete"], input=(ligne + "\n").encode(), timeout=5)
+    elif cmd == "vider":
+        subprocess.run(["cliphist", "wipe"], timeout=5)
+    else:
+        print("Commande inconnue : " + cmd, file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

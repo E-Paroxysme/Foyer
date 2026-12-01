@@ -245,3 +245,43 @@ class Mesure(unittest.TestCase):
         self.assertIn("−50 ms", t)
         self.assertIn("comme avant", t)
         self.assertIn("−60 Mo", t)
+
+
+class PressePapier(DossierPerso):
+    """foyer-presse-papier avec un faux cliphist : copie sensible ignorée,
+    épingler / désépingler, aperçu des images."""
+
+    def setUp(self):
+        super().setUp()
+        b = self.home / "bin"
+        b.mkdir()
+        (b / "cliphist").write_text('#!/bin/sh\n'
+            'case "$1" in\n'
+            '  list) printf "12\\tsudo pacman -Syu\\n11\\t[[ binary data 12 KiB png 640x480 ]]\\n" ;;\n'
+            '  decode) [ "$2" = 12 ] && printf "sudo pacman -Syu" || printf "\\211PNG\\377" ;;\n'
+            '  store) cat > "$HOME/stocke" ;;\n'
+            'esac\n')
+        (b / "cliphist").chmod(0o755)
+        self.env["PATH"] = str(b) + ":" + self.env["PATH"]
+
+    def outil(self, *a, entree=None, env=None):
+        return subprocess.run([sys.executable, str(BIN / "foyer-presse-papier"), *a], input=entree,
+                              env=env or self.env, capture_output=True, text=True)
+
+    def test_sensible_non_garde(self):
+        self.outil("garder", entree="motdepasse", env=dict(self.env, CLIPBOARD_STATE="sensitive"))
+        self.assertFalse((self.home / "stocke").exists())
+        self.outil("garder", entree="bonjour", env=dict(self.env, CLIPBOARD_STATE="data"))
+        self.assertEqual((self.home / "stocke").read_text(), "bonjour")
+
+    def test_liste_et_epingles(self):
+        d = json.loads(self.outil("liste").stdout)
+        self.assertEqual(d["historique"][1]["texte"], "Image PNG 640x480")
+        self.assertTrue(d["historique"][1]["image"])
+        self.outil("epingler", "12")
+        self.assertNotEqual(self.outil("epingler", "11").returncode, 0)  # image : refusée
+        d = json.loads(self.outil("liste").stdout)
+        self.assertEqual(d["epingles"], ["sudo pacman -Syu"])
+        self.assertEqual(oct((self.home / ".config/foyer/presse-papier.json").stat().st_mode & 0o777), "0o600")
+        self.outil("desepingler", "0")
+        self.assertEqual(json.loads(self.outil("liste").stdout)["epingles"], [])

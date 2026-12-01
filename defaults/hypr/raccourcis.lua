@@ -28,7 +28,8 @@ hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs -c foyer ipc call systeme t
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c foyer ipc call systeme fenetres"))
 hl.bind("SUPER + F", hl.dsp.window.float({ action = "toggle" }))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind("SUPER + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))
+-- Presse-papier : historique et textes épinglés dans le hub (fuzzel si le hub ne répond pas)
+hl.bind("SUPER + V", hl.dsp.exec_cmd("qs -c foyer ipc call hub pressePapier || (cliphist list | fuzzel --dmenu | cliphist decode | wl-copy)"))
 
 -- Super + P : choix d'affichage pour le vidéoprojecteur (rappuyer pour changer)
 hl.bind("SUPER + P", hl.dsp.exec_cmd("qs -c foyer ipc call pastille projection"))
@@ -110,3 +111,16 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("sh -c '$HOME/.local/share/foye
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"))
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"))
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"))
+
+-- Terminal déroulant : Super+² (la touche sous Échap, quel que soit le clavier).
+-- Il descend du haut de l'écran et remonte à la même touche (bin/foyer-deroulant).
+local deroulant = hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-deroulant")
+if not pcall(hl.bind, "SUPER + code:49", deroulant) then
+	pcall(hl.bind, "SUPER + twosuperior", deroulant)
+	pcall(hl.bind, "SUPER + grave", deroulant)
+end
+pcall(hl.window_rule, {
+	name = "foyer-deroulant",
+	match = { class = "^foyer-deroulant$" },
+	workspace = "special:deroulant",
+})

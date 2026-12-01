@@ -1,0 +1,23 @@
+#!/bin/sh
+# Géré par Foyer. Terminal déroulant (Super+²) : un terminal qui descend du haut
+# de l'écran par-dessus les fenêtres et remonte à la même touche. Il reste
+# ouvert entre deux appels (l'historique et la commande en cours sont gardés).
+# Il vit sur un bureau spécial « deroulant » (règle de fenêtre dans raccourcis.lua).
+basculer() { hyprctl dispatch 'hl.dsp.workspace.toggle_special("deroulant")' >/dev/null; }
+present() { hyprctl clients 2>/dev/null | grep -q 'class: foyer-deroulant$'; }
+
+if present; then
+  basculer
+  exit 0
+fi
+uwsm app -- foot --app-id foyer-deroulant --title "Terminal déroulant" >/dev/null 2>&1 &
+# La fenêtre s'ouvre sur le bureau spécial, caché : on l'affiche dès qu'elle existe.
+i=0
+while [ $i -lt 30 ]; do
+  sleep 0.1
+  if present; then
+    basculer
+    exit 0
+  fi
+  i=$((i + 1))
+done
