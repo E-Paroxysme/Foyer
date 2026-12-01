@@ -192,7 +192,11 @@ EOF
 # pouvoir tout retirer avec « foyer demarrage texte ».
 # Ligne de 10_linux qui affiche un message : <tab>echo<tab>'$(echo "$message" | grub_quote)'
 MOTIF_ECHO_GRUB="^[[:space:]]*echo[[:space:]]+'\\\$\\(echo \"\\\$message\" \\| grub_quote\\)'[[:space:]]*\$"
-PARAMS_PROPRES=(quiet splash loglevel=3 rd.udev.log_level=3 rd.systemd.show_status=auto systemd.show_status=auto vt.global_cursor_default=0)
+# fbcon=nodefer : la console prend l'écran tout de suite et l'efface. Sans lui,
+# le pilote Intel reprend l'image du micrologiciel (logo du fabricant) et elle
+# réapparaît à chaque passage par la console : après le mot de passe du disque,
+# entre l'écran de connexion et le bureau. Avec lui, ces instants sont noirs.
+PARAMS_PROPRES=(quiet splash loglevel=3 rd.udev.log_level=3 rd.systemd.show_status=auto systemd.show_status=auto vt.global_cursor_default=0 fbcon=nodefer)
 demarrage_propre() {
   local mot changement=0 ok=1 gpu mod
   touch "$FOYER_ETAT/demarrage-params" "$FOYER_ETAT/demarrage-modules"
