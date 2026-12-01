@@ -1,6 +1,6 @@
 // Géré par Foyer. Écran de démarrage Plymouth, style Atelier :
 //   1. un lecteur de disquette vu de dessus ; la disquette « FOYER » entre dans
-//      la fente (volet métallique en premier), la LED verte clignote ;
+//      la fente au rythme de la phrase de chiffrement, la LED s'allume à chaque touche ;
 //   2. le lecteur s'efface, le logo disquette apparaît : le volet s'ouvre,
 //      « FOYER » s'écrit sur l'étiquette, la barre suit l'avancement réel.
 // L'animation tourne PENDANT le démarrage, elle ne l'attend jamais : si
@@ -8,6 +8,8 @@
 // « téléviseur » de la fin est joué par l'écran suivant (connexion ou bureau).
 // Gère aussi le mot de passe du disque chiffré (LUKS) et les messages.
 // Images : outils/plymouth-images.py. Désactiver : foyer demarrage texte
+// Le démarrage réel ne dure que 2 à 3 s après la phrase de chiffrement : la
+// disquette entre pendant la frappe, et la fin se joue vite (voir Horloge).
 
 Window.SetBackgroundTopColor(0.851, 0.839, 0.812);
 Window.SetBackgroundBottomColor(0.851, 0.839, 0.812);
@@ -82,6 +84,12 @@ fun lecteur_opacite(o) {
 logo_opacite(0);
 
 // ------------------------------------------------------------- Horloge
+// Le démarrage réel est court : on attend surtout la phrase de chiffrement, puis
+// tout est prêt en 2 à 3 secondes. Donc :
+//  - la disquette entre dans le lecteur AU RYTHME DE LA FRAPPE (une touche, un
+//    cran ; la LED s'allume à chaque touche). Sans chiffrement, elle entre seule ;
+//  - dès la phrase acceptée, elle finit d'entrer, puis le logo, l'étiquette et
+//    la barre se jouent vite (environ 1,8 s) : rien n'attend l'animation.
 global.image = 0;          // images depuis le début (environ 50 par seconde)
 global.avance = 0;         // avancement du démarrage, 0 à 1 (donné par Plymouth)
 global.bascule = -1;       // image où le logo a commencé à apparaître
@@ -89,6 +97,13 @@ global.avance_bascule = 0;
 global.allumes = 0;
 global.lettres = 0;
 global.mot_de_passe = 0;   // une demande de mot de passe est à l'écran
+global.demande = 0;        // une phrase a été demandée pendant ce démarrage
+global.accepte = 0;        // elle a été tapée et la demande a disparu
+global.puces_n = 0;        // caractères tapés
+global.frappe = -100;      // image de la dernière touche
+global.cible = 0;          // où doit aller la disquette (0 dehors, 1 entrée)
+global.pos = 0;            // où elle est
+TOUCHES = 10;              // caractères pour l'entrer complètement
 
 fun lisse(u) {
     if (u < 0) u = 0;
@@ -104,41 +119,60 @@ fun changer_texte(n) {
     }
 }
 
+fun viser(c) {
+    // La disquette ne ressort jamais : la cible ne fait que monter.
+    if (c > 1) c = 1;
+    if (c > global.cible) global.cible = c;
+}
+
 fun rafraichir() {
     global.image++;
     t = global.image / 50;
 
     if (global.bascule < 0) {
-        // Phase 1 : la disquette entre (de 0,5 s à 1,4 s), puis la LED clignote.
-        u = lisse((t - 0.5) / 0.9);
-        disque.SetY(Math.Int(disque_depart + (disque_arrivee - disque_depart) * u));
-        if (t < 0.5) changer_texte(0);
-        else if (t < 1.4) changer_texte(1);
+        // Phase 1 : le lecteur. Où va la disquette ?
+        if (global.accepte) viser(1);
+        else if (global.demande) viser(global.puces_n / TOUCHES * 0.9);
+        else viser(lisse((t - 1.2) / 0.9));   // pas de phrase demandée (pour l'instant)
+        // Elle glisse vers sa cible (rapide, sans à-coup)
+        global.pos = global.pos + (global.cible - global.pos) * 0.18;
+        disque.SetY(Math.Int(disque_depart + (disque_arrivee - disque_depart) * lisse(global.pos)));
+
+        if (global.pos < 0.05) changer_texte(0);
+        else if (global.pos < 0.95) changer_texte(1);
         else changer_texte(2);
-        if (t >= 1.4 && Math.Int(t / 0.11) % 2 == 0) led.SetImage(led_verte);
+        // LED : un éclair à chaque touche, puis clignote une fois la disquette entrée
+        depuis = global.image - global.frappe;
+        if (depuis >= 0 && depuis < 6) led.SetImage(led_verte);
+        else if (global.pos > 0.95 && Math.Int(t / 0.11) % 2 == 0) led.SetImage(led_verte);
         else led.SetImage(led_eteinte);
-        // Au moins 2,6 s de lecteur, et jamais pendant une demande de mot de passe.
-        if (t >= 2.6 && global.mot_de_passe == 0) {
+
+        // Bascule vers le logo : disquette entrée, pas de demande à l'écran,
+        // et soit la phrase est acceptée, soit aucune n'a été demandée en 2,6 s.
+        if (global.pos > 0.96 && global.mot_de_passe == 0 && (global.accepte || (global.demande == 0 && t >= 2.6))) {
             global.bascule = global.image;
             global.avance_bascule = global.avance;
         }
     } else {
-        // Phase 2 : fondu vers le logo, volet, lettres, barre.
+        // Phase 2, courte : fondu vers le logo, volet, lettres, barre.
         tl = (global.image - global.bascule) / 50;
-        f = lisse(tl / 0.4);
+        f = lisse(tl / 0.25);
         lecteur_opacite(1 - f);
         logo_opacite(f);
-        volet.SetX(Math.Int(cx - 66 + 33 + 22 * lisse((tl - 0.3) / 0.5)));
-        n = Math.Int((tl - 0.6) / 0.19);
+        volet.SetX(Math.Int(cx - 66 + 33 + 22 * lisse((tl - 0.15) / 0.3)));
+        n = Math.Int((tl - 0.3) / 0.08);
         if (n < 0) n = 0;
         if (n > 5) n = 5;
         if (n != global.lettres) {
             etiquette.SetImage(etiquettes[n]);
             global.lettres = n;
         }
+        // Barre : l'avancement réel, mais au plus tard pleine en 1,8 s
         reste = 1 - global.avance_bascule;
         if (reste < 0.05) reste = 0.05;
         p = (global.avance - global.avance_bascule) / reste;
+        pt = (tl - 0.4) / 1.4;
+        if (pt > p) p = pt;
         k = Math.Int(p * N + 0.5);
         if (k > N) k = N;
         if (k > global.allumes) {
@@ -161,6 +195,9 @@ fun texte_image(t) {
 
 fun afficher_mot_de_passe(invite, puces) {
     global.mot_de_passe = 1;
+    global.demande = 1;
+    if (puces != global.puces_n) global.frappe = global.image;
+    global.puces_n = puces;
     texte.SetOpacity(0);
     global.invite.image = texte_image(invite);
     global.invite.sprite = Sprite(global.invite.image);
@@ -180,6 +217,9 @@ fun afficher_question(invite, saisie) {
 Plymouth.SetDisplayQuestionFunction(afficher_question);
 
 fun affichage_normal() {
+    // La demande disparaît : phrase tapée (si elle est fausse, une nouvelle
+    // demande revient et la disquette attend, déjà presque entrée).
+    if (global.mot_de_passe && global.puces_n > 0) global.accepte = 1;
     global.mot_de_passe = 0;
     if (global.bascule < 0) texte.SetOpacity(1);
     if (global.invite.sprite) global.invite.sprite.SetOpacity(0);
