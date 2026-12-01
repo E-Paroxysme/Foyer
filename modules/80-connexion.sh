@@ -150,6 +150,9 @@ regenerer() {
   info "Reconstruction de l'image de démarrage (mkinitcpio) : ne pas éteindre l'ordinateur pendant cette étape…"
   local ok=1
   sudo mkinitcpio -P >>"$FOYER_ETAT/journal.log" 2>&1 || ok=0
+  # /boot est souvent en FAT (sans journal) : tout écrire sur le disque tout de
+  # suite, pour qu'une coupure juste après ne laisse pas un fichier à moitié écrit.
+  sync
   for f in "${images[@]}"; do
     if [[ ! -s "$f" ]] || ! sudo lsinitcpio "$f" >/dev/null 2>&1; then
       ok=0
