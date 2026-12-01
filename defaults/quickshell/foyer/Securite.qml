@@ -279,12 +279,15 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 12
                     Repeater {
-                        model: [
-                            { nom: "CPU", valeur: securite.sondes.cpu, detail: securite.sondes.temp ? securite.sondes.temp + " °C" : "" },
-                            { nom: "GPU", valeur: securite.sondes.gpu, detail: securite.sondes.tempGpu ? securite.sondes.tempGpu + " °C" : "" }
-                        ]
+                        // Modèle fixe : une liste recalculée à chaque mesure recréait les deux
+                        // vumètres chaque seconde, et l'aiguille sautait sans glisser.
+                        model: ["cpu", "gpu"]
                         delegate: Rectangle {
                             required property var modelData
+                            readonly property bool cpu: modelData === "cpu"
+                            readonly property var temperature: cpu ? securite.sondes.temp : securite.sondes.tempGpu
+                            readonly property var mesure: ({ nom: cpu ? "CPU" : "GPU", valeur: cpu ? securite.sondes.cpu : securite.sondes.gpu,
+                                detail: temperature !== null && temperature !== undefined ? temperature + " °C" : "" })
                             Layout.fillWidth: true
                             implicitHeight: vuTache.implicitHeight + 20
                             radius: 14
@@ -296,9 +299,9 @@ PanelWindow {
                                 x: 10
                                 y: 10
                                 width: parent.width - 20
-                                nom: parent.modelData.nom
-                                valeur: parent.modelData.valeur
-                                detail: parent.modelData.detail
+                                nom: parent.mesure.nom
+                                valeur: parent.mesure.valeur
+                                detail: parent.mesure.detail
                             }
                         }
                     }

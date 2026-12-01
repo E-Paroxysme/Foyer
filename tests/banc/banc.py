@@ -126,6 +126,8 @@ for sc in scenarios:
             o = fenetre(fen).contentItem().findChild(QO, nomobj)
             QMetaObject.invokeMethod(o, meth, Qt.DirectConnection)
         plus_tard(t, run); t += 900
+    elif sc.startswith('attente:'):
+        t += int(sc[8:])
     elif sc.startswith('prop:'):
         # prop:objet.nom=valeur_json
         cible, val = sc[5:].split('=', 1)

@@ -11,7 +11,7 @@ QtObject {
   signal loadFailed(var error)
   function text() { return contenu; }
   function reload() { lire(); }
-  function setText(t) { contenu = t; }
+  function setText(t) { contenu = t; console.log("ECRIT " + path + " " + t.trim()); }
   function lire() {
     if (!path) return;
     const x = new XMLHttpRequest();

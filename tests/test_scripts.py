@@ -193,3 +193,55 @@ class Disposition(DossierPerso):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Mesure(unittest.TestCase):
+    """foyer-mesure : attente de la fenêtre via le socket d'événements de
+    Hyprland (simulé), fermeture par adresse, affichage avec comparaison."""
+
+    def test_fenetre_attendue_puis_fermee(self):
+        import socket
+        import threading
+        m = charger("foyer-mesure")
+        with tempfile.TemporaryDirectory() as d:
+            chemin = os.path.join(d, "s.sock")
+            serveur = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            serveur.bind(chemin)
+            serveur.listen(1)
+
+            def hyprland():
+                c, _ = serveur.accept()
+                # Une autre fenêtre d'abord (ignorée : mauvaise classe), puis la bonne
+                c.sendall(b"workspace>>2\nopenwindow>>abc1,1,firefox,Autre\n")
+                c.sendall(b"openwindow>>5f2e,1,foot,foot\n")
+                c.close()
+            threading.Thread(target=hyprland, daemon=True).start()
+            lances, fermes = [], []
+            from unittest import mock
+            with mock.patch.object(subprocess, "Popen", lambda cmd, **k: lances.append(cmd)), \
+                    mock.patch.object(subprocess, "run", lambda cmd, **k: fermes.append(cmd)), \
+                    mock.patch.object(m["time"], "sleep", lambda s: None):
+                ms = m["lancer_et_attendre"](["foot"], "foot", chemin, delai=3)
+        self.assertIsNotNone(ms)
+        self.assertEqual(lances[0][:3], ["uwsm", "app", "--"])
+        self.assertEqual(len(fermes), 1)
+        self.assertIn("address:0x5f2e", fermes[0][-1])
+
+    def test_affichage_et_comparaison(self):
+        m = charger("foyer-mesure")
+        r = {"quand": "x", "hub": {"etapes": [{"etape": "ouverture", "action": 3, "premiereImage": 40, "images": 40, "perdues": 2, "pire": 50, "normale": 16}]},
+             "applis": {"applis": [{"appli": "Terminal", "premiere": 300, "seconde": 200, "dejaOuverte": False}]},
+             "memoire": 200 * 1048576}
+        av = {"hub": {"etapes": [{"etape": "ouverture", "action": 3, "premiereImage": 90}]},
+              "applis": {"applis": [{"appli": "Terminal", "premiere": 300}]}, "memoire": 260 * 1048576}
+        sortie = io.StringIO()
+        ancien, sys.stdout = sys.stdout, sortie
+        try:
+            m["afficher"](r, av)
+        finally:
+            sys.stdout = ancien
+        t = sortie.getvalue()
+        self.assertIn("Ouverture du hub", t)
+        self.assertIn("−50 ms", t)
+        self.assertIn("comme avant", t)
+        self.assertIn("−60 Mo", t)

@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+# Géré par Foyer. « foyer mesure » : chronomètre ce qui se ressent au quotidien.
+#   - le hub : ouverture, recherche, première ouverture de Réglages et
+#     Applications (délai, images perdues pendant les animations) ;
+#   - le lancement d'applications, du clic jusqu'à l'apparition de la fenêtre ;
+#   - la mémoire prise par le bureau (Quickshell) ;
+#   - la durée du démarrage (systemd-analyze).
+# Les résultats sont gardés dans ~/.local/state/foyer/mesures/ : la mesure
+# suivante affiche la différence avec la précédente (avant/après un changement).
+#   foyer-mesure              tout
+#   foyer-mesure hub          seulement le hub
+#   foyer-mesure applis       seulement les applications
+#   foyer-mesure --json       résultat brut
+import glob
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+ETAT = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "foyer", "mesures")
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+SORTIE_HUB = os.path.join(RUNTIME, "foyer-mesure.json")
+
+NOMS_ETAPES = {
+    "ouverture": "Ouverture du hub",
+    "recherche": "Frappe dans la recherche",
+    "effacer": "Recherche effacée",
+    "reglages": "Réglages, 1re ouverture",
+    "retour": "Retour à l'accueil",
+    "reglages2": "Réglages, 2e ouverture",
+    "applications": "Applications, 1re ouverture",
+}
+
+# (nom affiché, commande, classe de fenêtre attendue en minuscules ou None)
+APPLIS = [
+    ("Terminal", ["foot"], "foot"),
+    ("Fichiers", ["nautilus", "--new-window"], "org.gnome.nautilus"),
+    ("Calculatrice", ["gnome-calculator"], "org.gnome.calculator"),
+]
+
+
+def gras(t):
+    return "\033[1m%s\033[0m" % t if sys.stdout.isatty() else t
+
+
+def discret(t):
+    return "\033[2m%s\033[0m" % t if sys.stdout.isatty() else t
+
+
+# --- Hub ---------------------------------------------------------------------
+def mesurer_hub():
+    if not shutil.which("qs"):
+        return {"erreur": "Quickshell (qs) introuvable"}
+    try:
+        os.remove(SORTIE_HUB)
+    except OSError:
+        pass
+    r = subprocess.run(["qs", "-c", "foyer", "ipc", "call", "mesure", "hub"], capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        return {"erreur": "le hub ne répond pas (Foyer pas encore mis à jour ? relancer la session) : " + (r.stderr.strip() or r.stdout.strip())[:200]}
+    limite = time.time() + 15
+    while time.time() < limite:
+        time.sleep(0.3)
+        try:
+            with open(SORTIE_HUB) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return {"erreur": "pas de résultat du hub après 15 s"}
+
+
+# --- Applications --------------------------------------------------------------
+def socket_hyprland():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not sig:
+        return None
+    for base in (os.path.join(RUNTIME, "hypr"), "/tmp/hypr"):
+        chemin = os.path.join(base, sig, ".socket2.sock")
+        if os.path.exists(chemin):
+            return chemin
+    return None
+
+
+def fermer_fenetre(adresse):
+    """Ferme seulement la fenêtre ouverte par la mesure (pas les autres fenêtres
+    de la même appli, ni son processus)."""
+    a = adresse if adresse.startswith("0x") else "0x" + adresse
+    try:
+        subprocess.run(["hyprctl", "dispatch", "hl.dsp.window.close({ window = 'address:%s' })" % a],
+                       capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def lancer_et_attendre(commande, classe, chemin_socket, delai=20):
+    """Temps entre le lancement (comme depuis le hub : « uwsm app -- … ») et
+    l'événement « openwindow » de Hyprland. Ferme la fenêtre ensuite."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect(chemin_socket)
+    s.settimeout(0.5)
+    t0 = time.monotonic()
+    subprocess.Popen(["uwsm", "app", "--"] + commande, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    tampon = b""
+    try:
+        while time.monotonic() - t0 < delai:
+            try:
+                bloc = s.recv(65536)
+            except socket.timeout:
+                continue
+            if not bloc:
+                break
+            tampon += bloc
+            *lignes, tampon = tampon.split(b"\n")
+            for l in lignes:
+                ligne = l.decode(errors="replace")
+                if not ligne.startswith("openwindow>>"):
+                    continue
+                adresse, _, cls, *_ = ligne[len("openwindow>>"):].split(",") + ["", "", ""]
+                if classe and cls.lower() != classe:
+                    continue
+                ms = round((time.monotonic() - t0) * 1000)
+                time.sleep(0.4)
+                fermer_fenetre(adresse)
+                time.sleep(0.6)
+                return ms
+    finally:
+        s.close()
+    return None
+
+
+def mesurer_applis():
+    chemin = socket_hyprland()
+    if not chemin:
+        return {"erreur": "à lancer depuis la session Hyprland"}
+    if not shutil.which("uwsm"):
+        return {"erreur": "uwsm introuvable"}
+    res = []
+    for nom, cmd, classe in APPLIS:
+        if not shutil.which(cmd[0]):
+            continue
+        # Déjà ouverte (Fichiers…) : le lancement ne fait que réveiller l'appli, mesure faussée
+        deja = subprocess.run(["pgrep", "-x", cmd[0]], capture_output=True).returncode == 0
+        froid = lancer_et_attendre(cmd, classe, chemin)
+        chaud = lancer_et_attendre(cmd, classe, chemin) if froid is not None else None
+        res.append({"appli": nom, "premiere": froid, "seconde": chaud, "dejaOuverte": deja})
+    return {"applis": res}
+
+
+# --- Mémoire et démarrage ------------------------------------------------------
+def memoire_bureau():
+    total = 0
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            with open(d + "/comm") as f:
+                nom = f.read().strip()
+            if nom not in ("qs", "quickshell"):
+                continue
+            with open(d + "/status") as f:
+                for l in f:
+                    if l.startswith("VmRSS:"):
+                        total += int(l.split()[1]) * 1024
+        except (OSError, ValueError):
+            continue
+    return total
+
+
+def demarrage():
+    try:
+        r = subprocess.run(["systemd-analyze"], capture_output=True, text=True, timeout=20)
+        return r.stdout.splitlines()[0].replace("Startup finished in ", "") if r.returncode == 0 and r.stdout else None
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+# --- Affichage -----------------------------------------------------------------
+def precedente():
+    fichiers = sorted(glob.glob(os.path.join(ETAT, "*.json")))
+    if not fichiers:
+        return None
+    try:
+        with open(fichiers[-1]) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def ecart(maintenant, avant, unite=" ms"):
+    if avant is None or maintenant is None:
+        return ""
+    d = maintenant - avant
+    if abs(d) < max(3, abs(avant) * 0.05):
+        return discret("  (comme avant)")
+    signe = "+" if d > 0 else "−"
+    return discret("  (%s%d%s par rapport à avant)" % (signe, abs(d), unite))
+
+
+def afficher(r, av):
+    av = av or {}
+    print(gras("Foyer : mesures") + discret("  " + r["quand"]))
+    h = r.get("hub")
+    if h is not None:
+        print("\n" + gras("Hub") + discret("  (images perdues : saccades visibles pendant l'animation)"))
+        if "erreur" in h:
+            print("  " + h["erreur"])
+        else:
+            avant = {e["etape"]: e for e in (av.get("hub") or {}).get("etapes", [])}
+            for e in h["etapes"]:
+                a = avant.get(e["etape"], {})
+                nom = NOMS_ETAPES.get(e["etape"], e["etape"])
+                delai = e["action"] + e["premiereImage"]
+                ligne = "  %-30s %4d ms avant la 1re image, %2d image(s) perdue(s) sur %d" % (
+                    nom, delai, e["perdues"], e["images"])
+                print(ligne + ecart(delai, (a.get("action", 0) + a["premiereImage"]) if a else None))
+    ap = r.get("applis")
+    if ap is not None:
+        print("\n" + gras("Applications") + discret("  (du lancement à l'apparition de la fenêtre ; 2e fois : déjà en cache)"))
+        if "erreur" in ap:
+            print("  " + ap["erreur"])
+        else:
+            avant = {x["appli"]: x for x in (av.get("applis") or {}).get("applis", [])}
+            for x in ap["applis"]:
+                a = avant.get(x["appli"], {})
+                if x["premiere"] is None:
+                    print("  %-14s pas de fenêtre en 20 s" % x["appli"])
+                    continue
+                note = discret("  (était déjà ouverte : mesure faussée)") if x.get("dejaOuverte") else ""
+                print("  %-14s %5d ms, 2e fois %5s ms%s%s" % (
+                    x["appli"], x["premiere"], x["seconde"] if x["seconde"] is not None else "—",
+                    ecart(x["premiere"], a.get("premiere")), note))
+    if r.get("memoire"):
+        mo = r["memoire"] / 1048576
+        avant_mo = av.get("memoire", 0) / 1048576 if av.get("memoire") else None
+        print("\n" + gras("Mémoire du bureau") + " (Quickshell) : %d Mo" % mo + ecart(round(mo), round(avant_mo) if avant_mo else None, " Mo"))
+    if r.get("demarrage"):
+        print(gras("Démarrage") + " : " + r["demarrage"])
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    quoi = args[0] if args else "tout"
+    if quoi not in ("tout", "hub", "applis"):
+        print("Usage : foyer mesure [hub|applis] [--json]")
+        sys.exit(2)
+    r = {"quand": time.strftime("%Y-%m-%d %H:%M")}
+    if "--json" not in sys.argv:
+        print(discret("Mesure en cours : le hub va s'ouvrir et se fermer, puis des fenêtres s'ouvrir et se fermer. Ne touche à rien (~30 s)."))
+    if quoi in ("tout", "hub"):
+        r["hub"] = mesurer_hub()
+    if quoi in ("tout", "applis"):
+        r["applis"] = mesurer_applis()
+    r["memoire"] = memoire_bureau()
+    if quoi == "tout":
+        r["demarrage"] = demarrage()
+    av = precedente()
+    if "--json" in sys.argv:
+        print(json.dumps(r, ensure_ascii=False, indent=1))
+    else:
+        afficher(r, av)
+    os.makedirs(ETAT, exist_ok=True)
+    with open(os.path.join(ETAT, time.strftime("%Y%m%d-%H%M%S") + ".json"), "w") as f:
+        json.dump(r, f, ensure_ascii=False)
+    if "--json" not in sys.argv:
+        print(discret("\nRésultats gardés dans " + ETAT.replace(os.path.expanduser("~"), "~") + " : relance après un changement pour comparer."))
+
+
+if __name__ == "__main__":
+    main()

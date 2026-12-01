@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # Géré par Foyer. Mesures pour les vumètres du hub et le gestionnaire de tâches :
-# une ligne JSON par seconde (processeur, carte graphique, mémoire, températures).
+# une ligne JSON tous les quarts de seconde (processeur, carte graphique,
+# mémoire, températures), à cadence fixe et lissée : les aiguilles glissent au
+# lieu d'avancer par à-coups.
 #   foyer-sondes            mesures en continu
+#   foyer-sondes --periode 1   une mesure par seconde
 #   foyer-sondes processus  liste des applications qui consomment (une fois)
 import glob
 import json
@@ -9,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 
@@ -58,8 +62,9 @@ class Gpu:
         self.amd = glob.glob("/sys/class/drm/card*/device/gpu_busy_percent")
         self.intel = [c for c in glob.glob("/sys/class/drm/card*") if os.path.exists(c + "/gt_act_freq_mhz")]
         self.nvidia = shutil.which("nvidia-smi")
-        self.compteur = 0
         self.valeur = 0
+        self.temp = None
+        self.fil = None
 
     def charge(self):
         if self.amd:
@@ -74,38 +79,88 @@ class Gpu:
             maxi = int(lire(c + "/gt_RP0_freq_mhz", lire(c + "/gt_max_freq_mhz", "1")) or 1)
             return max(0, min(100, round((act - mini) / max(1, maxi - mini) * 100)))
         if self.nvidia:
-            self.compteur += 1
-            if self.compteur % 3 == 1:
-                try:
-                    r = subprocess.run([self.nvidia, "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
-                                       capture_output=True, text=True, timeout=2)
-                    self.valeur = int(r.stdout.split()[0])
-                except (OSError, ValueError, IndexError, subprocess.SubprocessError):
-                    pass
+            self.suivre_nvidia()
             return self.valeur
         return 0
 
 
-def continu():
+    def suivre_nvidia(self):
+        """nvidia-smi met ~0,3 s à répondre : appelé dans la boucle, il décalait
+        les mesures (d'où des aiguilles saccadées). Un seul nvidia-smi tourne en
+        fond et écrit une ligne par seconde, lue par un fil à part."""
+        if self.fil and self.fil.is_alive():
+            return
+
+        def lire_flux():
+            try:
+                p = subprocess.Popen([self.nvidia, "--query-gpu=utilization.gpu,temperature.gpu",
+                                      "--format=csv,noheader,nounits", "-lms", "1000"],
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            except OSError:
+                return
+            for ligne in p.stdout:
+                try:
+                    u, t = [x.strip() for x in ligne.split(",")[:2]]
+                    self.valeur = int(u)
+                    self.temp = int(t)
+                except ValueError:
+                    pass
+
+        self.fil = threading.Thread(target=lire_flux, daemon=True)
+        self.fil.start()
+
+
+class Lisseur:
+    """Moyenne glissante exponentielle : un pic d'un quart de seconde ne fait
+    pas sauter l'aiguille, une charge qui dure la fait monter en ~0,7 s."""
+
+    def __init__(self, poids):
+        self.poids = poids
+        self.v = None
+
+    def __call__(self, x):
+        self.v = x if self.v is None else self.v + self.poids * (x - self.v)
+        return self.v
+
+
+def continu(periode=0.25):
     gpu = Gpu()
+    lisse_cpu, lisse_gpu = Lisseur(0.35), Lisseur(0.35)
     total0, inactif0 = temps_cpu()
+    tous = max(1, round(1 / periode))  # mémoire et températures : une fois par seconde
+    n = 0
+    lent = {}
+    prochaine = time.monotonic()
     while True:
-        time.sleep(1)
+        # Cadence fixe : le temps de mesure ne s'ajoute pas à l'attente.
+        prochaine += periode
+        attente = prochaine - time.monotonic()
+        if attente > 0:
+            time.sleep(attente)
+        else:
+            prochaine = time.monotonic()  # en retard (machine en veille…) : on repart
         total, inactif = temps_cpu()
         dt = max(1, total - total0)
-        cpu = round(100 * (1 - (inactif - inactif0) / dt))
+        cpu = 100 * (1 - (inactif - inactif0) / dt)
         total0, inactif0 = total, inactif
-        mt, mu = memoire()
-        print(json.dumps({
-            "cpu": max(0, min(100, cpu)),
-            "gpu": gpu.charge(),
-            "mem": round(100 * mu / mt),
-            "memUtilisee": mu,
-            "memTotale": mt,
-            "temp": temperature({"coretemp", "k10temp", "zenpower", "cpu_thermal"}),
-            "tempGpu": temperature({"amdgpu", "nouveau", "radeon"}),
+        if n % tous == 0:
+            mt, mu = memoire()
+            lent = {
+                "mem": round(100 * mu / mt),
+                "memUtilisee": mu,
+                "memTotale": mt,
+                "temp": temperature({"coretemp", "k10temp", "zenpower", "cpu_thermal"}),
+                "tempGpu": temperature({"amdgpu", "nouveau", "radeon"}),
+            }
+        charge_gpu = gpu.charge()
+        if lent.get("tempGpu") is None and gpu.temp is not None:
+            lent["tempGpu"] = gpu.temp
+        n += 1
+        print(json.dumps(dict(lent, **{
+            "cpu": round(max(0, min(100, lisse_cpu(cpu))), 1),
+            "gpu": round(max(0, min(100, lisse_gpu(charge_gpu))), 1),
             "coeurs": os.cpu_count(),
-        }), flush=True)
+        })), flush=True)
 
 
 def processus():
@@ -160,6 +215,8 @@ if __name__ == "__main__":
     try:
         if len(sys.argv) > 1 and sys.argv[1] == "processus":
             processus()
+        elif len(sys.argv) > 2 and sys.argv[1] == "--periode":
+            continu(max(0.1, float(sys.argv[2])))
         else:
             continu()
     except (BrokenPipeError, KeyboardInterrupt):

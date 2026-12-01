@@ -126,6 +126,8 @@ EOF
 # de systemd masqués sauf erreur, menu GRUB caché (Échap pour l'afficher).
 # Ce qui est ajouté est noté dans demarrage-params / demarrage-modules pour
 # pouvoir tout retirer avec « foyer demarrage texte ».
+# Ligne de 10_linux qui affiche un message : <tab>echo<tab>'$(echo "$message" | grub_quote)'
+MOTIF_ECHO_GRUB="^[[:space:]]*echo[[:space:]]+'\\\$\\(echo \"\\\$message\" \\| grub_quote\\)'[[:space:]]*\$"
 PARAMS_PROPRES=(quiet splash loglevel=3 rd.udev.log_level=3 rd.systemd.show_status=auto systemd.show_status=auto vt.global_cursor_default=0)
 demarrage_propre() {
   local mot changement=0 ok=1 gpu mod
@@ -163,6 +165,18 @@ demarrage_propre() {
     sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
     echo grub-menu >>"$FOYER_ETAT/demarrage-modules"
     [[ -f /etc/default/grub ]] && pacman -Q grub >/dev/null 2>&1 && echo grub >"$FOYER_ETAT/.grub-a-regenerer"
+    changement=1
+  fi
+  # « Chargement de Linux… » et « Chargement du disque mémoire initial… » : écrits
+  # par GRUB sur fond noir avant le noyau. On retire ces deux « echo » du script
+  # qui génère le menu. 10_linux est protégé par pacman : une mise à jour de grub
+  # ne l'écrase pas (elle crée un .pacnew), la modification reste.
+  local g=/etc/grub.d/10_linux
+  if [[ -f "$g" ]] && pacman -Q grub >/dev/null 2>&1 && grep -qE "$MOTIF_ECHO_GRUB" "$g"; then
+    sudo install -m 644 "$g" /etc/default/grub-10_linux.avant-foyer
+    sudo sed -i -E "/$MOTIF_ECHO_GRUB/d" "$g"
+    echo grub-messages >>"$FOYER_ETAT/demarrage-modules"
+    echo grub >"$FOYER_ETAT/.grub-a-regenerer"
     changement=1
   fi
   [[ "$changement" == 1 ]]
@@ -256,6 +270,10 @@ case "$DEMARRAGE" in
       sudo sed -i -E '/^HOOKS=/ s/ plymouth\b//' /etc/mkinitcpio.conf
       while read -r mod; do
         case "$mod" in
+          grub-messages)
+            [[ -f /etc/default/grub-10_linux.avant-foyer ]] \
+              && sudo install -m 755 /etc/default/grub-10_linux.avant-foyer /etc/grub.d/10_linux
+            echo grub >"$FOYER_ETAT/.grub-a-regenerer" ;;
           grub-menu)
             sudo sed -i 's/^GRUB_TIMEOUT_STYLE=hidden/GRUB_TIMEOUT_STYLE=menu/; s/^GRUB_TIMEOUT=2$/GRUB_TIMEOUT=5/' /etc/default/grub
             echo grub >"$FOYER_ETAT/.grub-a-regenerer" ;;

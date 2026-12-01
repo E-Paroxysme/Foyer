@@ -28,3 +28,35 @@ hl.config({
 		enabled = true,
 	},
 })
+
+-- Animations : courtes et sans rebond, pour que tout paraisse réactif sur un
+-- portable. Le hub et la pastille ont leurs propres animations (QML) : les
+-- couches (layers) n'ont donc qu'un fondu très bref, sinon deux animations
+-- s'enchaînent et l'ouverture du hub paraît lente.
+-- La syntaxe a changé entre Hyprland 0.55/0.56 (bezier = …) et 0.57 (curve = …) :
+-- on essaie l'une puis l'autre, sans erreur si aucune ne passe.
+local function courbe(nom, x0, y0, x1, y1)
+	pcall(hl.curve, nom, { type = "bezier", points = { { x0, y0 }, { x1, y1 } } })
+end
+local function anim(feuille, vitesse, nom, style)
+	local t = { leaf = feuille, enabled = true, speed = vitesse, curve = nom, style = style }
+	if not pcall(hl.animation, t) then
+		t.curve = nil
+		t.bezier = nom
+		pcall(hl.animation, t)
+	end
+end
+if hl.curve and hl.animation then
+	courbe("foyer_vif", 0.05, 0.9, 0.1, 1.0) -- démarre vite, se pose en douceur
+	courbe("foyer_doux", 0.25, 1.0, 0.5, 1.0)
+	courbe("foyer_lineaire", 0.0, 0.0, 1.0, 1.0)
+	anim("windowsIn", 3.5, "foyer_vif", "popin 90%")
+	anim("windowsOut", 2.0, "foyer_doux", "popin 90%")
+	anim("windowsMove", 3.0, "foyer_vif")
+	anim("fade", 2.5, "foyer_doux")
+	anim("layers", 1.5, "foyer_doux", "fade")
+	anim("workspaces", 3.5, "foyer_vif", "slide")
+	anim("specialWorkspace", 3.0, "foyer_vif", "slidevert")
+	anim("border", 4.0, "foyer_lineaire")
+	pcall(hl.animation, { leaf = "borderangle", enabled = false })
+end

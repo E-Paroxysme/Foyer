@@ -79,4 +79,6 @@ verifier(len(lancements) == 1, 'la session est lancée une fois avec le bon mot 
 if lancements:
     cmd = json.loads(lancements[0][7:])
     verifier(cmd[:2] == ['uwsm', 'start'], 'lancement direct par uwsm (pas via sh -c) : ' + ' '.join(cmd))
+    envs = [json.loads(l[4:]) for l in journal if l.startswith('ENV ')]
+    verifier(envs and all('=' in e and ' ' not in e for e in envs[0]), "variables d'environnement au format CLÉ=valeur : " + str(envs[:1]))
 sys.exit(0 if ok else 1)

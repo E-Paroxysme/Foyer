@@ -17,6 +17,7 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import "Caracteres.js" as Caracteres
 import "Disposition.js" as Disposition
+import "Icones.js" as Icones
 
 PanelWindow {
     id: hub
@@ -55,7 +56,14 @@ PanelWindow {
     property var meteo: null
     property alias defilement: defileur.contentY
     property alias texteRecherche: recherche.text
-    property alias catalogueLogitheque: vueLogitheque.catalogue
+    // Vues créées à leur première ouverture (VueDifferee) : null avant.
+    readonly property var vueCalendrier: chargeCalendrier.item
+    readonly property var vueMixeur: chargeMixeur.item
+    readonly property var vueRadio: chargeRadio.item
+    readonly property var vueCalcul: chargeCalcul.item
+    readonly property var vueLogitheque: chargeLogitheque.item
+    readonly property var vueApplications: chargeApplications.item
+    readonly property var vueReglages: chargeReglages.item
     readonly property var soiMeme: hub
 
     // --- Modules de l'accueil -------------------------------------------------
@@ -150,6 +158,15 @@ PanelWindow {
         geo = g;
     }
     onDispChanged: replacer()
+    // Recherche : les modules glissent vers leur nouvelle place au lieu de sauter.
+    function glisserModules() {
+        if (!Theme.animations || Theme.eco)
+            return;
+        animerPlacement = true;
+        finAnimation.restart();
+    }
+    onEnRechercheChanged: glisserModules()
+    onResultatsChanged: if (enRecherche) glisserModules()
     onDeuxColonnesChanged: replacer()
     onEcartModulesChanged: replacer()
     onEditionChanged: {
@@ -381,14 +398,18 @@ PanelWindow {
     WlrLayershell.keyboardFocus: ouvert ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     onOuvertChanged: {
-        if (!ouvert)
+        if (!ouvert) {
             edition = false;
+            ouvertureDouce.complete();  // pas de panneau à moitié transparent à la prochaine ouverture
+        }
         if (ouvert) {
             Sons.jouer("ouverture");
             if (Theme.animations && !Theme.eco && (hub.lateral || hub.position === "store"))
                 entree.restart();
             else if (Theme.retro && Theme.animations && !Theme.eco)
                 allumage.restart();
+            else if (Theme.animations && !Theme.eco)
+                ouvertureDouce.restart();
             maintenant = new Date();
             vue = "accueil";
             recherche.text = "";
@@ -617,7 +638,7 @@ PanelWindow {
         let nbReglages = 0;
         for (const m of motsReglages) {
             if (nbReglages < 2 && (normaliser(m[1]).startsWith(q) || m[2].split(" ").some(w => q.length >= 3 && w.startsWith(q))))
-                res.push({ genre: "reglage", groupe: "Réglages", nom: m[1], detail: m[0] === "accueil" ? "Tous les réglages" : (m[0] === "personnaliser" ? "Disposition du hub" : "Réglages › " + m[1]), icone: "", trace: vueReglages.icones[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || vueReglages.icones.systeme, valeur: m[0] }), nbReglages++;
+                res.push({ genre: "reglage", groupe: "Réglages", nom: m[1], detail: m[0] === "accueil" ? "Tous les réglages" : (m[0] === "personnaliser" ? "Disposition du hub" : "Réglages › " + m[1]), icone: "", trace: Icones.reglages[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || Icones.reglages.systeme, valeur: m[0] }), nbReglages++;
         }
 
         // Actions rapides : rester éveillé, enregistrer l'écran, projecteur, mise à jour…
@@ -1073,6 +1094,18 @@ PanelWindow {
         vue = "calendrier";
         vueCalendrier.ouvrir();
     }
+    // « foyer mesure » : chronométrage de l'ouverture, de la recherche et des vues
+    MesureHub {
+        id: mesureHub
+        hub: soiMeme
+    }
+    function mesurer() {
+        mesureHub.lancer();
+    }
+    function taperRecherche(t) {
+        recherche.text = t;
+    }
+
     // --- Interface ----------------------------------------------------------
     Rectangle {
         anchors.fill: parent
@@ -1143,6 +1176,15 @@ PanelWindow {
                 duration: 240
                 easing.type: Easing.OutCubic
             }
+        }
+
+        // Ouverture au centre (autres thèmes) : léger zoom et fondu, 0,17 s.
+        // Échelle et opacité seulement : rien n'est remis en page pendant l'animation.
+        ParallelAnimation {
+            id: ouvertureDouce
+            NumberAnimation { target: echelle; property: "xScale"; from: 0.97; to: 1; duration: 170; easing.type: Easing.OutCubic }
+            NumberAnimation { target: echelle; property: "yScale"; from: 0.97; to: 1; duration: 170; easing.type: Easing.OutCubic }
+            NumberAnimation { target: panneau; property: "opacity"; from: 0; to: 1; duration: 130; easing.type: Easing.OutQuad }
         }
 
         // Ouverture « mise sous tension » (thème Atelier) : une ligne lumineuse
@@ -1480,15 +1522,11 @@ PanelWindow {
                             Layout.topMargin: hub.enRecherche ? 12 : 0
                             clip: true
                             opacity: hub.enRecherche ? 1 : 0
-                            Behavior on Layout.preferredHeight {
-                                NumberAnimation {
-                                    duration: Theme.duree
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
-                            Behavior on Layout.topMargin {
-                                NumberAnimation { duration: Theme.duree }
-                            }
+                            // Pas d'animation de hauteur ici : elle refaisait le placement
+                            // de tous les modules à chaque image pendant la frappe. La
+                            // hauteur change d'un coup, les modules du dessous glissent
+                            // (x/y animés, sans recalcul de mise en page) et les
+                            // résultats apparaissent en fondu.
                             Behavior on opacity {
                                 NumberAnimation { duration: Theme.duree * 0.6 }
                             }
@@ -1945,12 +1983,15 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 12
                             Repeater {
-                                model: [
-                                    { nom: "CPU", valeur: hub.sondes.cpu, detail: hub.sondes.temp !== null && hub.sondes.temp !== undefined ? hub.sondes.temp + " °C" : "" },
-                                    { nom: "GPU", valeur: hub.sondes.gpu, detail: hub.sondes.tempGpu !== null && hub.sondes.tempGpu !== undefined ? hub.sondes.tempGpu + " °C" : "" }
-                                ]
+                                // Modèle fixe : une liste recalculée à chaque mesure recréait les deux
+                                // vumètres chaque seconde, et l'aiguille sautait sans glisser.
+                                model: ["cpu", "gpu"]
                                 delegate: Rectangle {
                                     required property var modelData
+                                    readonly property bool cpu: modelData === "cpu"
+                                    readonly property var temperature: cpu ? hub.sondes.temp : hub.sondes.tempGpu
+                                    readonly property var mesure: ({ nom: cpu ? "CPU" : "GPU", valeur: cpu ? hub.sondes.cpu : hub.sondes.gpu,
+                                        detail: temperature !== null && temperature !== undefined ? temperature + " °C" : "" })
                                     Layout.fillWidth: true
                                     implicitHeight: vuInstr.implicitHeight + 20
                                     radius: Theme.arrondiModule
@@ -1962,9 +2003,9 @@ PanelWindow {
                                         x: 10
                                         y: 10
                                         width: parent.width - 20
-                                        nom: parent.modelData.nom
-                                        valeur: parent.modelData.valeur
-                                        detail: modInstruments.cran === 0 && modInstruments.width < 420 ? "" : parent.modelData.detail
+                                        nom: parent.mesure.nom
+                                        valeur: parent.mesure.valeur
+                                        detail: modInstruments.cran === 0 && modInstruments.width < 420 ? "" : parent.mesure.detail
                                         hauteurCadran: [64, 104, Math.max(104, Math.min(150, width * 0.6))][modInstruments.cran]
                                     }
                                     MouseArea {
@@ -2257,19 +2298,18 @@ PanelWindow {
         }
 
         // ===================== Vue calendrier =====================
-        Agenda {
-            id: vueCalendrier
+        VueDifferee {
+            id: chargeCalendrier
+            racine: hub
+            nom: "calendrier"
             x: 28
             y: 26
             width: parent.width - 56
-            hauteurMax: hub.hauteurAccueil
-            actif: hub.vue === "calendrier"
-            opacity: actif ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
+            sourceComponent: Agenda {
+                hauteurMax: hub.hauteurAccueil
+                actif: hub.vue === "calendrier"
+                onFermer: hub.echap()
             }
-            onFermer: hub.echap()
         }
 
         MenuHub {
@@ -2287,59 +2327,55 @@ PanelWindow {
         }
 
         // ===================== Vues de l'atelier =====================
-        Mixeur {
-            id: vueMixeur
+        VueDifferee {
+            id: chargeMixeur
+            racine: hub
+            nom: "mixeur"
             x: 28
             y: 26
             width: parent.width - 56
-            actif: hub.vue === "mixeur" && hub.ouvert
-            opacity: hub.vue === "mixeur" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
+            sourceComponent: Mixeur {
+                actif: hub.vue === "mixeur" && hub.ouvert
+                onFermer: hub.echap()
             }
-            onFermer: hub.echap()
         }
-        RadioVue {
-            id: vueRadio
+        VueDifferee {
+            id: chargeRadio
+            racine: hub
+            nom: "radio"
             x: 28
             y: 26
             width: parent.width - 56
-            actif: hub.vue === "radio" && hub.ouvert
-            opacity: hub.vue === "radio" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
+            sourceComponent: RadioVue {
+                actif: hub.vue === "radio" && hub.ouvert
+                onFermer: hub.echap()
             }
-            onFermer: hub.echap()
         }
-        Calculatrice {
-            id: vueCalcul
+        VueDifferee {
+            id: chargeCalcul
+            racine: hub
+            nom: "calculatrice"
             x: 28
             y: 26
             width: parent.width - 56
-            actif: hub.vue === "calculatrice" && hub.ouvert
-            opacity: hub.vue === "calculatrice" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
+            sourceComponent: Calculatrice {
+                actif: hub.vue === "calculatrice" && hub.ouvert
+                onFermer: hub.echap()
             }
-            onFermer: hub.echap()
         }
-        Logitheque {
-            id: vueLogitheque
-            objectName: "vueLogitheque"
+        VueDifferee {
+            id: chargeLogitheque
+            racine: hub
+            nom: "logitheque"
             x: 28
             y: 26
             width: parent.width - 56
-            hauteur: hub.hauteurAccueil
-            actif: hub.vue === "logitheque" && hub.ouvert
-            opacity: hub.vue === "logitheque" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
+            sourceComponent: Logitheque {
+                objectName: "vueLogitheque"
+                hauteur: hub.hauteurAccueil
+                actif: hub.vue === "logitheque" && hub.ouvert
+                onFermer: hub.echap()
             }
-            onFermer: hub.echap()
         }
         Meteo {
             id: vueMeteo
@@ -2362,49 +2398,47 @@ PanelWindow {
         }
 
         // ===================== Toutes les applications =====================
-        Applications {
-            id: vueApplications
-            objectName: "vueApplications"
+        VueDifferee {
+            id: chargeApplications
+            racine: hub
+            nom: "applications"
             x: 28
             y: 26
             width: parent.width - 56
-            height: hub.hauteurAccueil
-            actif: hub.vue === "applications" && hub.ouvert
-            opacity: hub.vue === "applications" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
-            }
-            onLancer: e => {
-                hub.lancerEntree(e);
-                hub.ouvert = false;
-            }
-            onFermer: {
-                hub.vue = "accueil";
-                recherche.forceActiveFocus();
+            sourceComponent: Applications {
+                objectName: "vueApplications"
+                height: hub.hauteurAccueil
+                actif: hub.vue === "applications" && hub.ouvert
+                onLancer: e => {
+                    hub.lancerEntree(e);
+                    hub.ouvert = false;
+                }
+                onFermer: {
+                    hub.vue = "accueil";
+                    recherche.forceActiveFocus();
+                }
             }
         }
 
         // ===================== Vue réglages =====================
-        Reglages {
-            id: vueReglages
-            objectName: "vueReglages"
+        VueDifferee {
+            id: chargeReglages
+            racine: hub
+            nom: "reglages"
             x: 28
             y: 26
             width: parent.width - 56
-            height: hub.hauteurAccueil
-            hauteurMax: hub.hauteurAccueil
-            pastille: hub.pastille
-            disposition: hub.disposition
-            actif: hub.vue === "reglages" && hub.ouvert
-            opacity: hub.vue === "reglages" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.duree }
-            }
-            onFermer: {
-                hub.vue = "accueil";
-                recherche.forceActiveFocus();
+            sourceComponent: Reglages {
+                objectName: "vueReglages"
+                height: hub.hauteurAccueil
+                hauteurMax: hub.hauteurAccueil
+                pastille: hub.pastille
+                disposition: hub.disposition
+                actif: hub.vue === "reglages" && hub.ouvert
+                onFermer: {
+                    hub.vue = "accueil";
+                    recherche.forceActiveFocus();
+                }
             }
         }
     }

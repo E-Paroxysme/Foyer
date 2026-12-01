@@ -20,6 +20,7 @@
 #   foyer secours            le bureau ne s'ouvre plus : menu de dépannage (depuis Ctrl+Alt+F3)
 #   foyer nouvelles          les dernières news d'Arch Linux
 #   foyer verifier           contrôle la machine (services, démarrage, bureau) : à faire après une mise à jour
+#   foyer mesure             chronomètre le hub, l'ouverture des applis, la mémoire (compare à la fois d'avant)
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -492,12 +493,16 @@ case "$cmd" in
   nouvelles|news)
     python3 "$FOYER_DIR/bin/foyer-nouvelles" liste
     ;;
+  mesure|mesurer)
+    shift
+    exec python3 "$FOYER_DIR/bin/foyer-mesure" "$@"
+    ;;
   aide|-h|--help)
-    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *)
     printf 'Commande inconnue : « %s »\n\n' "$cmd" >&2
-    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

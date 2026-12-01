@@ -25,13 +25,23 @@ else
   echo "(shellcheck absent : sauté)"
 fi
 
+etape "Configuration Hyprland (Lua)"
+luac=$(command -v luac5.4 || command -v luac || true)
+if [[ -n "$luac" ]]; then
+  for f in defaults/hypr/*.lua; do
+    [[ -f "$f" ]] && verifier "luac $f" "$luac" -p "$f"
+  done
+else
+  echo "(luac absent : sauté)"
+fi
+
 etape "Empreintes des modules (foyer update ne doit rien sauter à tort)"
 verifier "empreintes.py" python3 tests/empreintes.py
 
 etape "Disposition du hub (Disposition.js)"
 if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; else echo "(node absent : sauté)"; fi
 
-etape "Scripts Python (épingler, news, mémoire, disposition)"
+etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
 
 etape "Écran de connexion : pas de boucle"
@@ -41,7 +51,7 @@ if [[ "${1:-}" != rapide ]]; then
   etape "Banc d'essai QML (hub, tous les écrans, deux thèmes)"
   export QT_QPA_PLATFORM=offscreen
   for theme in atelier braise; do
-    verifier "hub $theme" python3 tests/banc/banc.py "$theme" accueil vue:reglages vue:applications vue:calendrier vue:mixeur vue:meteo vue:radio vue:logitheque appel:hub.modifier
+    verifier "hub $theme" python3 tests/banc/banc.py "$theme" accueil vue:reglages vue:applications vue:calendrier vue:mixeur vue:meteo vue:radio vue:logitheque appel:hub.modifier appel:hub.mesurer attente:6000
   done
   verifier "écran de connexion" python3 tests/banc/greeter.py
 fi

@@ -12,5 +12,5 @@ QtObject {
   signal error(string error)
   function createSession(u) { console.log("SESSION " + u); authMessage("Password:", false, true, false); }
   function respond(r) { console.log("REPONSE " + (r === attendu ? "bonne" : "mauvaise")); if (r === attendu) readyToLaunch(); else authFailure("bad"); }
-  function launch(c) { console.log("LAUNCH " + JSON.stringify(c)); }
+  function launch(c, env) { console.log("LAUNCH " + JSON.stringify(c)); console.log("ENV " + JSON.stringify(env || [])); }
 }

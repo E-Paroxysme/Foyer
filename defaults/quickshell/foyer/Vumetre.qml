@@ -1,5 +1,5 @@
 // Géré par Foyer. Vumètre à aiguille (thème Atelier) : cadran crème, échelle
-// 0–100, zone rouge au-delà de 80, aiguille amortie avec un léger rebond.
+// 0–100, zone rouge au-delà de 80, aiguille amortie qui glisse entre les mesures.
 //   Vumetre { nom: "CPU"; valeur: 42; detail: "52 °C" }
 import QtQuick
 import QtQuick.Shapes
@@ -110,7 +110,10 @@ Item {
                 angle: -50 + Math.max(0, Math.min(100, vu.valeur))
                 Behavior on angle {
                     enabled: Theme.animations && !Theme.eco
-                    SpringAnimation { spring: 2.6; damping: 0.22; epsilon: 0.05 }
+                    // Les mesures arrivent 4 fois par seconde, déjà lissées : un ressort
+                    // presque amorti suit sans à-coup et garde sa vitesse d'une mesure
+                    // à l'autre (un rebond léger seulement sur un grand saut).
+                    SpringAnimation { spring: 3.2; damping: 0.42; mass: 1.1; epsilon: 0.05 }
                 }
             }
         }
