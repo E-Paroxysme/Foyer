@@ -316,7 +316,7 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 6
-                            Text { text: "MÉMOIRE"; color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 2 }
+                            Text { text: Langue.t("MÉMOIRE"); color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 2 }
                             Bargraphe {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -340,9 +340,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.leftMargin: 12
                     Layout.rightMargin: 12
-                    Text { Layout.fillWidth: true; text: "APPLICATION"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
-                    Text { Layout.preferredWidth: 130; text: "PROCESSEUR"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
-                    Text { Layout.preferredWidth: 90; text: "MÉMOIRE"; color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.fillWidth: true; text: Langue.t("APPLICATION"); color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.preferredWidth: 130; text: Langue.t("PROCESSEUR"); color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
+                    Text { Layout.preferredWidth: 90; text: Langue.t("MÉMOIRE"); color: securite.cEtiquette; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5 }
                 }
                 ListView {
                     Layout.fillWidth: true

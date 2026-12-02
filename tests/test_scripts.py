@@ -285,3 +285,57 @@ class PressePapier(DossierPerso):
         self.assertEqual(oct((self.home / ".config/foyer/presse-papier.json").stat().st_mode & 0o777), "0o600")
         self.outil("desepingler", "0")
         self.assertEqual(json.loads(self.outil("liste").stdout)["epingles"], [])
+
+
+class Bureaux(DossierPerso):
+    """foyer-bureaux avec un faux hyprctl : passer un bureau en flottant rend
+    ses fenêtres flottantes, revenir en tuiles ne range que celles que Foyer
+    a rendues flottantes (pas une boîte de dialogue flottante par nature)."""
+
+    def setUp(self):
+        super().setUp()
+        b = self.home / "bin"
+        b.mkdir()
+        self.etat = self.home / "fenetres.json"
+        self.etat.write_text(json.dumps([
+            {"address": "0xa1", "workspace": {"id": 2}, "floating": False},
+            {"address": "0xa2", "workspace": {"id": 2}, "floating": True},   # dialogue
+            {"address": "0xb1", "workspace": {"id": 3}, "floating": False}]))
+        (b / "hyprctl").write_text('''#!/usr/bin/env python3
+import json, re, sys
+f = "%s"
+a = sys.argv[1:]
+c = json.load(open(f))
+if a[:2] == ["-j", "clients"]: print(json.dumps(c))
+elif a[:2] == ["-j", "activeworkspace"]: print(json.dumps({"id": 2}))
+elif a[:2] == ["-j", "workspaces"]: print(json.dumps([{"id": 2}, {"id": 3}]))
+elif a[0] == "dispatch" and "float" in a[1]:
+    adr = re.search(r"address:(0x\\w+)", a[1]).group(1)
+    for x in c:
+        if x["address"] == adr: x["floating"] = not x["floating"]
+    json.dump(c, open(f, "w"))
+''' % self.etat)
+        (b / "hyprctl").chmod(0o755)
+        self.env["PATH"] = str(b) + ":" + self.env["PATH"]
+
+    def outil(self, *a):
+        return subprocess.run([sys.executable, str(BIN / "foyer-bureaux"), *a], env=self.env, capture_output=True, text=True)
+
+    def flottantes(self):
+        return {c["address"]: c["floating"] for c in json.loads(self.etat.read_text())}
+
+    def test_aller_retour(self):
+        self.assertEqual(self.outil("basculer").stdout.strip(), "flottant")
+        self.assertEqual(self.flottantes(), {"0xa1": True, "0xa2": True, "0xb1": False})
+        self.assertEqual(self.outil("basculer", "2").stdout.strip(), "tuiles")
+        self.assertEqual(self.flottantes(), {"0xa1": False, "0xa2": True, "0xb1": False})
+
+    def test_nouvelle_fenetre_suit_le_bureau(self):
+        self.outil("mode", "3", "flottant")
+        c = json.loads(self.etat.read_text())
+        c.append({"address": "0xb2", "workspace": {"id": 3}, "floating": False})
+        self.etat.write_text(json.dumps(c))
+        self.outil("fenetre", "b2")
+        self.assertTrue(self.flottantes()["0xb2"])
+        etat = json.loads(self.outil("etat").stdout)
+        self.assertEqual(etat["modes"], {"3": "flottant"})

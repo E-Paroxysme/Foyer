@@ -124,6 +124,7 @@ lance tout seul après la connexion.
 | Ctrl + Maj + Échap | Gestionnaire de tâches (vumètres, applications, « Arrêter ») |
 | Super + W | Toutes les fenêtres en vignettes (Entrée pour y aller, Suppr pour fermer) |
 | Super + F | Fenêtre flottante |
+| Super + T | Bureau entier : fenêtres en tuiles ou flottantes (aussi la touche FLOTTANT du hub) |
 | Super + L | Verrouiller |
 | Super + V | Presse-papier dans le hub : ce qui a été copié, textes épinglés (Entrée pour recopier, Ctrl+E pour épingler) |
 | Super + ² | Terminal déroulant : descend du haut de l'écran, remonte à la même touche |

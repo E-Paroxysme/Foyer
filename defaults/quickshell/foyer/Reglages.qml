@@ -51,6 +51,19 @@ Item {
     })
     // Icônes au trait (24×24) : Icones.js
     readonly property var icones: Icones.reglages
+    // Mode par défaut des bureaux (bin/foyer-bureaux, ~/.config/foyer/bureaux.json)
+    property string modeBureaux: "tuiles"
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/foyer/bureaux.json"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                reglages.modeBureaux = JSON.parse(text()).defaut || "tuiles";
+            } catch (e) {}
+        }
+    }
 
     implicitHeight: hauteurMax
     focus: actif
@@ -847,7 +860,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: 6
-                    Text { text: "Volume"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: Langue.t("Volume"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
                     Text {
                         text: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) + " %" : "—"
                         color: Theme.discret; font.family: Theme.police; font.pixelSize: 13
@@ -861,7 +874,7 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Couper le son"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
+                    Text { text: Langue.t("Couper le son"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
                     Interrupteur {
                         actif: !!(Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted)
                         onBascule: v => { if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) Pipewire.defaultAudioSink.audio.muted = v; }
@@ -921,7 +934,7 @@ Item {
                     visible: Sons.actifs
                     Layout.fillWidth: true
                     spacing: 12
-                    Text { text: "Volume des sons"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13 }
+                    Text { text: Langue.t("Volume des sons"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 13 }
                     Curseur {
                         Layout.fillWidth: true
                         de: 0; a: 100
@@ -946,7 +959,7 @@ Item {
                     Layout.fillWidth: true
                     Etiquette { texte: Langue.t("Imprimantes"); Layout.fillWidth: true }
                     Bouton { texte: Langue.t("Actualiser"); onClic: reglages.lireImpression() }
-                    Bouton { texte: "+ Ajouter une imprimante"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "system-config-printer"]); reglages.fermer(); } }
+                    Bouton { texte: Langue.t("+ Ajouter une imprimante"); plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "system-config-printer"]); reglages.fermer(); } }
                 }
                 Text {
                     visible: !reglages.impression
@@ -964,7 +977,7 @@ Item {
                     visible: !!reglages.impression && colImp.d.service && colImp.d.imprimantes.length === 0
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Aucune imprimante. Les imprimantes réseau récentes (Wi-Fi, « AirPrint ») apparaissent seules ; sinon, « Ajouter une imprimante »."
+                    text: Langue.t("Aucune imprimante. Les imprimantes réseau récentes (Wi-Fi, « AirPrint ») apparaissent seules ; sinon, « Ajouter une imprimante ».")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                 }
                 Repeater {
@@ -979,7 +992,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 1
                             Text { text: imp.modelData.nom.replace(/_/g, " "); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
-                            Text { text: (imp.parDefaut ? "Par défaut · " : "") + (imp.modelData.etat || "—"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+                            Text { text: (imp.parDefaut ? Langue.t("Par défaut · ") : "") + (imp.modelData.etat || "—"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                         }
                         Bouton { visible: !imp.parDefaut; texte: Langue.t("Par défaut"); onClic: reglages.agir(["imprimante", "defaut", imp.modelData.nom], () => reglages.lireImpression()) }
                         Bouton { texte: Langue.t("Page de test"); onClic: reglages.agir(["imprimante", "test", imp.modelData.nom], () => reglages.message = Langue.t("Page de test envoyée."), Langue.t("Page de test impossible.")) }
@@ -1006,7 +1019,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Etiquette { texte: Langue.t("Scanners"); Layout.fillWidth: true }
-                    Bouton { texte: "Numériser"; plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "simple-scan"]); reglages.fermer(); } }
+                    Bouton { texte: Langue.t("Numériser"); plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "simple-scan"]); reglages.fermer(); } }
                 }
                 Text {
                     visible: !!reglages.impression && reglages.impression.scanners.length === 0
@@ -1037,7 +1050,7 @@ Item {
                 visible: reglages.lumDispo
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Luminosité"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: Langue.t("Luminosité"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
                     Text { text: reglages.lum + " %"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
                 }
                 Curseur {
@@ -1059,8 +1072,8 @@ Item {
                 visible: reglages.screenpad >= 0
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "ScreenPad (écran du pavé tactile)"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
-                    Text { text: reglages.screenpad > 0 ? reglages.screenpad + " %" : "éteint"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+                    Text { text: Langue.t("ScreenPad (écran du pavé tactile)"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: reglages.screenpad > 0 ? reglages.screenpad + " %" : Langue.t("éteint"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
                 }
                 Curseur {
                     Layout.fillWidth: true
@@ -1094,8 +1107,8 @@ Item {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Intensité"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
-                        Text { text: reglages.r("nuit.temperature", 4500) + " K"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+                        Text { text: Langue.t("Intensité"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; Layout.fillWidth: true }
+                        Text { text: reglages.r("nuit.temperature", 4500) + Langue.t(" K"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                     }
                     // Curseur inversé : à droite = plus chaud (température plus basse)
                     Curseur {
@@ -1155,7 +1168,7 @@ Item {
                         Layout.fillWidth: true
                         visible: carteEcran.modelData.modes.length > 1
                         spacing: 6
-                        Text { text: "Résolution"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
+                        Text { text: Langue.t("Résolution"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
                         Flow {
                             Layout.fillWidth: true
                             spacing: 6
@@ -1309,7 +1322,7 @@ Item {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Vitesse du pointeur"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: Langue.t("Vitesse du pointeur"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
                     Text {
                         readonly property real s: reglages.r("entrees.sensibilite", 0)
                         text: s === 0 ? "normale" : (s < 0 ? Langue.t("plus lente") : Langue.t("plus rapide"))
@@ -1352,8 +1365,8 @@ Item {
                     readonly property var actives: (reglages.r("entrees.dispositions", [{ code: "fr", variante: "" }])).map(d => d.code + (d.variante ? "(" + d.variante + ")" : ""))
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Dispositions du clavier"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
-                        Text { visible: colClavier.actives.length > 1; text: "Alt + Maj pour changer"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+                        Text { text: Langue.t("Dispositions du clavier"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                        Text { visible: colClavier.actives.length > 1; text: Langue.t("Alt + Maj pour changer"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                     }
                     Flow {
                         Layout.fillWidth: true
@@ -1521,7 +1534,7 @@ Item {
                 Etiquette { texte: Langue.t("Apparence") }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Transparence du panneau"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: Langue.t("Transparence du panneau"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
                     Text { text: Math.round((1 - Theme.v("transparence.panneau", 0.86)) * 100) + " %"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
                 }
                 Curseur {
@@ -1532,8 +1545,8 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Arrondi"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
-                    Text { text: Theme.arrondiPanneau + " px"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+                    Text { text: Langue.t("Arrondi"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: Theme.arrondiPanneau + Langue.t(" px"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
                 }
                 Curseur {
                     Layout.fillWidth: true
@@ -1549,6 +1562,16 @@ Item {
                     aide: Langue.t("Pastille, calendrier, transitions")
                     actif: Theme.animations
                     onBascule: v => reglages.changerTheme(["animations.actives=" + v])
+                }
+                LigneSegments {
+                    titre: Langue.t("Fenêtres des bureaux")
+                    aide: Langue.t("Mode par défaut ; chaque bureau se change dans le hub ou avec Super+T")
+                    choix: [{ nom: Langue.t("Tuiles"), valeur: "tuiles" }, { nom: Langue.t("Flottantes"), valeur: "flottant" }]
+                    valeur: reglages.modeBureaux
+                    onChoisi: v => {
+                        reglages.modeBureaux = v;
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-bureaux", "defaut", v]);
+                    }
                 }
                 LigneInter {
                     titre: Langue.t("Profil économe")
@@ -2026,7 +2049,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { text: "Foyer " + (reglages.etat.foyer ? reglages.etat.foyer.version : ""); color: Theme.texte; font.family: Theme.police; font.pixelSize: 16; font.weight: Font.DemiBold }
-                        Text { text: "Mises à jour avec instantané Btrfs avant chaque changement"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+                        Text { text: Langue.t("Mises à jour avec instantané Btrfs avant chaque changement"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                     }
                     Bouton { texte: Langue.t("Version précédente"); onClic: reglages.terminal("Foyer", ["foyer", "rollback"]) }
                     Bouton {
@@ -2042,8 +2065,8 @@ Item {
                 readonly property var d: reglages.stockage || reglages.etat.disque || { utilise: 0, total: 1 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "Espace disque"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
-                    Text { text: reglages.octets(carteDisque.d.utilise) + " sur " + reglages.octets(carteDisque.d.total); color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+                    Text { text: Langue.t("Espace disque"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+                    Text { text: reglages.octets(carteDisque.d.utilise) + Langue.t(" sur ") + reglages.octets(carteDisque.d.total); color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -2101,10 +2124,10 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { text: "Sauvegarde de tes fichiers"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
-                        Text { Layout.fillWidth: true; text: "Sur une clé ou un disque USB, chiffrée, automatique (Déjà Dup). Les instantanés ne protègent pas d'une panne du disque."; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
+                        Text { text: Langue.t("Sauvegarde de tes fichiers"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
+                        Text { Layout.fillWidth: true; text: Langue.t("Sur une clé ou un disque USB, chiffrée, automatique (Déjà Dup). Les instantanés ne protègent pas d'une panne du disque."); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
                     }
-                    Bouton { texte: "Ouvrir"; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "deja-dup"]); reglages.fermer(); } }
+                    Bouton { texte: Langue.t("Ouvrir"); onClic: { Quickshell.execDetached(["uwsm", "app", "--", "deja-dup"]); reglages.fermer(); } }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -2112,10 +2135,10 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { text: "Téléphone (KDE Connect)"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
-                        Text { Layout.fillWidth: true; text: "Fichiers, notifications et presse-papiers avec ton Android (appli KDE Connect), sur le même Wi-Fi."; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
+                        Text { text: Langue.t("Téléphone (KDE Connect)"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
+                        Text { Layout.fillWidth: true; text: Langue.t("Fichiers, notifications et presse-papiers avec ton Android (appli KDE Connect), sur le même Wi-Fi."); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
                     }
-                    Bouton { texte: "Associer"; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "kdeconnect-app"]); reglages.fermer(); } }
+                    Bouton { texte: Langue.t("Associer"); onClic: { Quickshell.execDetached(["uwsm", "app", "--", "kdeconnect-app"]); reglages.fermer(); } }
                 }
             }
             Carte {
@@ -2168,7 +2191,7 @@ Item {
                 Text {
                     visible: reglages.instantanes.disponible
                     Layout.fillWidth: true
-                    text: "Un état du système est gardé avant et après chaque installation. Pour revenir en arrière, redémarre et choisis l'instantané dans le menu de démarrage ; pour récupérer un fichier, parcours-le."
+                    text: Langue.t("Un état du système est gardé avant et après chaque installation. Pour revenir en arrière, redémarre et choisis l'instantané dans le menu de démarrage ; pour récupérer un fichier, parcours-le.")
                     color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
                     wrapMode: Text.Wrap
                 }
@@ -2178,11 +2201,11 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 10
-                        Text { text: "n° " + modelData.numero; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; Layout.preferredWidth: 44 }
+                        Text { text: Langue.t("n° ") + modelData.numero; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; Layout.preferredWidth: 44 }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 0
-                            Text { Layout.fillWidth: true; text: modelData.description || "Instantané"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; elide: Text.ElideRight }
+                            Text { Layout.fillWidth: true; text: modelData.description || Langue.t("Instantané"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; elide: Text.ElideRight }
                             Text { text: modelData.date; color: Theme.discret; font.family: Theme.police; font.pixelSize: 11 }
                         }
                         Bouton {
@@ -2272,12 +2295,18 @@ Item {
     component LigneSegments: RowLayout {
         id: ls
         property string titre
+        property string aide: ""
         property var choix: []
         property var valeur
         signal choisi(var valeur)
         Layout.fillWidth: true
         spacing: 12
-        Text { Layout.fillWidth: true; text: ls.titre; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; wrapMode: Text.Wrap }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            Text { Layout.fillWidth: true; text: ls.titre; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; wrapMode: Text.Wrap }
+            Text { visible: ls.aide !== ""; Layout.fillWidth: true; text: ls.aide; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
+        }
         Segments { choix: ls.choix; valeur: ls.valeur; onChoisi: v => ls.choisi(v) }
     }
     component ChoixRadio: Rectangle {

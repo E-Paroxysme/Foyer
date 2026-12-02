@@ -19,10 +19,11 @@ ColumnLayout {
 
         Text {
             visible: hub.fenetres.length === 0
-            text: Langue.t("Aucune fenêtre ouverte")
-            color: Theme.discret
-            font.family: Theme.police
-            font.pixelSize: 13
+            text: Theme.retro ? Langue.t("Aucune fenêtre ouverte").toUpperCase() : Langue.t("Aucune fenêtre ouverte")
+            color: Theme.paleModule
+            font.family: Theme.retro ? Theme.policeEtiquette : Theme.police
+            font.pixelSize: Theme.retro ? 10 : 13
+            font.letterSpacing: Theme.retro ? 1.5 : 0
             Layout.leftMargin: 6
         }
 
@@ -227,13 +228,15 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
 
+                // Titre de groupe : en rétro, étiquette en capitales comme « BUREAUX »
                 Text {
                     visible: hub.modeBureaux === "titres" && ligne.nouveauBureau
-                    text: hub.nomBureau(ligne.modelData.bureau)
-                    color: Theme.discret
-                    font.family: Theme.police
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
+                    text: Theme.retro ? hub.nomBureau(ligne.modelData.bureau).toUpperCase() : hub.nomBureau(ligne.modelData.bureau)
+                    color: Theme.retro ? Theme.paleModule : Theme.discret
+                    font.family: Theme.retro ? Theme.policeEtiquette : Theme.police
+                    font.pixelSize: Theme.retro ? 10 : 12
+                    font.letterSpacing: Theme.retro ? 1.5 : 0
+                    font.weight: Theme.retro ? Font.Normal : Font.DemiBold
                     Layout.leftMargin: 6
                     Layout.topMargin: ligne.index === 0 ? 0 : 8
                 }
@@ -276,7 +279,7 @@ ColumnLayout {
                         }
                         Text {
                             text: ligne.fenetre.title || ligne.fenetre.appId
-                            color: ligne.fenetre.activated ? Theme.texte : Theme.discret
+                            color: Theme.retro ? (ligne.fenetre.activated ? Theme.encreModule : Theme.paleModule) : (ligne.fenetre.activated ? Theme.texte : Theme.discret)
                             font.family: Theme.police
                             font.pixelSize: 14
                             font.weight: Font.Medium
@@ -284,11 +287,32 @@ ColumnLayout {
                             Layout.fillWidth: true
                         }
                         Bouton {
+                            visible: !Theme.retro
                             glyphe: "✕"
                             rond: true
                             survol: "#5a2a24"
                             z: 2
                             onClic: ligne.fenetre.close()
+                        }
+                        // Rétro : petite croix discrète, rouge au survol (comme le ✕ des tuiles)
+                        Item {
+                            visible: Theme.retro
+                            z: 2
+                            Layout.preferredWidth: 36
+                            Layout.preferredHeight: 36
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✕"
+                                color: zoneFermer.containsMouse ? Theme.danger : Theme.paleModule
+                                font.pixelSize: 13
+                            }
+                            MouseArea {
+                                id: zoneFermer
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ligne.fenetre.close()
+                            }
                         }
                     }
                     MouseArea {

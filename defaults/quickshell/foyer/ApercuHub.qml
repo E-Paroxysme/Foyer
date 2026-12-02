@@ -39,7 +39,7 @@ Rectangle {
                 anchors.bottom: parent.bottom
                 spacing: 5
                 Text { text: "09:41"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 16; font.weight: Font.Bold }
-                Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: "mercredi 14 octobre"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 7 }
+                Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: Langue.t("mercredi 14 octobre"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 7 }
             }
             // « Ligne » : date à gauche, heure au centre, batterie à droite (comme le vrai hub)
             Text {
@@ -60,7 +60,7 @@ Rectangle {
                 visible: apercu.entete === "centree"
                 anchors.horizontalCenter: parent.horizontalCenter
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "09:41"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 20; font.weight: Font.Bold }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "MERCREDI 14 OCTOBRE · 82 %"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 6 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: Langue.t("MERCREDI 14 OCTOBRE · 82 %"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 6 }
             }
             Rectangle {
                 visible: apercu.entete !== "centree"

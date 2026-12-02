@@ -52,7 +52,7 @@ Item {
         index = 0;
         // [nom, action (avant la mesure), durée de la mesure en ms]
         etapes = [
-            [Langue.t("fermer"), () => hub.ouvert = false, 400, false],
+            ["fermer", () => hub.ouvert = false, 400, false],
             ["ouverture", () => hub.ouvert = true, 700, true],
             ["recherche", () => hub.taperRecherche("fi"), 600, true],
             ["effacer", () => hub.taperRecherche(""), 500, true],

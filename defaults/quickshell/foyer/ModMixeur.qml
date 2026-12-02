@@ -96,9 +96,10 @@ CadreModule {
     }
     Text {
         visible: mod.cran > 0 && mod.applis.length === 0
-        text: Langue.t("Aucune appli ne joue")
+        text: Theme.retro ? Langue.t("AUCUNE APPLI NE JOUE") : Langue.t("Aucune appli ne joue")
         color: mod.pale
         font.family: Theme.policeEtiquette
         font.pixelSize: 10
+        font.letterSpacing: Theme.retro ? 1.5 : 0
     }
 }

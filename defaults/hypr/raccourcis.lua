@@ -27,6 +27,8 @@ hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs -c foyer ipc call systeme t
 -- Super + W : toutes les fenêtres du bureau en vignettes
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c foyer ipc call systeme fenetres"))
 hl.bind("SUPER + F", hl.dsp.window.float({ action = "toggle" }))
+-- Bureau entier : fenêtres en tuiles ou flottantes (bin/foyer-bureaux)
+hl.bind("SUPER + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-bureaux basculer --notifier"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- Presse-papier : historique et textes épinglés dans le hub (fuzzel si le hub ne répond pas)
 hl.bind("SUPER + V", hl.dsp.exec_cmd("qs -c foyer ipc call hub pressePapier || (cliphist list | fuzzel --dmenu | cliphist decode | wl-copy)"))

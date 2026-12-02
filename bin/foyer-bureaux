@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Mode de chaque bureau : « tuiles » (Hyprland range les
+# fenêtres côte à côte) ou « flottant » (fenêtres libres qui se chevauchent,
+# déplacées et redimensionnées par leur barre de titre, comme sous Windows).
+#   foyer-bureaux basculer [N]       change le mode du bureau N (actuel par défaut)
+#   foyer-bureaux mode N tuiles|flottant
+#   foyer-bureaux defaut tuiles|flottant   mode des bureaux jamais réglés
+#   foyer-bureaux fenetre ADRESSE    fenêtre ouverte ou déplacée : suit le mode de son bureau
+#   foyer-bureaux etat               JSON (lu par le hub)
+# Réglages dans ~/.config/foyer/bureaux.json. Les fenêtres rendues flottantes
+# par Foyer y sont notées : en repassant en tuiles, seules celles-là sont
+# rangées (une fenêtre flottante par nature, boîte de dialogue, image dans
+# l'image…, le reste).
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+FICHIER = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "foyer" / "bureaux.json"
+MODES = ("tuiles", "flottant")
+
+
+def lire():
+    try:
+        d = json.loads(FICHIER.read_text())
+    except (OSError, ValueError):
+        d = {}
+    d.setdefault("defaut", "tuiles")
+    d.setdefault("modes", {})
+    d.setdefault("flottees", [])
+    return d
+
+
+def ecrire(d):
+    FICHIER.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FICHIER.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
+    tmp.replace(FICHIER)
+
+
+def hyprctl_json(*args):
+    try:
+        r = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=5)
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def dispatch(lua):
+    subprocess.run(["hyprctl", "dispatch", lua], capture_output=True, timeout=5)
+
+
+def adresse(a):
+    a = str(a)
+    return a if a.startswith("0x") else "0x" + a
+
+
+def mode_de(d, bureau):
+    m = d["modes"].get(str(bureau))
+    return m if m in MODES else d["defaut"]
+
+
+def basculer_flottant(fen):
+    dispatch("hl.dsp.window.float({ action = 'toggle', window = 'address:%s' })" % fen["address"])
+
+
+def centrer(fen):
+    dispatch("hl.dsp.window.center({ window = 'address:%s' })" % fen["address"])
+
+
+def suivre(d, fen, nouvelle=False):
+    """Met une fenêtre dans l'état voulu par le mode de son bureau."""
+    ws = (fen.get("workspace") or {}).get("id", 0)
+    if ws <= 0:  # bureaux spéciaux (réduites, terminal déroulant) : on n'y touche pas
+        return
+    a = fen["address"]
+    if mode_de(d, ws) == "flottant":
+        if not fen.get("floating"):
+            basculer_flottant(fen)
+            if a not in d["flottees"]:
+                d["flottees"].append(a)
+            if nouvelle:
+                centrer(fen)
+    elif fen.get("floating") and a in d["flottees"]:
+        basculer_flottant(fen)
+        d["flottees"].remove(a)
+
+
+def appliquer(d, bureau):
+    for fen in hyprctl_json("clients") or []:
+        if (fen.get("workspace") or {}).get("id") == bureau and fen.get("mapped", True):
+            suivre(d, fen)
+
+
+def nettoyer(d, clients):
+    vivantes = {c.get("address") for c in clients or []}
+    d["flottees"] = [a for a in d["flottees"] if a in vivantes]
+
+
+def notifier(bureau, mode):
+    try:
+        langue = (FICHIER.parent / "langue").read_text().strip()
+    except OSError:
+        langue = "fr" if os.environ.get("LANG", "").startswith("fr") else "en"
+    if langue == "en":
+        t = "Desktop %d: %s" % (bureau, "floating windows" if mode == "flottant" else "tiled windows")
+    else:
+        t = "Bureau %d : %s" % (bureau, "fenêtres flottantes" if mode == "flottant" else "fenêtres en tuiles")
+    subprocess.run(["notify-send", "-a", "Foyer", "-t", "1800", "-h", "string:x-canonical-private-synchronous:foyer-bureaux", t],
+                   capture_output=True, timeout=5)
+
+
+def bureau_actuel():
+    w = hyprctl_json("activeworkspace") or {}
+    return w.get("id", 1)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        print("Usage : foyer-bureaux basculer [N] | mode N tuiles|flottant | defaut tuiles|flottant | fenetre ADRESSE | etat")
+        sys.exit(2)
+    d = lire()
+    cmd = a[0]
+    if cmd == "etat":
+        print(json.dumps({"defaut": d["defaut"], "modes": d["modes"]}))
+        return
+    if cmd == "defaut" and len(a) > 1 and a[1] in MODES:
+        d["defaut"] = a[1]
+        ecrire(d)
+        for ws in hyprctl_json("workspaces") or []:
+            if ws.get("id", 0) > 0 and str(ws["id"]) not in d["modes"]:
+                appliquer(d, ws["id"])
+        ecrire(d)
+        return
+    if cmd in ("basculer", "mode"):
+        if cmd == "basculer":
+            bureau = int(a[1]) if len(a) > 1 and a[1].isdigit() else bureau_actuel()
+            nouveau = "tuiles" if mode_de(d, bureau) == "flottant" else "flottant"
+        else:
+            if len(a) < 3 or a[2] not in MODES:
+                sys.exit("foyer-bureaux mode N tuiles|flottant")
+            bureau, nouveau = int(a[1]), a[2]
+        if nouveau == d["defaut"]:
+            d["modes"].pop(str(bureau), None)
+        else:
+            d["modes"][str(bureau)] = nouveau
+        clients = hyprctl_json("clients")
+        nettoyer(d, clients)
+        appliquer(d, bureau)
+        ecrire(d)
+        print(nouveau)
+        if "--notifier" in a:
+            notifier(bureau, nouveau)
+        return
+    if cmd == "fenetre" and len(a) > 1:
+        cible = adresse(a[1])
+        clients = hyprctl_json("clients") or []
+        fen = next((c for c in clients if c.get("address") == cible), None)
+        if fen:
+            avant = list(d["flottees"])
+            suivre(d, fen, nouvelle=True)
+            nettoyer(d, clients)
+            if d["flottees"] != avant:
+                ecrire(d)
+        return
+    print("Commande inconnue : " + cmd, file=sys.stderr)
+    sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

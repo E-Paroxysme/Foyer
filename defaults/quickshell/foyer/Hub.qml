@@ -653,6 +653,7 @@ PanelWindow {
             ["projection", Langue.t("Affichage du projecteur"), "⧉", Langue.t("projecteur videoprojecteur dupliquer etendre recopie affichage presentation second ecran"), Langue.t("Super + P")],
             ["maj", p && p.majDispo > 0 ? Langue.t("Mettre à jour (") + p.majDispo + ")" : Langue.t("Mettre à jour"), "⟳", Langue.t("mise a jour mettre a jour maj update upgrade"), Langue.t("Lance « foyer update » dans un terminal")],
             ["modifier-hub", Langue.t("Modifier le hub"), "✥", Langue.t("modifier hub disposition modules deplacer glisser edition personnaliser position panneau gauche droite"), Langue.t("Super + Maj + E")],
+            ["bureau-mode", Langue.t("Bureau flottant ou en tuiles"), "▣", Langue.t("bureau flottant fenetres flottantes tuiles mosaique disposition chevauchement"), "Super + T"],
             ["deroulant", Langue.t("Terminal déroulant"), "▾", Langue.t("terminal deroulant console quake commande shell"), Langue.t("Super + ²")],
             ["pressepapier", Langue.t("Presse-papier"), "📋", Langue.t("presse papier copier coller copie historique clipboard epingler"), Langue.t("Super + V")],
             ["caracteres", Langue.t("Emojis et caractères spéciaux"), "☺", Langue.t("emoji emojis smiley caractere caracteres speciaux symbole accent majuscule"), "Super + ; ou « : » dans la recherche"]
@@ -838,6 +839,11 @@ PanelWindow {
             }
             if (r.valeur === "modifier-hub") {
                 modifier();
+                return;
+            }
+            if (r.valeur === "bureau-mode") {
+                recherche.text = "";
+                basculerBureau();
                 return;
             }
             if (r.valeur === "deroulant") {
@@ -1112,6 +1118,26 @@ PanelWindow {
         vue = "calendrier";
         vueCalendrier.ouvrir();
     }
+    // Mode du bureau actuel (tuiles ou flottant), réglé par bin/foyer-bureaux
+    property var modesBureaux: ({ defaut: "tuiles", modes: {} })
+    readonly property int bureauActuel: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+    readonly property bool bureauFlottant: (modesBureaux.modes[String(bureauActuel)] || modesBureaux.defaut) === "flottant"
+    FileView {
+        path: hub.home + "/.config/foyer/bureaux.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                hub.modesBureaux = { defaut: d.defaut || "tuiles", modes: d.modes || {} };
+            } catch (e) {}
+        }
+    }
+    function basculerBureau() {
+        executer([home + "/.local/share/foyer/bin/foyer-bureaux", "basculer", String(bureauActuel)]);
+    }
+
     // « foyer mesure » : chronométrage de l'ouverture, de la recherche et des vues
     MesureHub {
         id: mesureHub
@@ -2097,13 +2123,32 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 8
                             Bouton {
-                                visible: modBureaux.cran > 0 && modBureaux.width >= 400
+                                visible: !Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 400
                                 texte: Langue.t("Toutes les applications")
                                 onClic: hub.ouvrirApplications()
                             }
                             Bouton {
-                                visible: modBureaux.cran > 0 && modBureaux.width >= 560
+                                visible: !Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 560
                                 texte: Langue.t("Logithèque")
+                                onClic: hub.ouvrirVue("logitheque")
+                            }
+                            // Rétro : mêmes touches que le reste du hub (capitales, relief)
+                            Touche {
+                                visible: Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 520
+                                implicitWidth: 150
+                                implicitHeight: modBureaux.cran === 2 ? 44 : 34
+                                arrondi: 8
+                                tailleTexte: 10
+                                texte: Langue.t("TOUTES LES APPLIS")
+                                onClic: hub.ouvrirApplications()
+                            }
+                            Touche {
+                                visible: Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 680
+                                implicitWidth: 120
+                                implicitHeight: modBureaux.cran === 2 ? 44 : 34
+                                arrondi: 8
+                                tailleTexte: 10
+                                texte: Langue.t("LOGITHÈQUE")
                                 onClic: hub.ouvrirVue("logitheque")
                             }
                             Item { Layout.fillWidth: true }
@@ -2122,7 +2167,8 @@ PanelWindow {
                                     id: caseBureau
                                     required property var modelData
                                     readonly property bool actuel: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === modelData.id
-                                    implicitWidth: Theme.retro ? (modBureaux.cran === 2 ? 56 : 44) : (modBureaux.cran === 2 ? 42 : 32)
+                                    // Assez large pour que la LED (en haut à gauche) ne touche pas le chiffre
+                                    implicitWidth: Theme.retro ? (modBureaux.cran === 2 ? 60 : 52) : (modBureaux.cran === 2 ? 42 : 32)
                                     implicitHeight: Theme.retro ? (modBureaux.cran === 2 ? 44 : 34) : (modBureaux.cran === 2 ? 42 : 32)
                                     function aller() {
                                         hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + modelData.id + " })"]);
@@ -2132,7 +2178,7 @@ PanelWindow {
                                         visible: Theme.retro
                                         anchors.fill: parent
                                         arrondi: 8
-                                        tailleTexte: 12
+                                        tailleTexte: 13
                                         texte: String(caseBureau.modelData.id)
                                         led: true
                                         allumee: caseBureau.actuel
@@ -2183,6 +2229,24 @@ PanelWindow {
                                     hub.executer(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = \"empty\" })"]);
                                     hub.ouvert = false;
                                 }
+                            }
+                            // Mode du bureau actuel : fenêtres en tuiles ou flottantes (Super+T)
+                            Touche {
+                                visible: Theme.retro
+                                implicitWidth: modBureaux.cran === 2 ? 118 : 104
+                                implicitHeight: modBureaux.cran === 2 ? 44 : 34
+                                arrondi: 8
+                                tailleTexte: 10
+                                texte: Langue.t("FLOTTANT")
+                                led: true
+                                allumee: hub.bureauFlottant
+                                onClic: hub.basculerBureau()
+                            }
+                            Bouton {
+                                visible: !Theme.retro
+                                texte: Langue.t("Flottant")
+                                plein: hub.bureauFlottant
+                                onClic: hub.basculerBureau()
                             }
                         }
                     }
@@ -2282,7 +2346,7 @@ PanelWindow {
                     Layout.topMargin: 2
                     spacing: 16
                     Repeater {
-                        model: hub.enRecherche ? [["↑ ↓", Langue.t("choisir")], ["↵", Langue.t("ouvrir")], [Langue.t("Échap"), Langue.t("quitter")]] : [["↑ ↓ ← →", Langue.t("naviguer")], ["↵", Langue.t("ouvrir")], [Langue.t("Suppr"), Langue.t("fermer")], [Langue.t("Échap"), Langue.t("quitter")]]
+                        model: hub.enRecherche ? [["↑ ↓", Langue.t("choisir")], ["↵", Langue.t("ouvrir")], [Langue.t("Échap"), Langue.t("quitter")]] : [["↑ ↓ ← →", Langue.t("naviguer")], ["↵", Langue.t("ouvrir")], [Langue.t("Suppr"), "fermer"], [Langue.t("Échap"), Langue.t("quitter")]]
                         delegate: Row {
                             required property var modelData
                             spacing: 6
@@ -2297,16 +2361,16 @@ PanelWindow {
                                     id: touche
                                     anchors.centerIn: parent
                                     text: modelData[0]
-                                    color: Theme.discret
-                                    font.family: Theme.police
+                                    color: Theme.retro ? Theme.paleModule : Theme.discret
+                                    font.family: Theme.retro ? Theme.policeEtiquette : Theme.police
                                     font.pixelSize: 11
                                 }
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData[1]
-                                color: Theme.discret
-                                font.family: Theme.police
+                                text: Theme.retro ? String(modelData[1]).toUpperCase() : modelData[1]
+                                color: Theme.retro ? Theme.paleModule : Theme.discret
+                                font.family: Theme.retro ? Theme.policeEtiquette : Theme.police
                                 font.pixelSize: 11
                             }
                         }

@@ -77,9 +77,35 @@ ShellRoot {
     // Bouton « réduire » dessiné par l'application elle-même (LibreWolf, GTK…) :
     // Hyprland ne réduit pas, il signale seulement la demande. On envoie alors la
     // fenêtre sur le bureau caché des fenêtres réduites, comme le bouton des barres.
+    // Bureaux en mode flottant (bin/foyer-bureaux) : une fenêtre qui s'ouvre sur
+    // un tel bureau, ou y arrive, devient flottante ; en repartant vers un bureau
+    // en tuiles, elle est rangée. Rien n'est lancé si aucun bureau n'est flottant.
+    readonly property string outilBureaux: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-bureaux"
+    property var modesBureaux: ({ defaut: "tuiles", modes: {} })
+    readonly property bool unBureauFlottant: modesBureaux.defaut === "flottant"
+        || Object.keys(modesBureaux.modes || {}).some(k => modesBureaux.modes[k] === "flottant")
+    property bool dejaFlottant: false     // un bureau l'a été : il faut encore ranger en sortant
+    onUnBureauFlottantChanged: if (unBureauFlottant) dejaFlottant = true
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/foyer/bureaux.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const d = JSON.parse(text());
+                racine.modesBureaux = { defaut: d.defaut || "tuiles", modes: d.modes || {} };
+            } catch (e) {}
+        }
+    }
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
+            if ((ev.name === "openwindow" || ev.name === "movewindowv2") && (racine.unBureauFlottant || racine.dejaFlottant)) {
+                const adr = String(ev.data).split(",")[0];
+                Quickshell.execDetached([racine.outilBureaux, "fenetre", adr]);
+                return;
+            }
             if (ev.name !== "minimized")
                 return;
             const morceaux = String(ev.data).split(",");

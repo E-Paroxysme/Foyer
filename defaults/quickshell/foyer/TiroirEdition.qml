@@ -181,7 +181,7 @@ Rectangle {
         }
         Text {
             Layout.fillWidth: true
-            text: "Aussi : clic droit sur une appli (Toutes les applications) ou sur un résultat de recherche ; dans Fichiers, clic droit › Scripts › Épingler au hub. Les touches se réordonnent en les glissant, ✕ les désépingle."
+            text: Langue.t("Aussi : clic droit sur une appli (Toutes les applications) ou sur un résultat de recherche ; dans Fichiers, clic droit › Scripts › Épingler au hub. Les touches se réordonnent en les glissant, ✕ les désépingle.")
             wrapMode: Text.WordWrap
             color: Theme.paleModule
             font.family: Theme.police

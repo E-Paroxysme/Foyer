@@ -103,6 +103,7 @@ Foyer installs itself at first login.
 | Ctrl + Shift + Esc | Task manager |
 | Super + W | All windows as thumbnails |
 | Super + F | Floating window |
+| Super + T | Whole desktop: tiled or floating windows (also the FLOATING key in the hub) |
 | Super + L | Lock |
 | Super + V | Clipboard history in the hub (Enter to copy again, Ctrl+E to pin) |
 | Super + key below Esc | Drop-down terminal |
