@@ -80,7 +80,10 @@ empreinte_module() {
                    "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png" \
                    "$FOYER_DIR/bin/foyer-reglages"; cat /etc/vconsole.conf /etc/X11/xorg.conf.d/00-keyboard.conf
                  lspci -nn; pacman -Q linux plymouth greetd 2>/dev/null; grep -E '^(MODULES|HOOKS)=' /etc/mkinitcpio.conf ;;
-      secours) pacman -Q linux linux-lts grub 2>/dev/null ;;
+      secours) pacman -Q linux linux-lts grub 2>/dev/null
+               cat "$FOYER_DIR/defaults/systeme/grub-01_foyer_menu" "$FOYER_DIR/defaults/systeme/grub-41_foyer_secours" \
+                   "$FOYER_DIR/defaults/systeme/demarrage-reussi" \
+                   "$FOYER_DIR/defaults/systemd/foyer-demarrage-reussi.service" "$FOYER_DIR/defaults/systemd/foyer-demarrage-reussi.timer" ;;
       instantanes) findmnt -no FSTYPE / ;;
     esac
     true

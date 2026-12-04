@@ -1,0 +1,9 @@
+# Géré par Foyer : 45 s après le démarrage, celui-ci est considéré réussi.
+[Unit]
+Description=Foyer : marquer le démarrage comme réussi
+
+[Timer]
+OnBootSec=45s
+
+[Install]
+WantedBy=timers.target

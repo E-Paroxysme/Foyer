@@ -42,6 +42,9 @@ verifier "empreintes.py" python3 tests/empreintes.py
 etape "Disposition du hub (Disposition.js)"
 if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; else echo "(node absent : sauté)"; fi
 
+etape "Menu de démarrage (GRUB)"
+verifier "grub_scripts.sh" bash tests/grub_scripts.sh
+
 etape "Traductions (interface en anglais)"
 verifier "traductions.py" python3 tests/traductions.py
 

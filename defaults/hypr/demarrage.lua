@@ -18,6 +18,8 @@ hl.on("hyprland.start", function()
 	-- Avertissement « mémoire pleine » : démarré ici aussi, au cas où la cible
 	-- graphical-session.target de systemd n'aurait pas lancé le service.
 	hl.exec_cmd("systemctl --user start foyer-memoire.service")
+	-- Démarré sur l'image de secours (menu GRUB après une panne) : prévenir
+	hl.exec_cmd("sh -c 'grep -q foyer-secours /proc/cmdline && notify-send -u critical -a Foyer \"Démarrage de secours\" \"L’image de démarrage normale n’a pas fonctionné. Lance : sudo mkinitcpio -P && sync, puis redémarre.\"'")
 	-- Thème des applications GTK (police, accent, curseur, boutons des fenêtres)
 	hl.exec_cmd("sh " .. os.getenv("HOME") .. "/.config/foyer/session-theme.sh")
 	-- Clavier à l'écran (écrans tactiles) : prêt mais caché ; touche CLAVIER de l'atelier

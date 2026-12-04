@@ -1,0 +1,23 @@
+#!/bin/sh
+# Géré par Foyer (modules/85-secours.sh). Menu de démarrage « à la Fedora » :
+#  - le démarrage précédent a réussi (marque foyer_ok=1, posée par
+#    foyer-demarrage-reussi une fois le système démarré) : GRUB n'attend pas ;
+#  - sinon (panne, coupure, plantage, marque illisible) : le menu s'affiche
+#    10 s, sur « Foyer — dernier démarrage réussi » s'il existe.
+# La marque est remise à 0 à chaque démarrage : seul un démarrage qui va au
+# bout la remet à 1. Ce bloc vient après 00_header et remplace son attente.
+cat <<'GRUB'
+### Foyer : menu caché seulement si le démarrage précédent a réussi ###
+if [ "${foyer_ok}" = "1" ]; then
+  set timeout_style=hidden
+  set timeout=0
+else
+  set timeout_style=menu
+  set timeout=10
+  if [ "${foyer_secours}" = "1" ]; then
+    set default="foyer-secours"
+  fi
+fi
+set foyer_ok=0
+save_env foyer_ok
+GRUB

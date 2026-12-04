@@ -1,0 +1,11 @@
+# Géré par Foyer : marque le démarrage comme réussi pour GRUB, garde une copie
+# de l'image qui a démarré (/usr/local/lib/foyer/demarrage-reussi).
+[Unit]
+Description=Foyer : démarrage réussi (menu GRUB et image de secours)
+ConditionPathExists=/boot/grub/grubenv
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/foyer/demarrage-reussi
+Nice=10
+IOSchedulingClass=idle

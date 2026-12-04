@@ -1,0 +1,51 @@
+#!/bin/bash
+# Géré par Foyer (modules/85-secours.sh). Lancé 45 s après chaque démarrage
+# (foyer-demarrage-reussi.timer) :
+#  1. marque le démarrage comme réussi pour GRUB (foyer_ok=1 dans grubenv) :
+#     au prochain démarrage, pas d'attente ;
+#  2. garde une copie du noyau et de l'image qui viennent de démarrer dans
+#     /boot/foyer-secours, entrée « Foyer — dernier démarrage réussi ».
+#     Seulement si ces fichiers n'ont pas changé depuis le démarrage (ce sont
+#     bien eux qui ont démarré) et si l'image se relit en entier.
+set -u
+ENV=/boot/grub/grubenv
+D=/boot/foyer-secours
+
+[[ -f "$ENV" ]] || exit 0
+grub-editenv "$ENV" set foyer_ok=1 || exit 0
+sync
+
+# Noyau utilisé : BOOT_IMAGE=/vmlinuz-linux (ou /foyer-secours/vmlinuz)
+image="$(sed -n 's/.*BOOT_IMAGE=\([^ ]*\).*/\1/p' /proc/cmdline)"
+case "$image" in
+  */foyer-secours/*) exit 0 ;;   # démarré sur la copie : on ne la remplace pas
+  */vmlinuz-*) nom="${image##*/vmlinuz-}" ;;
+  *) exit 0 ;;
+esac
+k="/boot/vmlinuz-$nom"
+i="/boot/initramfs-$nom.img"
+[[ -f "$k" && -f "$i" ]] || exit 0
+
+demarre=$(date -d "$(uptime -s)" +%s)
+(( $(stat -c %Y "$k") < demarre && $(stat -c %Y "$i") < demarre )) || exit 0
+lsinitcpio "$i" >/dev/null 2>&1 || exit 0
+if cmp -s "$k" "$D/vmlinuz" && cmp -s "$i" "$D/initramfs.img"; then
+  exit 0
+fi
+
+besoin=$(( $(stat -c %s "$k") + $(stat -c %s "$i") + 20 * 1024 * 1024 ))
+libre=$(df --output=avail -B1 /boot | tail -1)
+(( libre > besoin )) || exit 0
+
+mkdir -p "$D"
+cp -f "$k" "$D/vmlinuz.tmp" && cp -f "$i" "$D/initramfs.img.tmp" && sync \
+  && lsinitcpio "$D/initramfs.img.tmp" >/dev/null 2>&1 \
+  && mv -f "$D/vmlinuz.tmp" "$D/vmlinuz" && mv -f "$D/initramfs.img.tmp" "$D/initramfs.img" && sync \
+  || { rm -f "$D"/*.tmp; exit 0; }
+
+grub-editenv "$ENV" set foyer_secours=1
+# Première copie : l'entrée doit apparaître dans le menu
+if ! grep -q "foyer-secours" /boot/grub/grub.cfg 2>/dev/null; then
+  grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+fi
+sync

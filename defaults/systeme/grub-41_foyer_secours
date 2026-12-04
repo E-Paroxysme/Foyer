@@ -1,0 +1,29 @@
+#!/bin/sh
+# Géré par Foyer (modules/85-secours.sh). Entrée « Foyer — dernier démarrage
+# réussi » : une copie du noyau et de l'image de démarrage qui ont démarré
+# jusqu'au bout la dernière fois (/boot/foyer-secours, tenue à jour par
+# foyer-demarrage-reussi). Une mise à jour ne la touche jamais : si les images
+# normales sont abîmées (coupure pendant leur écriture), celle-ci démarre.
+set -e
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+d=/boot/foyer-secours
+[ -f "$d/vmlinuz" ] && [ -f "$d/initramfs.img" ] || exit 0
+
+rel="$(make_system_path_relative_to_its_root "$d")"
+args="root=${GRUB_DEVICE_UUID:+UUID=}${GRUB_DEVICE_UUID:-$GRUB_DEVICE} rw"
+if [ "x${GRUB_FS}" = xbtrfs ]; then
+  sub="$(make_system_path_relative_to_its_root /)"
+  sub="${sub#/}"
+  [ -n "$sub" ] && args="$args rootflags=subvol=${sub}"
+fi
+
+echo "menuentry 'Foyer — dernier démarrage réussi' --class arch --id foyer-secours {"
+prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/\t/'
+printf '\techo\t%s\n' "'Foyer : démarrage sur la dernière image qui a fonctionné…'"
+printf '\tlinux\t%s/vmlinuz %s %s %s\n' "$rel" "$args" "${GRUB_CMDLINE_LINUX}" "${GRUB_CMDLINE_LINUX_DEFAULT}"
+printf '\tinitrd\t%s/initramfs.img\n' "$rel"
+echo "}"

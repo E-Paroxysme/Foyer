@@ -35,6 +35,15 @@ elif pacman -Q grub >/dev/null 2>&1; then mauvais "noyau de secours absent du me
 grep -q '^GRUB_TOP_LEVEL="/boot/vmlinuz-linux"' /etc/default/grub 2>/dev/null && bon "noyau normal lancé par défaut"
 grep -qsE '^HOOKS=.*\bkms\b' /etc/mkinitcpio.conf && grep -qE '^nvidia' < <(pacman -Qq 2>/dev/null) \
   && mauvais "crochet kms encore là avec le pilote NVIDIA" "foyer update connexion"
+if grep -q 'foyer-secours' /proc/cmdline; then
+  mauvais "démarré sur l'image de secours : l'image normale n'a pas démarré" "sudo mkinitcpio -P && sync, puis redémarrer"
+elif [[ -f /etc/grub.d/01_foyer_menu ]]; then
+  bon "menu de démarrage sans attente (affiché tout seul après une panne)"
+  if [[ -f /boot/foyer-secours/initramfs.img ]]; then bon "image du dernier démarrage réussi gardée"
+  else note "image du dernier démarrage réussi : copiée 45 s après le prochain démarrage"; fi
+  systemctl is-enabled --quiet foyer-demarrage-reussi.timer 2>/dev/null \
+    || mauvais "marque de démarrage réussi inactive" "foyer update secours"
+fi
 la="$(systemd-analyze 2>/dev/null | head -1)"; [[ -n "$la" ]] && note "${la#Startup finished in }"
 
 section "Connexion"
