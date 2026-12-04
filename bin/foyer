@@ -11,7 +11,7 @@
 #   foyer theme liste        liste les thèmes disponibles
 #   foyer theme <nom>        choisit un thème (ex. : foyer theme ocean)
 #   foyer theme              réapplique le thème (après avoir modifié ~/.config/foyer/theme.json)
-#   foyer connexion graphique|console  écran de connexion Foyer (greetd) ou connexion en console
+#   foyer connexion graphique|directe|console  écran de connexion Foyer, ouverture directe après la phrase du disque, ou console
 #   foyer demarrage anime|texte        écran de démarrage animé (Plymouth) ou démarrage en texte
 #   foyer version            affiche la version installée
 #   foyer history            liste les versions installées sur cet ordinateur
@@ -369,7 +369,7 @@ Foyer's main command.
   foyer theme liste        list themes
   foyer theme <name>       choose a theme (e.g. foyer theme ocean)
   foyer theme              reapply the theme (after editing ~/.config/foyer/theme.json)
-  foyer connexion graphique|console  Foyer login screen (greetd) or console login
+  foyer connexion graphique|directe|console  Foyer login screen, direct login after the disk passphrase, or console
   foyer demarrage anime|texte        animated boot screen (Plymouth) or text boot
   foyer version            show the installed version
   foyer history            list versions installed on this computer
@@ -476,8 +476,8 @@ case "$cmd" in
     ;;
   connexion|demarrage)
     case "$cmd:${2:-}" in
-      connexion:graphique|connexion:console|demarrage:anime|demarrage:texte) ;;
-      connexion:*) erreur "Usage : foyer connexion graphique | console" ;;
+      connexion:graphique|connexion:directe|connexion:console|demarrage:anime|demarrage:texte) ;;
+      connexion:*) erreur "Usage : foyer connexion graphique | directe | console" ;;
       demarrage:*) erreur "Usage : foyer demarrage anime | texte" ;;
     esac
     mkdir -p "$FOYER_CONFIG/foyer"

@@ -38,13 +38,18 @@ grep -qsE '^HOOKS=.*\bkms\b' /etc/mkinitcpio.conf && grep -qE '^nvidia' < <(pacm
 la="$(systemd-analyze 2>/dev/null | head -1)"; [[ -n "$la" ]] && note "${la#Startup finished in }"
 
 section "Connexion"
-if [[ "$(cat "$CONFIG/foyer/connexion" 2>/dev/null || echo graphique)" == graphique ]]; then
+mode_connexion="$(cat "$CONFIG/foyer/connexion" 2>/dev/null || echo graphique)"
+if [[ "$mode_connexion" == graphique || "$mode_connexion" == directe ]]; then
   service greetd.service "écran de connexion"
   [[ -x /usr/local/bin/foyer-greeter ]] && bon "greeter Foyer installé" || mauvais "greeter Foyer absent" "foyer connexion graphique"
   if cmp -s "$FOYER_DIR/defaults/greeter/shell.qml" /usr/share/foyer/greeter/shell.qml; then bon "écran de connexion à jour"
   else mauvais "écran de connexion pas à jour" "foyer update connexion"; fi
   grep -q 'Greetd.launch(\["uwsm", "start"' /usr/share/foyer/greeter/shell.qml 2>/dev/null \
     && bon "session lancée directement par uwsm" || mauvais "lancement de session inattendu" "foyer update connexion"
+  if [[ "$mode_connexion" == directe ]]; then
+    grep -q '^\[initial_session\]' /etc/greetd/config.toml 2>/dev/null \
+      && bon "ouverture directe après la phrase du disque" || mauvais "ouverture directe pas en place" "foyer update connexion"
+  fi
 else
   note "connexion en console (foyer connexion graphique pour l'écran Foyer)"
 fi

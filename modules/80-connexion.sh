@@ -2,7 +2,10 @@
 # Écran de connexion graphique (greetd + greeter Foyer) et écran de démarrage
 # animé (Plymouth). Les deux sont FACULTATIFS : ils touchent au démarrage, donc
 # rien ne change tant qu'on ne les a pas demandés.
-#   foyer connexion graphique | console     (fichier ~/.config/foyer/connexion)
+#   foyer connexion graphique | directe | console   (fichier ~/.config/foyer/connexion)
+#   « directe » : disque chiffré, la phrase tapée au démarrage suffit ; la session
+#   s'ouvre sans écran de connexion (une seule fois par démarrage : après une
+#   déconnexion, l'écran de connexion revient).
 #   foyer demarrage anime | texte           (fichier ~/.config/foyer/demarrage)
 # Sans choix, ce module ne fait rien.
 set -euo pipefail
@@ -19,8 +22,22 @@ if [[ -z "$CONNEXION" && -z "$DEMARRAGE" ]]; then
 fi
 
 # ============================ Écran de connexion ==============================
+# Le disque système est-il chiffré ? (sinon, l'ouverture directe laisserait le
+# PC ouvert à quiconque l'allume)
+disque_chiffre() {
+  local src
+  src="$(findmnt -no SOURCE / 2>/dev/null | sed 's/\[.*//')"
+  [[ -n "$src" ]] && lsblk -no TYPE -s "$src" 2>/dev/null | grep -qx crypt
+}
+
+if [[ "$CONNEXION" == directe ]] && ! disque_chiffre; then
+  avertir "Ouverture directe refusée : le disque n'est pas chiffré, n'importe qui pourrait ouvrir ta session. Écran de connexion gardé."
+  CONNEXION=graphique
+  OUVERTURE_REFUSEE=1
+fi
+
 case "$CONNEXION" in
-  graphique)
+  graphique|directe)
     info "Écran de connexion Foyer (greetd), avec écran texte de secours (tuigreet)"
     pacman_installer greetd greetd-tuigreet cage
     sudo install -d -m 755 /usr/share/foyer/greeter /usr/share/fonts/foyer
@@ -39,14 +56,23 @@ case "$CONNEXION" in
     clavier="$(jq -r '(.entrees.dispositions // [])[0] | "\(.code // "")\t\(.variante // "")"' "$FOYER_CONFIG/foyer/reglages.json" 2>/dev/null || true)"
     [[ -n "${clavier%%$'\t'*}" ]] || clavier="$(python3 -c 'import runpy,sys; d=runpy.run_path(sys.argv[1])["disposition_systeme"]()[0]; print(d["code"]+"\t"+d["variante"])' "$FOYER_DIR/bin/foyer-reglages" 2>/dev/null || echo fr)"
     printf '%s\n' "$clavier" | sudo tee /usr/share/foyer/greeter/clavier >/dev/null
-    ecrire_systeme /etc/greetd/config.toml <<'EOF' || true
-# Géré par Foyer (foyer connexion graphique). Revenir à la console : foyer connexion console
+    # Ouverture directe : greetd lance la session de l'utilisateur une fois, au
+    # démarrage (initial_session). Si elle échoue ou à la déconnexion, c'est
+    # l'écran de connexion habituel (default_session) qui s'affiche : pas de boucle.
+    directe=""
+    if [[ "$CONNEXION" == directe ]]; then
+      info "Ouverture directe : après la phrase de chiffrement, le bureau s'ouvre sans écran de connexion"
+      directe="$(printf '\n[initial_session]\ncommand = "env UWSM_SILENT_START=1 uwsm start hyprland-uwsm.desktop"\nuser = "%s"\n' "$USER")"
+    fi
+    ecrire_systeme /etc/greetd/config.toml <<EOF || true
+# Géré par Foyer (foyer connexion $CONNEXION). Revenir à la console : foyer connexion console
 [terminal]
 vt = 1
 
 [default_session]
 command = "/usr/local/bin/foyer-greeter"
 user = "greeter"
+$directe
 EOF
     if ! systemctl is-enabled --quiet greetd 2>/dev/null; then
       if sudo systemctl enable greetd >/dev/null 2>&1; then
@@ -67,7 +93,7 @@ EOF
     fi
     ;;
   "") ;;
-  *) avertir "Choix inconnu dans ~/.config/foyer/connexion : $CONNEXION (graphique ou console)" ;;
+  *) avertir "Choix inconnu dans ~/.config/foyer/connexion : $CONNEXION (graphique, directe ou console)" ;;
 esac
 
 # ============================ Écran de démarrage ==============================

@@ -173,7 +173,7 @@ foyer installer sciences # add a group later
 foyer theme liste        # themes: braise, ocean, foret, aube, ardoise, atelier
 foyer theme atelier      # pick a theme
 foyer langue en          # interface language: en or fr
-foyer connexion graphique|console  # Foyer login screen, or console login
+foyer connexion graphique|directe|console  # login screen, direct login after the disk passphrase, or console
 foyer demarrage anime|texte        # animated boot screen, or text boot
 foyer rollback           # previous version of Foyer
 foyer mesure             # time the hub, app launches, memory

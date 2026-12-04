@@ -7,7 +7,7 @@
 #   ~/.config/foyer/groupes      un groupe de logiciels par ligne
 #   ~/.config/foyer/theme.json   { "base": "<thème>" }
 #   ~/.config/foyer/demarrage    anime | texte
-#   ~/.config/foyer/connexion    graphique | console
+#   ~/.config/foyer/connexion    graphique | directe | console
 set -uo pipefail
 
 FOYER_DIR="${FOYER_DIR:-$HOME/.local/share/foyer}"
@@ -173,17 +173,21 @@ etape_demarrage() {
   titre 3 "Démarrage et connexion"
   note "Facultatifs : ils touchent au démarrage de l'ordinateur. Chacun a son retour" \
        "en arrière (foyer demarrage texte, foyer connexion console)." ""
-  local a b sel
+  local a b c sel
   a="Écran de démarrage animé   la disquette FOYER entre dans le lecteur"
   b="Écran de connexion Foyer    horloge, afficheur jaune, mot de passe"
+  c="Ouverture directe           disque chiffré : bureau dès la phrase du disque"
   local defaut=() opts=()
   [[ "$DEMARRAGE" == anime ]] && defaut+=("$a")
-  [[ "$CONNEXION" == graphique ]] && defaut+=("$b")
+  [[ "$CONNEXION" == graphique || "$CONNEXION" == directe ]] && defaut+=("$b")
+  [[ "$CONNEXION" == directe ]] && defaut+=("$c")
   ((${#defaut[@]})) && opts+=(--selected "$(IFS=,; echo "${defaut[*]}")")
-  sel="$(choisir --no-limit --header "ESPACE : cocher · ENTRÉE : valider (rien coché = démarrage en texte)" "${opts[@]}" "$a" "$b")" || quitter
+  sel="$(choisir --no-limit --header "ESPACE : cocher · ENTRÉE : valider (rien coché = démarrage en texte)" "${opts[@]}" "$a" "$b" "$c")" || quitter
   DEMARRAGE=texte; CONNEXION=console
   grep -q "démarrage animé" <<<"$sel" && DEMARRAGE=anime
   grep -q "connexion Foyer" <<<"$sel" && CONNEXION=graphique
+  # Ouverture directe : l'écran de connexion reste installé, il sert après une déconnexion
+  grep -q "Ouverture directe" <<<"$sel" && CONNEXION=directe
 }
 
 # --- 4. Récapitulatif ----------------------------------------------------------

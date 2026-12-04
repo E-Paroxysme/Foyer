@@ -258,6 +258,7 @@ foyer theme liste        # thèmes disponibles (braise, ocean, foret, aube, ardo
 foyer theme ocean        # choisit un thème
 foyer theme              # réapplique après avoir modifié ~/.config/foyer/theme.json
 foyer connexion graphique  # écran de connexion Foyer (au prochain démarrage)
+foyer connexion directe    # disque chiffré : bureau dès la phrase du disque, sans écran de connexion
 foyer connexion console    # revient à la connexion en console
 foyer demarrage anime      # écran de démarrage animé (Plymouth)
 foyer demarrage texte      # revient au démarrage en texte
