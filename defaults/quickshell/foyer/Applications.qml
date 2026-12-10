@@ -159,7 +159,7 @@ Item {
                         Image {
                             id: image
                             anchors.fill: parent
-                            source: Quickshell.iconPath(case_.modelData.icon || "", true)
+                            source: IconesApps.chemin(case_.modelData.icon || "")
                             sourceSize.width: 44
                             sourceSize.height: 44
                             asynchronous: true

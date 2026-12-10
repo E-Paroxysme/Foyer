@@ -1069,9 +1069,8 @@ PanelWindow {
     // --- Icônes -------------------------------------------------------------
     function chemin(icone) {
         if (!icone) return "";
-        if (icone.startsWith("/")) return "file://" + icone;
         // Chaîne vide si l'icône n'existe pas : la tuile affiche alors l'initiale.
-        return Quickshell.iconPath(icone, true);
+        return IconesApps.chemin(icone);
     }
 
     function iconeTuile(t) {

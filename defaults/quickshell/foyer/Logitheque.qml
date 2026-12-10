@@ -239,7 +239,7 @@ Item {
                 required property var modelData
                 readonly property bool est: logi.installe(modelData)
                 readonly property bool enCours: logi.occupe === logi.cle(modelData)
-                readonly property string icone: Quickshell.iconPath(modelData.id, true)
+                readonly property string icone: IconesApps.chemin(modelData.id)
                 width: ListView.view.width
                 height: 62
                 radius: 12

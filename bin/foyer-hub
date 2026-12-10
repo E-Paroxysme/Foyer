@@ -14,4 +14,7 @@ if [[ -z "${QS_ICON_THEME:-}" ]]; then
   theme="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")"
   export QS_ICON_THEME="${theme:-hicolor}"
 fi
+# Icônes des applications installées après le démarrage du hub (IconesApps.qml) :
+# le hub lit lui-même les fichiers d'icônes.
+export QML_XHR_ALLOW_FILE_READ=1
 exec qs -c foyer "$@"
