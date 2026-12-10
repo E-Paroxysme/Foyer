@@ -80,6 +80,19 @@ else
     command -v flatpak >/dev/null && flatpak override --user --unset-env=GSK_RENDERER --unset-env=WEBKIT_DISABLE_DMABUF_RENDERER 2>/dev/null || true
   fi
 fi
+# ~/.local/bin dans le PATH (Arch ne l'y met pas) : outils installés pour
+# l'utilisateur seul, comme Claude Code (installateur officiel) ou pipx.
+# Session graphique (uwsm/env : hub, raccourcis, terminaux) et bash (console, ssh).
+bloc_path() {
+  local f="$1" ligne
+  ligne='case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac'
+  mkdir -p "$(dirname "$f")"
+  touch "$f"
+  sed -i '/# Foyer : ~\/.local\/bin (début)/,/# Foyer : ~\/.local\/bin (fin)/d' "$f"
+  printf '%s\n%s\n%s\n' "# Foyer : ~/.local/bin (début)" "$ligne" "# Foyer : ~/.local/bin (fin)" >>"$f"
+}
+bloc_path "$FOYER_CONFIG/uwsm/env"
+bloc_path "$HOME/.bashrc"
 # Applis Flatpak Electron limitées à X11 (Arduino IDE…) : sans ça, elles
 # tentent Wayland et quittent aussitôt (voir foyer-logitheque).
 if command -v flatpak >/dev/null; then
