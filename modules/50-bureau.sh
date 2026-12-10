@@ -80,6 +80,11 @@ else
     command -v flatpak >/dev/null && flatpak override --user --unset-env=GSK_RENDERER --unset-env=WEBKIT_DISABLE_DMABUF_RENDERER 2>/dev/null || true
   fi
 fi
+# Applis Flatpak Electron limitées à X11 (Arduino IDE…) : sans ça, elles
+# tentent Wayland et quittent aussitôt (voir foyer-logitheque).
+if command -v flatpak >/dev/null; then
+  "$FOYER_DIR/bin/foyer-logitheque" reparer-flatpaks || true
+fi
 deposer "$materiel" "$FOYER_CONFIG/hypr/materiel.lua"
 # Réglages faits dans le hub (veille, souris, écran) : réécrits par-dessus les fichiers par défaut.
 "$FOYER_DIR/bin/foyer-reglages" appliquer || avertir "Réglages du hub non appliqués."

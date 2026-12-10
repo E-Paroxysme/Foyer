@@ -143,6 +143,28 @@ class Complements(unittest.TestCase):
         self.assertEqual(sortie.split(), ["qt6-httpserver"])
 
 
+class FlatpakX11(unittest.TestCase):
+    """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
+    def essai(self, permissions):
+        g = charger("foyer-logitheque")
+        appels = []
+        def fausse_sortie(cmd, delai=20):
+            appels.append(cmd)
+            return permissions if cmd[1] == "info" else ""
+        g["sortie"] = fausse_sortie
+        return g["corriger_flatpak"]("cc.arduino.IDE2"), appels
+
+    def test_x11_seul(self):
+        ok, appels = self.essai("[Context]\nshared=network;ipc;\nsockets=x11;pulseaudio;\n")
+        self.assertTrue(ok)
+        self.assertIn("--env=ELECTRON_OZONE_PLATFORM_HINT=x11", appels[-1])
+
+    def test_wayland(self):
+        ok, appels = self.essai("[Context]\nsockets=wayland;fallback-x11;pulseaudio;\n")
+        self.assertFalse(ok)
+        self.assertEqual(len(appels), 1)
+
+
 class Memoire(unittest.TestCase):
     def setUp(self):
         self.g = charger("foyer-memoire")

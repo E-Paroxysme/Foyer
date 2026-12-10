@@ -8,6 +8,7 @@ applications depuis Flathub, les dépôts d'Arch et l'AUR. Utilisé par la vue
   foyer-logitheque installer <source> <id>
   foyer-logitheque retirer <source> <id>
   foyer-logitheque ouvrir <source> <id>
+  foyer-logitheque reparer-flatpaks        applis Flatpak sans accès Wayland → X11
 
 source : flathub | arch | aur. Le mot de passe est demandé par la fenêtre du
 système (polkit) quand il le faut ; jamais stocké.
@@ -155,10 +156,38 @@ def complements(paquet):
     return []
 
 
+def sockets_flatpak(ident):
+    """Prises d'affichage permises à une appli Flatpak (x11, wayland…)."""
+    texte = sortie(["flatpak", "info", "--show-permissions", ident])
+    m = re.search(r"^sockets=(.*)$", texte, re.M)
+    return set(m.group(1).strip(";").split(";")) if m else set()
+
+
+def corriger_flatpak(ident):
+    """La session demande aux applis Electron d'utiliser Wayland
+    (ELECTRON_OZONE_PLATFORM_HINT=auto). Une appli Flatpak qui n'a droit qu'à
+    X11 (Arduino IDE…) essaie quand même Wayland et s'arrête aussitôt : on lui
+    dit d'utiliser X11. Sans effet sur les applis qui ne sont pas Electron."""
+    s = sockets_flatpak(ident)
+    if "x11" in s and "wayland" not in s:
+        sortie(["flatpak", "override", "--user",
+                "--env=ELECTRON_OZONE_PLATFORM_HINT=x11", ident])
+        return True
+    return False
+
+
+def cmd_reparer_flatpaks(args):
+    for ident in sortie(["flatpak", "list", "--app", "--columns=application"]).split():
+        if corriger_flatpak(ident):
+            print("X11 pour " + ident)
+
+
 def cmd_installer(args):
     source, ident = args[0], args[1]
     if source == "flathub":
         code = executer(["flatpak", "install", "-y", "--noninteractive", "flathub", ident])
+        if code == 0:
+            corriger_flatpak(ident)
     elif source == "arch":
         code = executer(["pkexec", "pacman", "-S", "--needed", "--noconfirm", ident])
     elif source == "aur":
@@ -202,7 +231,8 @@ def main():
         print(__doc__)
         sys.exit(1)
     table = {"catalogue": cmd_catalogue, "chercher": cmd_chercher, "installer": cmd_installer,
-             "retirer": cmd_retirer, "ouvrir": cmd_ouvrir}
+             "retirer": cmd_retirer, "ouvrir": cmd_ouvrir,
+             "reparer-flatpaks": cmd_reparer_flatpaks}
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd not in table or (cmd in ("installer", "retirer", "ouvrir") and len(args) < 2):
         print(__doc__)
