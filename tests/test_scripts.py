@@ -143,6 +143,14 @@ class Complements(unittest.TestCase):
         self.assertEqual(sortie.split(), ["qt6-httpserver"])
 
 
+class Compilation(unittest.TestCase):
+    def test_se_compile(self):
+        f = charger("foyer-logitheque")["se_compile"]
+        self.assertTrue(f({"source": "aur", "id": "handy"}))
+        self.assertFalse(f({"source": "aur", "id": "handy-bin"}))
+        self.assertFalse(f({"source": "flathub", "id": "org.fritzing.Fritzing"}))
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):

@@ -61,11 +61,18 @@ def paquets_foyer():
 
 
 # --- Catalogue -----------------------------------------------------------------
+def se_compile(app):
+    """Paquet AUR construit à partir du code source sur la machine (long, processeur
+    à fond) ; les « -bin » et « -appimage » arrivent déjà compilés."""
+    return app.get("source") == "aur" and not app["id"].endswith(("-bin", "-appimage"))
+
+
 def cmd_catalogue(args):
     data = json.loads(CATALOGUE.read_text(encoding="utf-8"))
     paquets, flatpaks = installes()
     for app in data["applications"]:
         app["installe"] = est_installe(app, paquets, flatpaks)
+        app["compile"] = se_compile(app)
     data.pop("_", None)
     print(json.dumps(data, ensure_ascii=False))
 
@@ -106,8 +113,11 @@ def chercher_aur(q):
     except (OSError, ValueError):
         return []
     res = sorted(data.get("results", []), key=lambda x: -(x.get("Popularity") or 0))
-    return [{"id": x["Name"], "nom": x["Name"], "description": x.get("Description") or "",
-             "source": "aur", "votes": x.get("NumVotes", 0)} for x in res[:12]]
+    res = [{"id": x["Name"], "nom": x["Name"], "description": x.get("Description") or "",
+            "source": "aur", "votes": x.get("NumVotes", 0)} for x in res[:12]]
+    for x in res:
+        x["compile"] = se_compile(x)
+    return res
 
 
 def cmd_chercher(args):

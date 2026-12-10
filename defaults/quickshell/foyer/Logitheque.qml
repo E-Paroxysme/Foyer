@@ -115,6 +115,8 @@ Item {
         action = verbe;
         occupe = cle(a);
         message = (verbe === "installer" ? Langue.t("Installation de « ") : Langue.t("Retrait de « ")) + a.nom + Langue.t(" »… (le mot de passe peut être demandé)");
+        if (verbe === "installer" && a.compile === true)
+            message = Langue.t("Compilation de « ") + a.nom + Langue.t(" » sur cette machine : souvent de 10 à 40 minutes, processeur à fond. Le hub peut être fermé, mais pas redémarré. Le mot de passe peut être demandé au début et à la fin.");
         travail.app = a;
         travail.command = [outil, verbe, a.source, a.id];
         travail.running = true;
@@ -303,6 +305,23 @@ Item {
                                     font.letterSpacing: 1
                                 }
                             }
+                            // Paquet AUR compilé sur la machine : prévenir que ce sera long.
+                            Rectangle {
+                                visible: ligne.modelData.compile === true
+                                implicitWidth: tagCompile.implicitWidth + 10
+                                implicitHeight: 16
+                                radius: 4
+                                color: Qt.rgba(0.89, 0.24, 0.12, 0.14)
+                                Text {
+                                    id: tagCompile
+                                    anchors.centerIn: parent
+                                    text: Langue.t("SE COMPILE · LONG")
+                                    color: "#c2410c"
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 8
+                                    font.letterSpacing: 1
+                                }
+                            }
                         }
                         Text {
                             Layout.fillWidth: true
@@ -347,7 +366,7 @@ Item {
                         arrondi: 9
                         tailleTexte: 10
                         accent: true
-                        texte: ligne.enCours ? Langue.t("INSTALLATION…") : Langue.t("INSTALLER")
+                        texte: ligne.enCours ? (ligne.modelData.compile === true ? Langue.t("COMPILATION…") : Langue.t("INSTALLATION…")) : Langue.t("INSTALLER")
                         actif: logi.occupe === ""
                         onClic: logi.lancer("installer", ligne.modelData)
                     }
