@@ -61,10 +61,41 @@ def paquets_foyer():
 
 
 # --- Catalogue -----------------------------------------------------------------
+# Outils de construction : un paquet AUR qui en a besoin compile sur la machine.
+OUTILS_COMPILATION = {
+    "rust", "cargo", "rustup", "go", "gcc", "clang", "cmake", "meson", "ninja",
+    "nodejs", "npm", "pnpm", "yarn", "electron", "maven", "gradle", "jdk-openjdk",
+    "java-environment", "dotnet-sdk", "qt5-tools", "qt6-tools", "vala", "zig",
+    "ghc", "cabal-install", "stack", "python-build", "python-setuptools",
+}
+
+
 def se_compile(app):
     """Paquet AUR construit à partir du code source sur la machine (long, processeur
-    à fond) ; les « -bin » et « -appimage » arrivent déjà compilés."""
-    return app.get("source") == "aur" and not app["id"].endswith(("-bin", "-appimage"))
+    à fond). Les « -bin » et « -appimage » arrivent déjà compilés ; quand on connaît
+    les dépendances de construction (MakeDepends), un paquet qui reprend un binaire
+    tout fait (claude-desktop, un .deb) n'en a aucune de ce genre."""
+    if app.get("source") != "aur" or app["id"].endswith(("-bin", "-appimage")):
+        return False
+    makedeps = app.get("makedepends")
+    if makedeps is None:
+        return True
+    noms = {re.split(r"[<>=]", d)[0] for d in makedeps}
+    return bool(noms & OUTILS_COMPILATION)
+
+
+def makedepends_aur(noms):
+    """Dépendances de construction de plusieurs paquets AUR, en une requête."""
+    if not noms:
+        return {}
+    url = ("https://aur.archlinux.org/rpc/v5/info?"
+           + "&".join("arg[]=" + urllib.parse.quote(n) for n in noms))
+    try:
+        with urllib.request.urlopen(url, timeout=6) as r:
+            data = json.load(r)
+    except (OSError, ValueError):
+        return {}
+    return {x["Name"]: x.get("MakeDepends") or [] for x in data.get("results", [])}
 
 
 def cmd_catalogue(args):
@@ -115,8 +146,12 @@ def chercher_aur(q):
     res = sorted(data.get("results", []), key=lambda x: -(x.get("Popularity") or 0))
     res = [{"id": x["Name"], "nom": x["Name"], "description": x.get("Description") or "",
             "source": "aur", "votes": x.get("NumVotes", 0)} for x in res[:12]]
+    makedeps = makedepends_aur([x["id"] for x in res])
     for x in res:
+        if x["id"] in makedeps:
+            x["makedepends"] = makedeps[x["id"]]
         x["compile"] = se_compile(x)
+        x.pop("makedepends", None)
     return res
 
 

@@ -149,6 +149,9 @@ class Compilation(unittest.TestCase):
         self.assertTrue(f({"source": "aur", "id": "handy"}))
         self.assertFalse(f({"source": "aur", "id": "handy-bin"}))
         self.assertFalse(f({"source": "flathub", "id": "org.fritzing.Fritzing"}))
+        # Dépendances de construction connues
+        self.assertTrue(f({"source": "aur", "id": "handy", "makedepends": ["cargo", "cmake>=3"]}))
+        self.assertFalse(f({"source": "aur", "id": "claude-desktop", "makedepends": []}))
 
 
 class FlatpakX11(unittest.TestCase):
