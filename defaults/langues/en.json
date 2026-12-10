@@ -808,5 +808,7 @@
  "SE COMPILE · LONG": "BUILDS FROM SOURCE · SLOW",
  "COMPILATION…": "BUILDING…",
  "Compilation de « ": "Building “",
- " » sur cette machine : souvent de 10 à 40 minutes, processeur à fond. Le hub peut être fermé, mais pas redémarré. Le mot de passe peut être demandé au début et à la fin.": "” on this machine: often 10 to 40 minutes at full CPU. You can close the hub, but don't restart it. The password may be asked at the start and at the end."
+ " » sur cette machine : souvent de 10 à 40 minutes, processeur à fond. Le hub peut être fermé, mais pas redémarré. Le mot de passe peut être demandé au début et à la fin.": "” on this machine: often 10 to 40 minutes at full CPU. You can close the hub, but don't restart it. The password may be asked at the start and at the end.",
+ "Une installation de la Logithèque est en cours : attends qu'elle finisse.": "A Software install is running: wait for it to finish.",
+ "Hub redémarré.": "Hub restarted."
 }

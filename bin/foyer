@@ -22,6 +22,7 @@
 #   foyer verifier           contrôle la machine (services, démarrage, bureau) : à faire après une mise à jour
 #   foyer mesure             chronomètre le hub, l'ouverture des applis, la mémoire (compare à la fois d'avant)
 #   foyer langue fr|en       langue de l'interface (français ou anglais)
+#   foyer hub                redémarre le hub (s'il est figé ou après un réglage)
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -383,6 +384,7 @@ Foyer's main command.
   foyer verifier           check the machine (services, boot, desktop): run after an update
   foyer mesure             time the hub, app launches, memory (compares with last time)
   foyer langue fr|en       interface language (French or English)
+  foyer hub                restart the hub (if frozen or after a change)
 AIDE
 }
 cmd="${1:-aide}"
@@ -532,16 +534,28 @@ case "$cmd" in
     bash "$FOYER_DIR/modules/45-theme.sh" >/dev/null 2>&1 || true
     succes "$(t "Langue de l'interface") : $2"
     ;;
+  hub)
+    # Une installation lancée depuis la Logithèque tourne dans le hub : le
+    # redémarrer l'arrêterait (une compilation AUR perdue, par exemple).
+    if pgrep -f "foyer-logitheque (installer|retirer)" >/dev/null; then
+      erreur "$(t "Une installation de la Logithèque est en cours : attends qu'elle finisse.")"
+    fi
+    pkill -f "qs -c foyer" || true
+    sleep 0.5
+    # Détaché du terminal : fermer le terminal ou Ctrl+C ne touche pas au hub.
+    setsid -f uwsm app -s b -- "$FOYER_DIR/bin/foyer-hub" >/dev/null 2>&1 </dev/null
+    succes "$(t "Hub redémarré.")"
+    ;;
   mesure|mesurer)
     shift
     exec python3 "$FOYER_DIR/bin/foyer-mesure" "$@"
     ;;
   aide|-h|--help|help)
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     ;;
   *)
     printf '%s « %s »\n\n' "$(t "Commande inconnue :")" "$cmd" >&2
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     exit 1
     ;;
 esac

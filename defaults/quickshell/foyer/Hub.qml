@@ -448,17 +448,36 @@ PanelWindow {
     }
 
     FileView {
+        id: fichierDisposition
+        property int essais: 0
         path: hub.home + "/.config/foyer/disposition.json"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
             try {
                 hub.disposition = JSON.parse(text());
+                essais = 0;
             } catch (e) {
-                console.warn("disposition.json illisible : " + e);
-                hub.disposition = {};
+                // Lu au mauvais moment (fichier en cours de remplacement, lecture
+                // vide) : on garde la disposition actuelle et on relit un peu plus
+                // tard. Ce n'est qu'après plusieurs échecs que le fichier est
+                // vraiment abîmé : disposition par défaut.
+                if (essais < 3) {
+                    essais++;
+                    relireDisposition.restart();
+                } else {
+                    console.warn("disposition.json illisible : " + e);
+                    if (!hub.disposition || Object.keys(hub.disposition).length === 0)
+                        hub.disposition = {};
+                    essais = 0;
+                }
             }
         }
+    }
+    Timer {
+        id: relireDisposition
+        interval: 300
+        onTriggered: fichierDisposition.reload()
     }
 
     Timer {
