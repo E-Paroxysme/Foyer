@@ -32,7 +32,7 @@ if command -v hyprpm >/dev/null && hyprpm list 2>/dev/null | grep -q hyprland-pl
     || echo y | hyprpm remove hyprland-plugins >/dev/null 2>&1 || true
 fi
 
-if [[ ! -f "$cible" ]]; then
+compiler() {
   info "Barres de titre : compilation pour Hyprland $version (une à quelques minutes)"
   echo "== $(date '+%F %T') · Hyprland $version" >>"$journal"
   if [[ -d "$sources/.git" ]]; then
@@ -40,7 +40,7 @@ if [[ ! -f "$cible" ]]; then
     git -C "$sources" reset -q --hard origin/main >>"$journal" 2>&1 || true
   else
     git clone -q --depth 60 https://github.com/hyprwm/hyprland-plugins "$sources" >>"$journal" 2>&1 \
-      || { avertir "Téléchargement de hyprland-plugins impossible (détails : $journal)."; exit 0; }
+      || { avertir "Téléchargement de hyprland-plugins impossible (détails : $journal)."; return 1; }
   fi
   # Candidats : la dernière version, puis chaque modification précédente de hyprbars.
   mapfile -t essais < <(git -C "$sources" log --format=%H -n 12 -- hyprbars)
@@ -58,12 +58,17 @@ if [[ ! -f "$cible" ]]; then
     rm -f "$repere"
     avertir "Aucune version de hyprbars ne compile avec Hyprland $version (détails : $journal)."
     avertir "Les fenêtres gardent leurs propres boutons ; nouvel essai au prochain « foyer update »."
-    exit 0
+    return 1
   fi
   install -m 644 "$sources/hyprbars/hyprbars.so" "$cible"
   # On ne garde que l'extension de la version installée.
   find "$dest" -name 'hyprbars-*.so' ! -name "$(basename "$cible")" -delete 2>/dev/null || true
   info "Barres de titre compilées (hyprland-plugins $(git -C "$sources" log -1 --format='%h du %cs' "$reussi"))"
+  return 0
+}
+
+if [[ ! -f "$cible" ]]; then
+  compiler || exit 0
 fi
 ln -sfn "$cible" "$dest/hyprbars.so"
 touch "$repere"
@@ -73,10 +78,28 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
   if ! hyprctl plugin list 2>/dev/null | grep -qi hyprbars; then
     hyprctl plugin load "$dest/hyprbars.so" >>"$journal" 2>&1 || true
   fi
+  # Hyprland en marche = Hyprland installé, et l'extension ne se charge quand
+  # même pas : elle a été compilée contre d'autres en-têtes (mise à jour d'Arch
+  # entre-temps). On la recompile une fois et on réessaie.
+  en_marche="$(hyprctl version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  if ! hyprctl plugin list 2>/dev/null | grep -qi hyprbars && [[ -n "$en_marche" && "$version" == "$en_marche"* ]]; then
+    info "Barres de titre : l'extension ne se charge pas, nouvelle compilation"
+    hyprctl plugin load "$dest/hyprbars.so" >>"$journal" 2>&1 || true
+    if ! hyprctl plugin list 2>/dev/null | grep -qi hyprbars; then
+      rm -f "$cible"
+      if compiler; then
+        ln -sfn "$cible" "$dest/hyprbars.so"
+        hyprctl plugin load "$dest/hyprbars.so" >>"$journal" 2>&1 || true
+      fi
+    fi
+  fi
   if hyprctl plugin list 2>/dev/null | grep -qi hyprbars; then
     info "Barres de titre actives"
+  elif [[ -n "$en_marche" && "$version" != "$en_marche"* ]]; then
+    avertir "Barres de titre prêtes pour Hyprland $version : elles apparaîtront après le prochain redémarrage (Hyprland $en_marche encore en marche)."
   else
-    avertir "Barres de titre prêtes : elles apparaîtront après le prochain redémarrage."
+    avertir "Barres de titre : chargement impossible (détails : $journal, dernières lignes ci-dessous)."
+    tail -n 5 "$journal" >&2 || true
   fi
   # Le terminal prend la barre de hyprbars ; les barres prennent les couleurs du thème.
   bash "$FOYER_DIR/modules/45-theme.sh" >/dev/null 2>&1 || true

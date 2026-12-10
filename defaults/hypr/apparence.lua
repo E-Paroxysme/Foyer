@@ -40,7 +40,8 @@ local function courbe(nom, x0, y0, x1, y1)
 	pcall(hl.curve, nom, { type = "bezier", points = { { x0, y0 }, { x1, y1 } } })
 end
 local function anim(feuille, vitesse, nom, style)
-	pcall(hl.animation, { leaf = feuille, enabled = true, speed = vitesse, bezier = nom, style = style })
+	-- 0.55/0.56 lisent « bezier », les versions suivantes « curve » : on donne les deux.
+	pcall(hl.animation, { leaf = feuille, enabled = true, speed = vitesse, bezier = nom, curve = nom, style = style })
 end
 if hl.curve and hl.animation then
 	courbe("foyer_vif", 0.05, 0.9, 0.1, 1.0) -- démarre vite, se pose en douceur
