@@ -1,0 +1,5 @@
+# Dépendances oubliées par certains paquets AUR (sans elles, le logiciel ne se lance pas).
+# Format : paquet-aur: paquet-arch [paquet-arch…]
+# Foyer les installe avec le paquet AUR (installateur, groupes, logithèque)
+# et les rattrape à la mise à jour s'il est déjà installé (migration 0006).
+openmodelica-bin: qt6-httpserver

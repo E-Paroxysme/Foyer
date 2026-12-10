@@ -127,6 +127,22 @@ class Nouvelles(DossierPerso):
         self.assertEqual(self.executer(None, "verifier")[0], 0)
 
 
+class Complements(unittest.TestCase):
+    """Dépendances oubliées par des paquets AUR (paquets/complements)."""
+    def test_logitheque(self):
+        g = charger("foyer-logitheque")
+        g["FOYER_DIR"] = RACINE
+        self.assertEqual(g["complements"]("openmodelica-bin"), ["qt6-httpserver"])
+        self.assertEqual(g["complements"]("inconnu"), [])
+
+    def test_shell(self):
+        sortie = subprocess.run(
+            ["bash", "-c", 'source modules/commun.sh; complements_aur openmodelica-bin; complements_aur inconnu'],
+            cwd=RACINE, env={**os.environ, "FOYER_DIR": str(RACINE)},
+            capture_output=True, text=True).stdout
+        self.assertEqual(sortie.split(), ["qt6-httpserver"])
+
+
 class Memoire(unittest.TestCase):
     def setUp(self):
         self.g = charger("foyer-memoire")

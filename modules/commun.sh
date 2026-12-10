@@ -139,6 +139,13 @@ aur_installer() {
   yay -S --needed --noconfirm "$@" || avertir "Certains paquets AUR n'ont pas pu être installés : $*"
 }
 
+# Dépendances qu'un paquet AUR oublie de déclarer (paquets/complements).
+complements_aur() {
+  local f="$FOYER_DIR/paquets/complements"
+  [[ -f "$f" ]] || return 0
+  lire_liste "$f" | awk -F: -v p="$1" '$1 == p { print $2 }'
+}
+
 # Installe une liste mixte : « paquet », « aur:paquet », « flatpak:id ».
 installer_liste() {
   # Choix logiciel par logiciel (installateur) : ~/.config/foyer/exclus liste
@@ -158,6 +165,11 @@ installer_liste() {
       *)         p_pacman+=("$ligne") ;;
     esac
   done < <(lire_liste "$fichier")
+  local a
+  for a in "${p_aur[@]}"; do
+    # shellcheck disable=SC2207
+    p_pacman+=($(complements_aur "$a"))
+  done
   pacman_installer "${p_pacman[@]}"
   aur_installer "${p_aur[@]}"
   flatpak_installer "${p_flatpak[@]}"

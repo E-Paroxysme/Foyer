@@ -142,6 +142,19 @@ def executer(cmd):
         return 1
 
 
+def complements(paquet):
+    """Dépendances qu'un paquet AUR oublie de déclarer (paquets/complements)."""
+    try:
+        lignes = (FOYER_DIR / "paquets/complements").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for ligne in lignes:
+        nom, _, deps = ligne.split("#")[0].partition(":")
+        if nom.strip() == paquet:
+            return deps.split()
+    return []
+
+
 def cmd_installer(args):
     source, ident = args[0], args[1]
     if source == "flathub":
@@ -150,7 +163,8 @@ def cmd_installer(args):
         code = executer(["pkexec", "pacman", "-S", "--needed", "--noconfirm", ident])
     elif source == "aur":
         code = executer(["yay", "-S", "--needed", "--noconfirm", "--answerdiff", "None",
-                         "--answerclean", "None", "--sudo", "pkexec", "--sudoflags", "", ident])
+                         "--answerclean", "None", "--sudo", "pkexec", "--sudoflags", "", ident,
+                         *complements(ident)])
     else:
         sys.exit("Source inconnue : " + source)
     sys.exit(code)
