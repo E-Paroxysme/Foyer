@@ -23,7 +23,8 @@ Singleton {
     ]
     readonly property var tailles: [
         "scalable/apps/%1.svg", "512x512/apps/%1.png", "256x256/apps/%1.png",
-        "128x128/apps/%1.png", "96x96/apps/%1.png", "64x64/apps/%1.png", "48x48/apps/%1.png"
+        "1024x1024/apps/%1.png", "192x192/apps/%1.png", "128x128/apps/%1.png",
+        "96x96/apps/%1.png", "64x64/apps/%1.png", "48x48/apps/%1.png", "32x32/apps/%1.png"
     ]
     // nom -> { n: nombre d'applications au moment de la recherche, v: chemin }
     // (modifié sur place, sans notification : pas de boucle de liaisons)
