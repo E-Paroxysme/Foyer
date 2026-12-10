@@ -134,3 +134,14 @@ pcall(hl.window_rule, {
 	match = { class = "^foyer-deroulant$" },
 	workspace = "special:deroulant",
 })
+
+-- Demandes de mot de passe (polkit) : au centre, au premier plan, sur tous les
+-- bureaux, et le clavier va dedans tout de suite.
+pcall(hl.window_rule, {
+	name = "foyer-mot-de-passe",
+	match = { class = "^(hyprpolkitagent|org\\.hyprland\\.polkitagent|polkit-gnome-authentication-agent-1|org\\.kde\\.polkit-kde-authentication-agent-1)$" },
+	float = true,
+	center = true,
+	pin = true,
+	stay_focused = true,
+})

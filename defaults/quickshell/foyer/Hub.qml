@@ -1134,6 +1134,20 @@ PanelWindow {
             } catch (e) {}
         }
     }
+    // Une demande de mot de passe (polkit : installation depuis la Logithèque,
+    // réglage système…) s'ouvre en fenêtre normale, donc SOUS le hub, qui est au
+    // premier plan. Le hub s'efface pour la laisser visible.
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "openwindow" || !hub.ouvert)
+                return;
+            const classe = String(ev.data).split(",")[2] || "";
+            if (/polkit|authentication-agent/i.test(classe))
+                hub.ouvert = false;
+        }
+    }
+
     function basculerBureau() {
         executer([home + "/.local/share/foyer/bin/foyer-bureaux", "basculer", String(bureauActuel)]);
     }
