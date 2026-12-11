@@ -93,6 +93,11 @@ PanelWindow {
     readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
     readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
     // Deux fenêtres qui se chevauchent : bureau en fenêtres flottantes
+    function ouvrirBulle(sorte, source, etat, module) {
+        bulleRapide.montrer(sorte, source, etat);
+        bulleRapide.change.disconnect(module.lire);
+        bulleRapide.change.connect(module.lire);
+    }
     // Interrupteur marche/arrêt (bouton du coin de l'en-tête)
     readonly property string traceArret: "M12 3v8M7.2 6.3a7.5 7.5 0 1 0 9.6 0"
     readonly property string traceFlottant: "M3 9h11v10H3zM10 5h11v10h-4"
@@ -1058,6 +1063,10 @@ PanelWindow {
     }
 
     function echap() {
+        if (bulleRapide.visible) {
+            bulleRapide.fermer();
+            return;
+        }
         if (menuHub.visible) {
             menuHub.visible = false;
             return;
@@ -2505,6 +2514,11 @@ PanelWindow {
 
         MenuHub {
             id: menuHub
+            hub: soiMeme
+        }
+        // Bulle Wi-Fi / Bluetooth du module « Réglages rapides »
+        BulleRapide {
+            id: bulleRapide
             hub: soiMeme
         }
 

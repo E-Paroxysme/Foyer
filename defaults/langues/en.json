@@ -890,5 +890,15 @@
  "icône et nom": "icon and name",
  "icône, nom et état": "icon, name and status",
  "wi-fi, bluetooth, ne pas déranger": "wi-fi, bluetooth, do not disturb",
- " connectés": " connected"
+ " connectés": " connected",
+ "Aucun appareil appairé. L'appairage se fait dans Réglages.": "No paired device. Pairing is done in Settings.",
+ "Aucun réseau trouvé.": "No network found.",
+ "Bluetooth coupé. Allume-le pour voir tes appareils.": "Bluetooth is off. Turn it on to see your devices.",
+ "Désactiver le mode avion": "Turn off airplane mode",
+ "L'appareil ne répond pas : est-il allumé et à portée ?": "The device doesn't respond: is it on and in range?",
+ "Lecture des appareils…": "Reading devices…",
+ "Mode avion activé : toutes les radios sont coupées.": "Airplane mode is on: all radios are off.",
+ "Plus de réglages…": "More settings…",
+ "Wi-Fi coupé. Allume-le pour voir les réseaux.": "Wi-Fi is off. Turn it on to see networks.",
+ "connecté": "connected"
 }

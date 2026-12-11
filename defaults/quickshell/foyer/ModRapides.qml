@@ -1,6 +1,7 @@
 // Géré par Foyer. Module « Réglages rapides » du hub : Wi-Fi, Bluetooth, ne pas
 // déranger, mode avion, rester éveillé, en un clic (comme le menu rapide des
-// autres bureaux). Clic droit sur une touche : la rubrique des réglages.
+// autres bureaux). Wi-Fi et Bluetooth : un clic ouvre leur bulle (BulleRapide).
+// Clic droit sur une touche : la rubrique des réglages.
 // Petit : icônes seules ; normal : icône et nom ; grand : icône, nom et état
 // (réseau connecté, appareils Bluetooth).
 import QtQuick
@@ -41,6 +42,14 @@ CadreModule {
 
     function lire() {
         if (!lecture.running) lecture.running = true;
+    }
+    // Clic : Wi-Fi et Bluetooth ouvrent leur bulle (interrupteur + choix du réseau
+    // ou de l'appareil) ; les autres basculent directement.
+    function cliquer(i, source) {
+        if (i.id === "wifi" || i.id === "bt")
+            hub.ouvrirBulle(i.id, source, etat, mod);
+        else
+            basculer(i);
     }
     function basculer(i) {
         const v = !i.allume;
@@ -102,7 +111,7 @@ CadreModule {
                     tailleIcone: mod.cran === 0 ? 17 : 16
                     tailleTexte: 10
                     texte: mod.cran === 0 ? "" : inter.modelData.nom.toUpperCase()
-                    onClic: mod.basculer(inter.modelData)
+                    onClic: mod.cliquer(inter.modelData, inter)
                     onClicDroit: mod.hub.ouvrirReglages(inter.modelData.rubrique)
                 }
                 Text {
@@ -171,7 +180,7 @@ CadreModule {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: m => m.button === Qt.RightButton ? mod.hub.ouvrirReglages(inter.modelData.rubrique) : mod.basculer(inter.modelData)
+                        onClicked: m => m.button === Qt.RightButton ? mod.hub.ouvrirReglages(inter.modelData.rubrique) : mod.cliquer(inter.modelData, inter)
                     }
                 }
             }
