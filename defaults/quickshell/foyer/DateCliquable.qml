@@ -7,8 +7,18 @@ Text {
     property bool majuscules: false
     signal clic
 
-    readonly property string libelle: date.toLocaleDateString(Qt.locale(Langue.locale), "dddd d MMMM")
+    // Date complète si elle tient, sinon abrégée (« ven. 11 déc. ») : à côté de
+    // la batterie dans une en-tête étroite, elle ne passe plus dessous.
+    readonly property string libelleLong: date.toLocaleDateString(Qt.locale(Langue.locale), "dddd d MMMM")
+    readonly property string libelleCourt: date.toLocaleDateString(Qt.locale(Langue.locale), "ddd d MMM")
+    readonly property string libelle: width > 0 && mesureLong.advanceWidth > width ? libelleCourt : libelleLong
     text: majuscules ? libelle.toUpperCase() : libelle
+    elide: Text.ElideRight
+    TextMetrics {
+        id: mesureLong
+        font: racine.font
+        text: racine.majuscules ? racine.libelleLong.toUpperCase() : racine.libelleLong
+    }
     color: zone.containsMouse ? Theme.accentClair : Theme.discret
     font.family: Theme.police
     font.pixelSize: majuscules ? 12 : 14

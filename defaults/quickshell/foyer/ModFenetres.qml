@@ -84,12 +84,23 @@ ColumnLayout {
                     border.width: choisie || modelData.fenetre.activated ? 2 : 1
                     border.color: choisie || modelData.fenetre.activated ? Theme.accent : Theme.bordModule
                     Image {
+                        id: imgFen
                         anchors.centerIn: parent
                         width: 26
                         height: 26
                         source: hub.chemin(icoFen.entree ? icoFen.entree.icon : icoFen.modelData.fenetre.appId)
                         sourceSize.width: 26
                         sourceSize.height: 26
+                    }
+                    // Pas d'icône : l'initiale de l'appli (sinon la case reste vide)
+                    Text {
+                        visible: imgFen.status !== Image.Ready
+                        anchors.centerIn: parent
+                        text: ((icoFen.entree ? icoFen.entree.name : "") || icoFen.modelData.fenetre.appId || "?").charAt(0).toUpperCase()
+                        color: Theme.retro ? Theme.encreModule : Theme.texte
+                        font.family: Theme.policeMono
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
                     }
                     Rectangle {
                         visible: icoFen.modelData.bureau > 0
@@ -270,12 +281,25 @@ ColumnLayout {
                                 font.weight: Font.Bold
                             }
                         }
-                        Image {
+                        Item {
                             Layout.preferredWidth: 24
                             Layout.preferredHeight: 24
-                            source: hub.chemin(ligne.entree ? ligne.entree.icon : ligne.fenetre.appId)
-                            sourceSize.width: 24
-                            sourceSize.height: 24
+                            Image {
+                                id: imgLigne
+                                anchors.fill: parent
+                                source: hub.chemin(ligne.entree ? ligne.entree.icon : ligne.fenetre.appId)
+                                sourceSize.width: 24
+                                sourceSize.height: 24
+                            }
+                            Text {
+                                visible: imgLigne.status !== Image.Ready
+                                anchors.centerIn: parent
+                                text: ((ligne.entree ? ligne.entree.name : "") || ligne.fenetre.appId || "?").charAt(0).toUpperCase()
+                                color: Theme.retro ? Theme.encreModule : Theme.texte
+                                font.family: Theme.policeMono
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
                         }
                         Text {
                             text: ligne.fenetre.title || ligne.fenetre.appId

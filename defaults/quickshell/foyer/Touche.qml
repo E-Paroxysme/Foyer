@@ -21,7 +21,9 @@ Item {
     property int tailleTexte: 11
     property real tailleIcone: 22
     // Ajustement automatique quand l'inscription ne tient pas : lettres moins
-    // espacées, puis icône masquée, puis texte un peu plus petit.
+    // espacées, puis texte plus petit (l'icône reste), et en dernier recours
+    // icône masquée. Ainsi une touche d'une rangée ne perd pas son icône alors
+    // que ses voisines la gardent.
     TextMetrics {
         id: mesure
         font.family: Theme.policeMono
@@ -30,10 +32,13 @@ Item {
         text: touche.texte
     }
     readonly property real placeTexte: width - 16 - (trace !== "" ? tailleIcone + 7 : 0)
+    readonly property real reduction: Math.max(8, tailleTexte - 2) / tailleTexte
+    // 0 normal · 1 lettres serrées · 2 texte réduit · 3 sans icône · 4 sans icône, texte réduit
     readonly property int serrage: texte === "" || width <= 0 ? 0
         : (mesure.advanceWidth + 1.2 * texte.length <= placeTexte ? 0
         : (mesure.advanceWidth + 0.2 * texte.length <= placeTexte ? 1
-        : (mesure.advanceWidth + 0.2 * texte.length <= width - 16 ? 2 : 3)))
+        : (mesure.advanceWidth * reduction + 0.2 * texte.length <= placeTexte ? 2
+        : (mesure.advanceWidth + 0.2 * texte.length <= width - 16 ? 3 : 4))))
     readonly property bool appuyee: (zone.pressed && actif) || enfoncee
     readonly property color encre: accent ? Theme.surAccent : (sombre ? "#f2f0ea" : Theme.encre)
     signal clic
@@ -91,14 +96,15 @@ Item {
             anchors.centerIn: parent
             spacing: 7
             Icone {
-                visible: touche.trace !== "" && touche.serrage < 2
+                visible: touche.trace !== "" && touche.serrage < 3
                 anchors.verticalCenter: parent.verticalCenter
                 trace: touche.trace
                 taille: touche.tailleIcone
                 couleur: touche.encre
             }
             Text {
-                visible: touche.image != "" && imageTouche.status !== Image.Ready && touche.initiale !== ""
+                // Pas d'icône trouvée, ou image illisible : l'initiale de l'appli
+                visible: touche.initiale !== "" && touche.glyphe === "" && touche.trace === "" && (touche.image == "" || imageTouche.status !== Image.Ready)
                 anchors.verticalCenter: parent.verticalCenter
                 text: touche.initiale
                 color: Theme.accentTexte
@@ -130,7 +136,7 @@ Item {
                 text: touche.texte
                 color: touche.encre
                 font.family: Theme.policeMono
-                font.pixelSize: touche.serrage === 3 ? touche.tailleTexte - 1 : touche.tailleTexte
+                font.pixelSize: touche.serrage === 2 || touche.serrage === 4 ? Math.max(8, touche.tailleTexte - 2) : touche.tailleTexte
                 font.weight: Font.DemiBold
                 font.letterSpacing: touche.serrage === 0 ? 1.2 : 0.2
             }

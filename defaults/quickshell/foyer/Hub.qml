@@ -92,6 +92,8 @@ PanelWindow {
     readonly property string epingler: home + "/.local/share/foyer/bin/foyer-epingler"
     readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
     readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
+    // Deux fenêtres qui se chevauchent : bureau en fenêtres flottantes
+    readonly property string traceFlottant: "M3 9h11v10H3zM10 5h11v10h-4"
     readonly property var touchesAtelier: [
         { id: "mixeur", texte: Langue.t("MIXEUR"), nom: Langue.t("Mixeur"), trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4" },
         { id: "radio", texte: Langue.t("RADIO"), nom: Langue.t("Radio"), led: true, trace: "M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0.01 0M13 13h4M13 16h4" },
@@ -1398,7 +1400,10 @@ PanelWindow {
                                 text: Qt.formatDateTime(hub.maintenant, "HH:mm")
                                 color: Theme.encre
                                 font.family: Theme.policeMono
-                                font.pixelSize: [36, 60, 88][modEntete.cran]
+                                // Taille du cran, réduite si l'en-tête est étroite : la date et
+                                // la batterie, à droite, gardent leur place.
+                                font.pixelSize: Math.min([36, 60, 88][modEntete.cran],
+                                                         Math.max(28, (modEntete.width - 110 - (modEntete.cran > 0 ? 150 : 0)) / 2.9))
                                 font.weight: Font.Medium
                                 font.letterSpacing: modEntete.cran === 0 ? -1.5 : -3
                             }
@@ -1893,6 +1898,9 @@ PanelWindow {
                                             font.family: Theme.police
                                             font.pixelSize: 12
                                             font.weight: Font.Medium
+                                            // Nom trop long : plus petit (jusqu'à 9 px) avant d'être coupé
+                                            fontSizeMode: Text.HorizontalFit
+                                            minimumPixelSize: 9
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -1943,7 +1951,9 @@ PanelWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 14
+                                    // Étroit : la pochette, puis « suivant », s'effacent avant le titre
                                     Rectangle {
+                                        visible: modMusique.width >= 300
                                         Layout.preferredWidth: musique.cotePochette
                                         Layout.preferredHeight: musique.cotePochette
                                         radius: 12
@@ -1967,6 +1977,7 @@ PanelWindow {
                                     ColumnLayout {
                                         spacing: 2
                                         Layout.fillWidth: true
+                                        Layout.minimumWidth: 70
                                         Text {
                                             text: musique.p ? (musique.p.trackTitle || musique.p.identity || Langue.t("Lecture")) : ""
                                             color: Theme.texte
@@ -1986,7 +1997,7 @@ PanelWindow {
                                         }
                                     }
                                     Bouton {
-                                        visible: modMusique.cran > 0 || modMusique.width > 360
+                                        visible: modMusique.width >= 400
                                         glyphe: "⏮"
                                         actif: !!(musique.p && musique.p.canGoPrevious)
                                         onClic: musique.p.previous()
@@ -1999,6 +2010,7 @@ PanelWindow {
                                         onClic: musique.p.togglePlaying()
                                     }
                                     Bouton {
+                                        visible: modMusique.width >= 230
                                         glyphe: "⏭"
                                         actif: !!(musique.p && musique.p.canGoNext)
                                         onClic: musique.p.next()
@@ -2151,22 +2163,35 @@ PanelWindow {
                         racine: hub
                         // Raccourcis : toutes les applications, nouveau bureau
                         RowLayout {
+                            id: rangBureaux
                             visible: !hub.enRecherche
                             Layout.fillWidth: true
                             spacing: 8
+                            // Place prise par les bureaux (étiquette, cases, « + ») : ce qui
+                            // reste décide de ce qu'on montre en plus. La touche « flottant »
+                            // passe en icône seule avant que quoi que ce soit ne déborde ;
+                            // les raccourcis d'applications ne viennent que s'il reste la place.
+                            readonly property int nbBureaux: (Hyprland.workspaces ? Hyprland.workspaces.values : []).filter(w => w.id > 0).length
+                            readonly property real caseBureau: Theme.retro ? (modBureaux.cran === 2 ? 60 : 52) : (modBureaux.cran === 2 ? 42 : 32)
+                            readonly property real base: 80 + nbBureaux * (caseBureau + 8) + (modBureaux.cran === 2 ? 44 : 34) + 8
+                            readonly property real flottantLarge: Theme.retro ? (modBureaux.cran === 2 ? 118 : 104) : 100
+                            readonly property bool flottantCompact: base + flottantLarge > width
+                            readonly property real occupe: base + (flottantCompact ? 42 : flottantLarge + 8)
+                            readonly property bool placeApplis: modBureaux.cran > 0 && occupe + (Theme.retro ? 158 : 210) <= width
+                            readonly property bool placeLogitheque: placeApplis && occupe + (Theme.retro ? 158 + 128 : 210 + 120) <= width
                             Bouton {
-                                visible: !Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 400
+                                visible: !Theme.retro && rangBureaux.placeApplis
                                 texte: Langue.t("Toutes les applications")
                                 onClic: hub.ouvrirApplications()
                             }
                             Bouton {
-                                visible: !Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 560
+                                visible: !Theme.retro && rangBureaux.placeLogitheque
                                 texte: Langue.t("Logithèque")
                                 onClic: hub.ouvrirVue("logitheque")
                             }
                             // Rétro : mêmes touches que le reste du hub (capitales, relief)
                             Touche {
-                                visible: Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 520
+                                visible: Theme.retro && rangBureaux.placeApplis
                                 implicitWidth: 150
                                 implicitHeight: modBureaux.cran === 2 ? 44 : 34
                                 arrondi: 8
@@ -2175,7 +2200,7 @@ PanelWindow {
                                 onClic: hub.ouvrirApplications()
                             }
                             Touche {
-                                visible: Theme.retro && modBureaux.cran > 0 && modBureaux.width >= 680
+                                visible: Theme.retro && rangBureaux.placeLogitheque
                                 implicitWidth: 120
                                 implicitHeight: modBureaux.cran === 2 ? 44 : 34
                                 arrondi: 8
@@ -2187,6 +2212,7 @@ PanelWindow {
                             // Bureaux : un clic y va ; « + » en ouvre un nouveau.
                             // En rétro : petites touches à LED (allumée = bureau actuel).
                             Text {
+                                visible: rangBureaux.base <= rangBureaux.width
                                 text: Theme.retro ? Langue.t("BUREAUX") : Langue.t("Bureaux")
                                 color: Theme.paleModule
                                 font.family: Theme.policeDonnees
@@ -2265,18 +2291,23 @@ PanelWindow {
                             // Mode du bureau actuel : fenêtres en tuiles ou flottantes (Super+T)
                             Touche {
                                 visible: Theme.retro
-                                implicitWidth: modBureaux.cran === 2 ? 118 : 104
+                                implicitWidth: rangBureaux.flottantCompact ? 34 : (modBureaux.cran === 2 ? 118 : 104)
                                 implicitHeight: modBureaux.cran === 2 ? 44 : 34
                                 arrondi: 8
                                 tailleTexte: 10
-                                texte: Langue.t("FLOTTANT")
-                                led: true
+                                texte: rangBureaux.flottantCompact ? "" : Langue.t("FLOTTANT")
+                                trace: rangBureaux.flottantCompact ? hub.traceFlottant : ""
+                                tailleIcone: 16
+                                led: !rangBureaux.flottantCompact
                                 allumee: hub.bureauFlottant
+                                accent: rangBureaux.flottantCompact && hub.bureauFlottant
                                 onClic: hub.basculerBureau()
                             }
                             Bouton {
                                 visible: !Theme.retro
-                                texte: Langue.t("Flottant")
+                                texte: rangBureaux.flottantCompact ? "" : Langue.t("Flottant")
+                                glyphe: rangBureaux.flottantCompact ? "⧉" : ""
+                                rond: rangBureaux.flottantCompact
                                 plein: hub.bureauFlottant
                                 onClic: hub.basculerBureau()
                             }
