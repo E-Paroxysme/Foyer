@@ -877,5 +877,18 @@
  "eteindre arret redemarrer reboot veille deconnecter deconnexion quitter session verrouiller": "shut down power off restart reboot sleep suspend log out logout session lock eteindre redemarrer veille",
  "Éteindre, redémarrer, veille…": "Shut down, restart, sleep…",
  "Éteindre": "Shut down",
- "ÉTEINDRE": "SHUT DOWN"
+ "ÉTEINDRE": "SHUT DOWN",
+ "Aucun appareil": "No device",
+ "Bluetooth": "Bluetooth",
+ "Coupé": "Off",
+ "Notifications muettes": "Notifications muted",
+ "Pas connecté": "Not connected",
+ "Radios coupées": "Radios off",
+ "RÉGLAGES RAPIDES": "QUICK SETTINGS",
+ "Veille bloquée": "Sleep blocked",
+ "Wi-Fi": "Wi-Fi",
+ "icône et nom": "icon and name",
+ "icône, nom et état": "icon, name and status",
+ "wi-fi, bluetooth, ne pas déranger": "wi-fi, bluetooth, do not disturb",
+ " connectés": " connected"
 }

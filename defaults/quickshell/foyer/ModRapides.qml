@@ -26,7 +26,7 @@ CadreModule {
           etat: etat.wifi.actif ? (etat.wifi.reseau || Langue.t("Pas connecté")) : Langue.t("Coupé"),
           trace: "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01" },
         { id: "bt", nom: Langue.t("Bluetooth"), rubrique: "bluetooth", allume: !!etat.bt.actif,
-          etat: !etat.bt.actif ? Langue.t("Coupé") : (etat.bt.appareils > 0 ? etat.bt.appareils + Langue.t(" connecté") + (etat.bt.appareils > 1 ? "s" : "") : Langue.t("Aucun appareil")),
+          etat: !etat.bt.actif ? Langue.t("Coupé") : (etat.bt.appareils > 0 ? etat.bt.appareils + (etat.bt.appareils > 1 ? Langue.t(" connectés") : Langue.t(" connecté")) : Langue.t("Aucun appareil")),
           trace: "M7 7l10 10-5 5V2l5 5L7 17" },
         { id: "ndd", nom: Langue.t("Ne pas déranger"), rubrique: "notifications", allume: !!(p && p.nePasDeranger),
           etat: p && p.nePasDeranger ? Langue.t("Notifications muettes") : Langue.t("Non"),
