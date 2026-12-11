@@ -874,5 +874,8 @@
  "Super + Ctrl + Maj + ← / →": "Super + Ctrl + Shift + ← / →",
  "Super + Maj + S": "Super + Shift + S",
  "Ctrl + Alt + Suppr": "Ctrl + Alt + Delete",
- "Ctrl + Maj + Échap": "Ctrl + Shift + Esc"
+ "Ctrl + Maj + Échap": "Ctrl + Shift + Esc",
+ "eteindre arret redemarrer reboot veille deconnecter deconnexion quitter session verrouiller": "shut down power off restart reboot sleep suspend log out logout session lock eteindre redemarrer veille",
+ "Éteindre, redémarrer, veille…": "Shut down, restart, sleep…",
+ "Éteindre": "Shut down"
 }

@@ -30,8 +30,8 @@ var ORDRE = ["entete", "recherche", "touches", "cassette", "instruments", "bas",
              "calendrier", "meteo", "radio", "disque", "notes", "mixeur"];
 // Touches du module « atelier » : celles qu'on peut choisir, et celles d'origine.
 var ATELIER_TOUTES = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque",
-                      "applications", "capture", "calendrier", "reglages", "verrou", "clavier", "pressepapier"];
-var ATELIER_DEFAUT = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque"];
+                      "applications", "capture", "calendrier", "reglages", "verrou", "arret", "clavier", "pressepapier"];
+var ATELIER_DEFAUT = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque", "arret"];
 var POSITIONS = ["centre", "gauche", "droite", "store", "large"];
 var FL = [0.6, 1, 1.15];       // largeur minimale selon le cran de hauteur
 var MAX_PAR_LIGNE = 3;

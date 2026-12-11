@@ -107,6 +107,7 @@ PanelWindow {
         { id: "calendrier", texte: Langue.t("AGENDA"), nom: Langue.t("Agenda"), trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
         { id: "reglages", texte: Langue.t("RÉGLAGES"), nom: Langue.t("Réglages"), trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
         { id: "verrou", texte: Langue.t("VERROU"), nom: Langue.t("Verrouiller"), trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
+        { id: "arret", texte: Langue.t("ÉTEINDRE"), nom: Langue.t("Éteindre"), trace: "M12 3v8M7.2 6.3a7.5 7.5 0 1 0 9.6 0" },
         { id: "pressepapier", texte: Langue.t("COPIÉS"), nom: Langue.t("Presse-papier"), trace: "M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 11h7M8.5 14.5h7M8.5 18h4" },
         { id: "clavier", texte: Langue.t("CLAVIER"), nom: Langue.t("Clavier à l'écran"), trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
     ]
@@ -382,6 +383,12 @@ PanelWindow {
         case "verrou":
             ouvert = false;
             Quickshell.execDetached(["loginctl", "lock-session"]);
+            break;
+        case "arret":
+            // Menu verrouiller / déconnecter / veille / redémarrer / éteindre (Securite.qml),
+            // avec confirmation pour ce qui ferme la session.
+            ouvert = false;
+            Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "securite"]);
             break;
         default:
             ouvrirVue(id);
@@ -677,6 +684,7 @@ PanelWindow {
             ["bureau-mode", Langue.t("Bureau flottant ou en tuiles"), "▣", Langue.t("bureau flottant fenetres flottantes tuiles mosaique disposition chevauchement"), "Super + T"],
             ["deroulant", Langue.t("Terminal déroulant"), "▾", Langue.t("terminal deroulant console quake commande shell"), Langue.t("Super + ²")],
             ["pressepapier", Langue.t("Presse-papier"), "📋", Langue.t("presse papier copier coller copie historique clipboard epingler"), Langue.t("Super + V")],
+            ["arret", Langue.t("Éteindre, redémarrer, veille…"), "⏻", Langue.t("eteindre arret redemarrer reboot veille deconnecter deconnexion quitter session verrouiller"), Langue.t("Ctrl + Alt + Suppr")],
             ["caracteres", Langue.t("Emojis et caractères spéciaux"), "☺", Langue.t("emoji emojis smiley caractere caracteres speciaux symbole accent majuscule"), "Super + ; ou « : » dans la recherche"]
         ];
         for (const a of actions) {
@@ -865,6 +873,10 @@ PanelWindow {
             if (r.valeur === "bureau-mode") {
                 recherche.text = "";
                 basculerBureau();
+                return;
+            }
+            if (r.valeur === "arret") {
+                actionBas("arret");
                 return;
             }
             if (r.valeur === "deroulant") {
