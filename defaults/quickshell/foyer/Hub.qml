@@ -2392,6 +2392,18 @@ PanelWindow {
                         }
                     }
                     ModuleHub {
+                        id: modRapides
+                        cle: "rapides"
+                        racine: hub
+                        ModRapides {
+                            objectName: "contenuRapides"
+                            hub: soiMeme
+                            cran: modRapides.cran
+                            hauteurFond: modRapides.hauteurCase
+                            actif: hub.ouvert && modRapides.place
+                        }
+                    }
+                    ModuleHub {
                         id: modDisque
                         cle: "disque"
                         racine: hub

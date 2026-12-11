@@ -237,6 +237,22 @@ def cmd_wifi_oublier(a):
 
 
 # --- Bluetooth (bluetoothctl) -----------------------------------------------------
+def cmd_rapides(_a):
+    """État léger pour le module « Réglages rapides » du hub (sans balayage Wi-Fi)."""
+    wifi = sortie(["nmcli", "-t", "-f", "WIFI", "radio"]).strip() == "enabled"
+    reseau = ""
+    for l in sortie(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"]).splitlines():
+        c = champs_nmcli(l)
+        if len(c) >= 2 and c[1] == "802-11-wireless":
+            reseau = c[0]
+            break
+    infos = sortie(["bluetoothctl", "show"], 3)
+    bt = "Powered: yes" in infos
+    appareils = len([l for l in sortie(["bluetoothctl", "devices", "Connected"], 3).splitlines() if l.startswith("Device ")]) if bt else 0
+    print(json.dumps({"wifi": {"actif": wifi, "reseau": reseau}, "bt": {"actif": bt, "appareils": appareils},
+                      "avion": bool(lire().get("avion"))}, ensure_ascii=False))
+
+
 def cmd_bt(a):
     if a.args and a.args[0] in ("on", "off"):
         sys.exit(lancer(["bluetoothctl", "power", a.args[0]]))
@@ -1234,7 +1250,7 @@ def main():
         "images": cmd_images, "theme": cmd_theme, "defaut": cmd_defaut, "confidentialite": cmd_confidentialite,
         "heure": cmd_heure, "appliquer": cmd_appliquer, "avion": cmd_avion, "ecrans": cmd_ecrans, "ecran": cmd_ecran,
         "nuit": cmd_nuit, "demarrage": cmd_demarrage, "energie-etat": cmd_energie_etat, "capot": cmd_capot,
-        "limite-charge": cmd_limite_charge, "session": cmd_session, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
+        "limite-charge": cmd_limite_charge, "session": cmd_session, "rapides": cmd_rapides, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
         "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
         "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
