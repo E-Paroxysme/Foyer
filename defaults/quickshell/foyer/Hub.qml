@@ -93,6 +93,8 @@ PanelWindow {
     readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
     readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
     // Deux fenêtres qui se chevauchent : bureau en fenêtres flottantes
+    // Interrupteur marche/arrêt (bouton du coin de l'en-tête)
+    readonly property string traceArret: "M12 3v8M7.2 6.3a7.5 7.5 0 1 0 9.6 0"
     readonly property string traceFlottant: "M3 9h11v10H3zM10 5h11v10h-4"
     readonly property var touchesAtelier: [
         { id: "mixeur", texte: Langue.t("MIXEUR"), nom: Langue.t("Mixeur"), trace: "M5 4v16M12 4v16M19 4v16M3 15h4M10 8h4M17 13h4" },
@@ -107,7 +109,6 @@ PanelWindow {
         { id: "calendrier", texte: Langue.t("AGENDA"), nom: Langue.t("Agenda"), trace: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
         { id: "reglages", texte: Langue.t("RÉGLAGES"), nom: Langue.t("Réglages"), trace: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" },
         { id: "verrou", texte: Langue.t("VERROU"), nom: Langue.t("Verrouiller"), trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" },
-        { id: "arret", texte: Langue.t("ÉTEINDRE"), nom: Langue.t("Éteindre"), trace: "M12 3v8M7.2 6.3a7.5 7.5 0 1 0 9.6 0" },
         { id: "pressepapier", texte: Langue.t("COPIÉS"), nom: Langue.t("Presse-papier"), trace: "M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 11h7M8.5 14.5h7M8.5 18h4" },
         { id: "clavier", texte: Langue.t("CLAVIER"), nom: Langue.t("Clavier à l'écran"), trace: "M3 7h18v11H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0.5M6 13h1M9 13h6M17 13h1M8 16h8" }
     ]
@@ -1415,7 +1416,7 @@ PanelWindow {
                                 // Taille du cran, réduite si l'en-tête est étroite : la date et
                                 // la batterie, à droite, gardent leur place.
                                 font.pixelSize: Math.min([36, 60, 88][modEntete.cran],
-                                                         Math.max(28, (modEntete.width - 110 - (modEntete.cran > 0 ? 150 : 0)) / 2.9))
+                                                         Math.max(28, (modEntete.width - 160 - (modEntete.cran > 0 ? 150 : 0)) / 2.9))
                                 font.weight: Font.Medium
                                 font.letterSpacing: modEntete.cran === 0 ? -1.5 : -3
                             }
@@ -1464,6 +1465,10 @@ PanelWindow {
                                     }
                                 }
                             }
+                            BoutonArret {
+                                hub: soiMeme
+                                Layout.alignment: Qt.AlignTop
+                            }
                         }
 
                         // En-tête « compacte » : petite heure, date cliquable, batterie
@@ -1485,6 +1490,7 @@ PanelWindow {
                                 onClic: hub.ouvrirCalendrier()
                             }
                             Batterie {}
+                            BoutonArret { hub: soiMeme }
                         }
 
                         // En-tête « ligne » : date à gauche, heure au centre, batterie à droite
@@ -1510,9 +1516,16 @@ PanelWindow {
                                 font.letterSpacing: -2.4
                             }
                             Batterie {
+                                anchors.right: arretLigne.left
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: arretLigne.verticalCenter
+                            }
+                            BoutonArret {
+                                id: arretLigne
+                                hub: soiMeme
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 6
+                                anchors.bottomMargin: 4
                             }
                         }
 
@@ -1521,6 +1534,15 @@ PanelWindow {
                             visible: !Theme.retro && modEntete.style === "centree"
                             Layout.fillWidth: true
                             spacing: 4
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 0
+                                BoutonArret {
+                                    hub: soiMeme
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                }
+                            }
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter

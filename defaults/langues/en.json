@@ -774,7 +774,6 @@
  "ÉCOLE": "LEARNING",
  "ÉPINGLER": "PIN",
  "ÉPINGLER AU HUB": "PIN TO HUB",
- "ÉTEINDRE": "SHUT DOWN",
  "Échap": "Esc",
  "Échap pour fermer · ↑ ↓ puis Entrée dans les résultats": "Esc to close · ↑ ↓ then Enter in the results",
  "Échap pour revenir · fenêtre bloquée : Super + Ctrl + Q la ferme de force": "Esc to go back · frozen window: Super + Ctrl + Q force-closes it",
@@ -877,5 +876,6 @@
  "Ctrl + Maj + Échap": "Ctrl + Shift + Esc",
  "eteindre arret redemarrer reboot veille deconnecter deconnexion quitter session verrouiller": "shut down power off restart reboot sleep suspend log out logout session lock eteindre redemarrer veille",
  "Éteindre, redémarrer, veille…": "Shut down, restart, sleep…",
- "Éteindre": "Shut down"
+ "Éteindre": "Shut down",
+ "ÉTEINDRE": "SHUT DOWN"
 }
