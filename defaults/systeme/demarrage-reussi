@@ -10,6 +10,12 @@
 set -u
 ENV=/boot/grub/grubenv
 D=/boot/foyer-secours
+# Date de la copie, lisible sans droits (Réglages › Système › Démarrage de secours)
+noter() {
+  [[ -f "$D/initramfs.img" ]] || return 0
+  mkdir -p /var/lib/foyer
+  stat -c %Y "$D/initramfs.img" >/var/lib/foyer/secours-garde 2>/dev/null || true
+}
 
 [[ -f "$ENV" ]] || exit 0
 grub-editenv "$ENV" set foyer_ok=1 || exit 0
@@ -30,6 +36,7 @@ demarre=$(date -d "$(uptime -s)" +%s)
 (( $(stat -c %Y "$k") < demarre && $(stat -c %Y "$i") < demarre )) || exit 0
 lsinitcpio "$i" >/dev/null 2>&1 || exit 0
 if cmp -s "$k" "$D/vmlinuz" && cmp -s "$i" "$D/initramfs.img"; then
+  noter
   exit 0
 fi
 
@@ -43,6 +50,7 @@ cp -f "$k" "$D/vmlinuz.tmp" && cp -f "$i" "$D/initramfs.img.tmp" && sync \
   && mv -f "$D/vmlinuz.tmp" "$D/vmlinuz" && mv -f "$D/initramfs.img.tmp" "$D/initramfs.img" && sync \
   || { rm -f "$D"/*.tmp; exit 0; }
 
+noter
 grub-editenv "$ENV" set foyer_secours=1
 # Première copie : l'entrée doit apparaître dans le menu
 if ! grep -q "foyer-secours" /boot/grub/grub.cfg 2>/dev/null; then

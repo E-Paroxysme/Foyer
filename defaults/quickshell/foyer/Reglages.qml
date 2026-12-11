@@ -42,6 +42,22 @@ Item {
     readonly property string home: Quickshell.env("HOME")
     readonly property string outil: home + "/.local/share/foyer/bin/foyer-reglages"
     readonly property string outilAgenda: home + "/.local/share/foyer/bin/foyer-agenda"
+    // Liste des raccourcis et état de la session (connexion, démarrage de secours)
+    property var raccourcis: []
+    property var session: ({})
+    FileView {
+        path: reglages.home + "/.local/share/foyer/defaults/foyer/raccourcis.json"
+        onLoaded: {
+            try { reglages.raccourcis = JSON.parse(text()).groupes; } catch (e) { reglages.raccourcis = []; }
+        }
+    }
+    Process { id: pSession; command: [reglages.outil, "session"]; stdout: StdioCollector { onStreamFinished: reglages.session = reglages.json(text, {}) } }
+    function lireSession() { pSession.running = true; }
+    // Commande longue dans un terminal qui reste ouvert à la fin (pour lire le résultat)
+    function terminalGarde(titre, commande) {
+        Quickshell.execDetached(["uwsm", "app", "--", "foot", "--hold", "-T", titre].concat(commande));
+        fermer();
+    }
 
     readonly property var titres: ({
         accueil: Langue.t("Réglages"), compte: Langue.t("Compte"), wifi: "Wi-Fi", bluetooth: "Bluetooth", son: Langue.t("Son"),
@@ -1396,7 +1412,51 @@ Item {
                         }
                     }
                 }
-                Ligne { titre: Langue.t("Raccourcis"); valeur: Langue.t("Super : hub · Super+Entrée : terminal · Super+Q : fermer") }
+            }
+            // Tous les raccourcis (defaults/foyer/raccourcis.json, vérifié contre raccourcis.lua)
+            Repeater {
+                model: reglages.raccourcis
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Etiquette { texte: Langue.t(modelData.nom); Layout.topMargin: 6 }
+                    Carte {
+                        Layout.fillWidth: true
+                        Repeater {
+                            model: parent.parent.parent.modelData.raccourcis
+                            delegate: RowLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                spacing: 12
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Langue.t(modelData.action)
+                                    color: Theme.texte
+                                    font.family: Theme.police
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                }
+                                Rectangle {
+                                    implicitWidth: touchesTxt.implicitWidth + 14
+                                    implicitHeight: 24
+                                    radius: 6
+                                    color: Theme.voile(0.06)
+                                    border.width: 1
+                                    border.color: Theme.trait
+                                    Text {
+                                        id: touchesTxt
+                                        anchors.centerIn: parent
+                                        text: Langue.t(parent.parent.modelData.touches)
+                                        color: Theme.texte
+                                        font.family: Theme.policeMono
+                                        font.pixelSize: 12
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -2176,6 +2236,86 @@ Item {
                             Text { width: parent.width; text: parent.parent.modelData[1]; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; elide: Text.ElideRight }
                         }
                     }
+                }
+            }
+            // Ouverture de session : écran de connexion, directe, console
+            Etiquette { texte: Langue.t("Ouverture de session"); Layout.topMargin: 6 }
+            Carte {
+                Layout.fillWidth: true
+                Component.onCompleted: reglages.lireSession()
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: [["graphique", Langue.t("Écran de connexion")], ["directe", Langue.t("Directe")], ["console", Langue.t("Console")]]
+                        delegate: Bouton {
+                            required property var modelData
+                            texte: modelData[1]
+                            plein: (reglages.session.connexion || "graphique") === modelData[0]
+                            actif: modelData[0] !== "directe" || reglages.session.chiffre === true
+                            onClic: if ((reglages.session.connexion || "graphique") !== modelData[0])
+                                reglages.terminalGarde(Langue.t("Ouverture de session"), ["foyer", "connexion", modelData[0]])
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: ({
+                        graphique: Langue.t("Écran de connexion : nom et mot de passe à chaque démarrage."),
+                        directe: Langue.t("Directe : la session s'ouvre après la phrase de passe du disque, sans second mot de passe. L'écran de verrouillage protège ensuite la session."),
+                        console: Langue.t("Console : connexion en mode texte, pour dépanner. La session graphique se lance à la main.")
+                    })[reglages.session.connexion || "graphique"] + (reglages.session.chiffre === false ? Langue.t(" « Directe » n'est possible qu'avec un disque chiffré.") : "")
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: Langue.t("Le changement demande ton mot de passe et prend effet au prochain démarrage.")
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+            }
+            // Filet de sécurité du démarrage (modules/85-secours.sh)
+            Etiquette { texte: Langue.t("Démarrage de secours"); Layout.topMargin: 6 }
+            Carte {
+                Layout.fillWidth: true
+                Ligne {
+                    titre: Langue.t("Image du dernier démarrage réussi")
+                    valeur: reglages.session.secoursDemarre ? Langue.t("⚠ démarré dessus : l'image normale n'a pas démarré")
+                          : (reglages.session.secoursGarde ? Langue.t("gardée le ") + new Date(reglages.session.secoursGarde * 1000).toLocaleDateString(Qt.locale(Langue.locale), "d MMM yyyy")
+                          : (reglages.session.secoursActif ? Langue.t("pas encore gardée") : Langue.t("pas en place")))
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: reglages.session.secoursDemarre
+                          ? Langue.t("Lance « Vérifier le système » : il indique comment réparer l'image normale.")
+                          : Langue.t("Si une mise à jour empêche de démarrer, le menu de démarrage s'affiche tout seul et propose « Foyer — dernier démarrage réussi ».")
+                    color: Theme.discret; font.family: Theme.police; font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+            }
+            // Entretien : commandes de diagnostic, dans un terminal qui reste ouvert
+            Etiquette { texte: Langue.t("Entretien"); Layout.topMargin: 6 }
+            Carte {
+                Layout.fillWidth: true
+                Ligne {
+                    titre: Langue.t("Vérifier le système")
+                    valeur: Langue.t("Démarrage, connexion, services, réseau")
+                    bouton: Langue.t("Vérifier")
+                    onAction: reglages.terminalGarde(Langue.t("Vérifier le système"), ["foyer", "verifier"])
+                }
+                Ligne {
+                    titre: Langue.t("Mesurer la réactivité")
+                    valeur: Langue.t("Hub, applications, mémoire, démarrage")
+                    bouton: Langue.t("Mesurer")
+                    onAction: reglages.terminalGarde(Langue.t("Mesurer la réactivité"), ["foyer", "mesure"])
+                }
+                Ligne {
+                    titre: Langue.t("Redémarrer le hub")
+                    valeur: Langue.t("S'il est figé ou n'affiche plus quelque chose")
+                    bouton: Langue.t("Redémarrer")
+                    onAction: { reglages.fermer(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec foyer hub"]); }
                 }
             }
             Etiquette { texte: Langue.t("Instantanés Btrfs"); Layout.topMargin: 6 }

@@ -1,0 +1,61 @@
+{
+ "description": "Raccourcis affichés dans Réglages › Clavier et souris. « bind » est la combinaison telle qu'écrite dans defaults/hypr/raccourcis.lua (le test tests/raccourcis.py vérifie qu'elle y est).",
+ "groupes": [
+  {
+   "nom": "Hub et applications",
+   "raccourcis": [
+    {"touches": "Super", "action": "Ouvrir ou fermer le hub", "bind": "SUPER + SUPER_L"},
+    {"touches": "Super + Espace", "action": "Lanceur de secours (si le hub ne répond pas)", "bind": "SUPER + SPACE"},
+    {"touches": "Super + Entrée", "action": "Terminal", "bind": "SUPER + RETURN"},
+    {"touches": "Super + ²", "action": "Terminal déroulant", "bind": "SUPER + code:49"},
+    {"touches": "Super + B", "action": "Navigateur", "bind": "SUPER + B"},
+    {"touches": "Super + E", "action": "Fichiers", "bind": "SUPER + E"},
+    {"touches": "Super + V", "action": "Presse-papier", "bind": "SUPER + V"},
+    {"touches": "Super + .", "action": "Emojis et caractères spéciaux", "bind": "SUPER + period"},
+    {"touches": "Super + Maj + E", "action": "Modifier le hub", "bind": "SUPER + SHIFT + E"}
+   ]
+  },
+  {
+   "nom": "Fenêtres",
+   "raccourcis": [
+    {"touches": "Super + Q", "action": "Fermer la fenêtre", "bind": "SUPER + Q"},
+    {"touches": "Super + Ctrl + Q", "action": "Forcer la fenêtre à quitter", "bind": "SUPER + CTRL + Q"},
+    {"touches": "Super + F", "action": "Fenêtre flottante ou en tuile", "bind": "SUPER + F"},
+    {"touches": "Super + W", "action": "Toutes les fenêtres en vignettes", "bind": "SUPER + W"},
+    {"touches": "Super + flèches", "action": "Passer à la fenêtre voisine", "bind": "SUPER + left"},
+    {"touches": "Alt + Tab", "action": "Fenêtre suivante du bureau", "bind": "ALT + TAB"},
+    {"touches": "Super + clic gauche / droit", "action": "Déplacer / redimensionner", "bind": "SUPER + mouse:272"}
+   ]
+  },
+  {
+   "nom": "Bureaux",
+   "raccourcis": [
+    {"touches": "Super + 1 … 0", "action": "Aller au bureau 1 à 10", "bind": null},
+    {"touches": "Super + Maj + 1 … 0", "action": "Envoyer la fenêtre sur ce bureau", "bind": null},
+    {"touches": "Super + Ctrl + ← / →", "action": "Bureau précédent / suivant", "bind": "SUPER + CTRL + left"},
+    {"touches": "Super + Tab", "action": "Bureau suivant", "bind": "SUPER + TAB"},
+    {"touches": "Super + Ctrl + Maj + ← / →", "action": "Emmener la fenêtre au bureau voisin", "bind": "SUPER + CTRL + SHIFT + left"},
+    {"touches": "Super + T", "action": "Bureau en fenêtres flottantes ou en tuiles", "bind": "SUPER + T"}
+   ]
+  },
+  {
+   "nom": "Écran et présentation",
+   "raccourcis": [
+    {"touches": "Impr. écran", "action": "Capture d'une zone (Maj : tout l'écran)", "bind": "Print"},
+    {"touches": "Super + Maj + S", "action": "Capture d'une zone", "bind": "SUPER + SHIFT + S"},
+    {"touches": "Super + Alt + R", "action": "Enregistrer l'écran (Maj : une zone)", "bind": "SUPER + ALT + R"},
+    {"touches": "Super + P", "action": "Vidéoprojecteur", "bind": "SUPER + P"},
+    {"touches": "Super + Alt + B / F", "action": "Projecteur : écran noir / image figée", "bind": "SUPER + ALT + B"},
+    {"touches": "Super + Alt + Z", "action": "Loupe", "bind": "SUPER + ALT + Z"}
+   ]
+  },
+  {
+   "nom": "Session",
+   "raccourcis": [
+    {"touches": "Super + L", "action": "Verrouiller", "bind": "SUPER + L"},
+    {"touches": "Ctrl + Alt + Suppr", "action": "Verrouiller, se déconnecter, redémarrer, éteindre", "bind": "CTRL + ALT + Delete"},
+    {"touches": "Ctrl + Maj + Échap", "action": "Gestionnaire de tâches", "bind": "CTRL + SHIFT + Escape"}
+   ]
+  }
+ ]
+}

@@ -713,6 +713,34 @@ def cmd_demarrage(a):
     print(json.dumps(res, ensure_ascii=False))
 
 
+# --- Session : mode d'ouverture et démarrage de secours (Réglages › Système) -----------
+def disque_chiffre():
+    """Racine sur un volume LUKS (même test que modules/80-connexion.sh)."""
+    src = sortie(["findmnt", "-no", "SOURCE", "/"]).strip().split("[")[0]
+    if not src:
+        return None
+    return "crypt" in sortie(["lsblk", "-no", "TYPE", "-s", src]).split()
+
+
+def cmd_session(_a):
+    try:
+        connexion = (CONFIG / "foyer" / "connexion").read_text().strip() or "graphique"
+    except OSError:
+        connexion = "graphique"
+    try:
+        garde = int(Path("/var/lib/foyer/secours-garde").read_text().strip())
+    except (OSError, ValueError):
+        garde = None
+    actif = subprocess.run(["systemctl", "is-enabled", "--quiet", "foyer-demarrage-reussi.timer"],
+                           capture_output=True).returncode == 0
+    try:
+        demarre = "foyer-secours" in Path("/proc/cmdline").read_text()
+    except OSError:
+        demarre = False
+    print(json.dumps({"connexion": connexion, "chiffre": disque_chiffre(), "secoursGarde": garde,
+                      "secoursActif": actif, "secoursDemarre": demarre}))
+
+
 # --- Énergie : capot et limite de charge (demandent le mot de passe) ----------------------
 def batterie_seuil():
     for b in sorted(Path("/sys/class/power_supply").glob("BAT*")):
@@ -1206,7 +1234,7 @@ def main():
         "images": cmd_images, "theme": cmd_theme, "defaut": cmd_defaut, "confidentialite": cmd_confidentialite,
         "heure": cmd_heure, "appliquer": cmd_appliquer, "avion": cmd_avion, "ecrans": cmd_ecrans, "ecran": cmd_ecran,
         "nuit": cmd_nuit, "demarrage": cmd_demarrage, "energie-etat": cmd_energie_etat, "capot": cmd_capot,
-        "limite-charge": cmd_limite_charge, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
+        "limite-charge": cmd_limite_charge, "session": cmd_session, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
         "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
         "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
