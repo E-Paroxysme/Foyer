@@ -1,0 +1,225 @@
+// Géré par Foyer. Réglages › Thème. Les données et les actions sont dans
+// Reglages.qml (propriété « reglages ») ; ce fichier ne fait que l'affichage.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "Disposition.js" as Disposition
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import "Icones.js" as Icones
+
+ColumnLayout {
+    required property var reglages
+    id: colTheme
+    spacing: 12
+    readonly property var liste: reglages.etat.theme ? reglages.etat.theme.liste : []
+    readonly property string base: reglages.etat.theme ? reglages.etat.theme.base : "braise"
+    Carte {
+        Layout.fillWidth: true
+        Etiquette { texte: Langue.t("Thème") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: colTheme.liste
+                delegate: Rectangle {
+                    id: carteTheme
+                    required property var modelData
+                    readonly property bool pris: modelData.id === colTheme.base
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    implicitHeight: 76
+                    radius: 14
+                    color: pris ? Theme.voile(0.08) : "transparent"
+                    border.width: pris ? 2 : 1
+                    border.color: pris ? modelData.accent : Theme.trait
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 34; height: 34; radius: 17
+                            color: carteTheme.modelData.panneau
+                            border.width: 1
+                            border.color: Theme.voile(0.12)
+                            Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: carteTheme.modelData.accent }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: carteTheme.modelData.nom
+                            color: Theme.texte; font.family: Theme.police; font.pixelSize: 12; font.weight: Font.Medium
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: reglages.changerTheme(["base=" + carteTheme.modelData.id])
+                    }
+                }
+            }
+        }
+        Etiquette { texte: Langue.t("Couleur d'accent"); Layout.topMargin: 4 }
+        Row {
+            spacing: 8
+            Repeater {
+                model: {
+                    const a = String(Theme.v("couleurs.accent", "#e8875a"));
+                    const t = (colTheme.liste || []).find(x => x.id === colTheme.base);
+                    const ref = t ? t.accent : a;
+                    const melange = (h, c, k) => {
+                        const n = parseInt(h.slice(1), 16), m = parseInt(c.slice(1), 16);
+                        const f = (s) => Math.round(((n >> s) & 255) * (1 - k) + ((m >> s) & 255) * k);
+                        return "#" + [16, 8, 0].map(s => f(s).toString(16).padStart(2, "0")).join("");
+                    };
+                    return [ref, melange(ref, "#ffffff", 0.25), melange(ref, "#000000", 0.18), melange(ref, "#ffcc66", 0.35), melange(ref, "#ff5a7a", 0.3), melange(ref, "#5aa0ff", 0.3)];
+                }
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property bool pris: String(Theme.accent).toLowerCase().slice(-6) === String(modelData).slice(-6)
+                    width: 30; height: 30; radius: 15
+                    color: modelData
+                    border.width: pris ? 3 : 0
+                    border.color: Theme.texte
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: reglages.changerTheme([parent.index === 0 ? "couleurs.accent=null" : "couleurs.accent=" + JSON.stringify(parent.modelData)])
+                    }
+                }
+            }
+        }
+    }
+    Carte {
+        Layout.fillWidth: true
+        Etiquette { texte: Langue.t("Apparence") }
+        RowLayout {
+            Layout.fillWidth: true
+            Text { text: Langue.t("Transparence du panneau"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+            Text { text: Math.round((1 - Theme.v("transparence.panneau", 0.86)) * 100) + " %"; color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+        }
+        Curseur {
+            Layout.fillWidth: true
+            de: 0; a: 40
+            valeur: Math.round((1 - Theme.v("transparence.panneau", 0.86)) * 100)
+            onLache: v => reglages.changerTheme(["transparence.panneau=" + (1 - v / 100).toFixed(2)])
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Text { text: Langue.t("Arrondi"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
+            Text { text: Theme.arrondiPanneau + Langue.t(" px"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 13 }
+        }
+        Curseur {
+            Layout.fillWidth: true
+            de: 8; a: 36
+            valeur: Theme.arrondiPanneau
+            onLache: v => {
+                const k = v / 30;
+                reglages.changerTheme(["arrondis.panneau=" + Math.round(v), "arrondis.carte=" + Math.round(20 * k), "arrondis.ligne=" + Math.round(12 * k), "arrondis.fenetre=" + Math.round(12 * k)]);
+            }
+        }
+        LigneInter {
+            titre: Langue.t("Animations")
+            aide: Langue.t("Pastille, calendrier, transitions")
+            actif: Theme.animations
+            onBascule: v => reglages.changerTheme(["animations.actives=" + v])
+        }
+        LigneSegments {
+            titre: Langue.t("Fenêtres des bureaux")
+            aide: Langue.t("Mode par défaut ; chaque bureau se change dans le hub ou avec Super+T")
+            choix: [{ nom: Langue.t("Tuiles"), valeur: "tuiles" }, { nom: Langue.t("Flottantes"), valeur: "flottant" }]
+            valeur: reglages.modeBureaux
+            onChoisi: v => {
+                reglages.modeBureaux = v;
+                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-bureaux", "defaut", v]);
+            }
+        }
+        LigneInter {
+            titre: Langue.t("Profil économe")
+            aide: Langue.t("Moins d'effets, pour les ordinateurs modestes")
+            actif: Theme.eco
+            onBascule: v => reglages.changerTheme(["eco=" + (v ? 1 : 0)])
+        }
+    }
+    Carte {
+        Layout.fillWidth: true
+        Etiquette { texte: Langue.t("Disposition du hub") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 16
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                spacing: 10
+                LigneSegments {
+                    titre: Langue.t("En-tête")
+                    choix: [{ nom: Langue.t("Compacte"), valeur: "compacte" }, { nom: Langue.t("Ligne"), valeur: "ligne" }, { nom: Langue.t("Centrée"), valeur: "centree" }]
+                    valeur: reglages.disposition.entete || "compacte"
+                    onChoisi: v => reglages.changerDisposition("entete", v)
+                }
+                LigneSegments {
+                    titre: Langue.t("Fenêtres")
+                    choix: [{ nom: Langue.t("Titres"), valeur: "titres" }, { nom: Langue.t("Segments"), valeur: "segments" }, { nom: Langue.t("Badges"), valeur: "badges" }]
+                    valeur: reglages.disposition.bureaux || "titres"
+                    onChoisi: v => reglages.changerDisposition("bureaux", v)
+                }
+                LigneSegments {
+                    titre: Langue.t("Égaliseur")
+                    choix: [{ nom: Langue.t("Colonnes"), valeur: "colonnes" }, { nom: Langue.t("Aucun"), valeur: "aucun" }]
+                    valeur: reglages.disposition.visualiseur || "colonnes"
+                    onChoisi: v => reglages.changerDisposition("visualiseur", v)
+                }
+                LigneInter {
+                    titre: Langue.t("Lecteur de musique")
+                    aide: ""
+                    actif: !reglages.disposition.widgets || reglages.disposition.widgets.musique !== false
+                    onBascule: v => reglages.changerDisposition("widgets.musique", v ? 1 : 0)
+                }
+                LigneInter {
+                    titre: Langue.t("Fenêtres ouvertes")
+                    aide: ""
+                    actif: !reglages.disposition.widgets || reglages.disposition.widgets.fenetres !== false
+                    onBascule: v => reglages.changerDisposition("widgets.fenetres", v ? 1 : 0)
+                }
+                // Le reste (modules côte à côte, tailles, position) : mode édition
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 10
+                    Bouton {
+                        texte: Langue.t("Modifier le hub…")
+                        plein: true
+                        onClic: Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "hub", "modifier"])
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: Langue.t("Glisser les modules, tailles, position (Super+Maj+E)")
+                        wrapMode: Text.WordWrap
+                        color: Theme.discret
+                        font.family: Theme.police
+                        font.pixelSize: 12
+                    }
+                }
+            }
+            ColumnLayout {
+                Layout.alignment: Qt.AlignTop
+                spacing: 6
+                Etiquette { texte: Langue.t("Aperçu") }
+                ApercuHub {
+                    entete: reglages.disposition.entete || "compacte"
+                    bureaux: reglages.disposition.bureaux || "titres"
+                    egaliseur: (reglages.disposition.visualiseur || "colonnes") === "colonnes"
+                    musique: !reglages.disposition.widgets || reglages.disposition.widgets.musique !== false
+                    fenetres: !reglages.disposition.widgets || reglages.disposition.widgets.fenetres !== false
+                }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        Item { Layout.fillWidth: true }
+        Bouton { texte: Langue.t("Revenir au thème d'origine"); onClic: reglages.changerTheme(["reinitialiser=1", "eco=0"]) }
+    }
+}

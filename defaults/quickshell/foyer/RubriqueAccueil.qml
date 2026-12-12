@@ -1,0 +1,117 @@
+// Géré par Foyer. Réglages › Accueil. Les données et les actions sont dans
+// Reglages.qml (propriété « reglages ») ; ce fichier ne fait que l'affichage.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "Disposition.js" as Disposition
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import "Icones.js" as Icones
+
+ColumnLayout {
+    required property var reglages
+    spacing: 12
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 82
+        radius: Theme.arrondiCarte
+        color: zoneCompte.containsMouse ? Theme.carteChoisie : Theme.carte
+        border.width: 1
+        border.color: Theme.trait
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 16
+            Avatar { taille: 54; nom: reglages.etat.compte ? reglages.etat.compte.nom : ""; photo: reglages.etat.compte && reglages.etat.compte.photo ? reglages.etat.compte.photoChemin : "" }
+            ColumnLayout {
+                spacing: 3
+                Layout.fillWidth: true
+                Text {
+                    text: reglages.etat.compte ? reglages.etat.compte.nom : ""
+                    color: Theme.texte
+                    font.family: Theme.police
+                    font.pixelSize: 18
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    text: (reglages.etat.compte ? reglages.etat.compte.utilisateur : "") + Langue.t(" · photo, nom, mot de passe, fond d'écran")
+                    color: Theme.discret
+                    font.family: Theme.police
+                    font.pixelSize: 13
+                }
+            }
+            Text { text: "›"; color: Theme.discret; font.pixelSize: 22 }
+        }
+        MouseArea {
+            id: zoneCompte
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: reglages.aller("compte", true)
+        }
+    }
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 5
+        rowSpacing: 10
+        columnSpacing: 10
+        Repeater {
+            model: ["wifi", "bluetooth", "son", "ecrans", "energie", "entrees", "notifications", "theme", "accessibilite", "confidentialite", "applications", "agendas", "imprimantes", "systeme"]
+            delegate: Rectangle {
+                id: tuile
+                required property var modelData
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 112
+                radius: Theme.arrondiCarte
+                color: zoneTuile.containsMouse ? Theme.carteChoisie : Theme.carte
+                border.width: 1
+                border.color: Theme.trait
+                // Pas de « y » ici : la grille place les tuiles, on décale seulement le dessin.
+                transform: Translate { y: zoneTuile.containsMouse ? -2 : 0 }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 6
+                    Rectangle {
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        radius: 11
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                        Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentClair }
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        Layout.fillWidth: true
+                        text: reglages.titres[tuile.modelData]
+                        color: Theme.texte
+                        font.family: Theme.police
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        lineHeight: 0.95
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: reglages.etatRubrique(tuile.modelData)
+                        color: Theme.discret
+                        font.family: Theme.police
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                    }
+                }
+                MouseArea {
+                    id: zoneTuile
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: reglages.aller(tuile.modelData, true)
+                }
+            }
+        }
+    }
+}
