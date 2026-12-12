@@ -228,15 +228,17 @@ def demarrage():
 
 
 # --- Affichage -----------------------------------------------------------------
-def precedente():
-    fichiers = sorted(glob.glob(os.path.join(ETAT, "*.json")))
-    if not fichiers:
-        return None
-    try:
-        with open(fichiers[-1]) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
+def precedente(a_froid=False):
+    """Dernière mesure faite dans les mêmes conditions (à froid ou non)."""
+    for fichier in reversed(sorted(glob.glob(os.path.join(ETAT, "*.json")))):
+        try:
+            with open(fichier) as f:
+                r = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if bool(r.get("a_froid")) == a_froid:
+            return r
+    return None
 
 
 def ecart(maintenant, avant, unite=" ms"):
@@ -307,6 +309,17 @@ def main():
         print("Usage : foyer mesure [hub|applis] [--json]")
         sys.exit(2)
     r = {"quand": time.strftime("%Y-%m-%d %H:%M")}
+    # Juste après le démarrage, rien n'est encore en cache (disque, bibliothèques) :
+    # les temps sont bien plus longs et ne se comparent pas aux mesures habituelles.
+    try:
+        with open("/proc/uptime") as f:
+            depuis = float(f.read().split()[0])
+    except OSError:
+        depuis = 1e9
+    r["a_froid"] = depuis < 300
+    if r["a_froid"] and "--json" not in sys.argv:
+        print(discret("Démarré il y a moins de 5 min : mesure « à froid » (rien en cache), plus lente que d'habitude. "
+                      "Pour comparer, relance dans quelques minutes."))
     if "--json" not in sys.argv:
         print(discret("Mesure en cours : le hub va s'ouvrir et se fermer trois fois, puis des fenêtres s'ouvrir et se fermer. Ne touche à rien (~45 s)."))
     if quoi in ("tout", "hub"):
@@ -318,7 +331,7 @@ def main():
         r["lanceur"] = cout_lanceur()
     if quoi == "tout":
         r["demarrage"] = demarrage()
-    av = precedente()
+    av = precedente(r["a_froid"])
     if "--json" in sys.argv:
         print(json.dumps(r, ensure_ascii=False, indent=1))
     else:
