@@ -82,10 +82,35 @@ glisser-déposer). La disposition vit dans `~/.config/foyer/disposition.json`,
 écrite par `foyer-reglages disposition modules=…` (une écriture regroupée 400 ms
 après le dernier changement). Les touches épinglées : `tuiles.json`, via `foyer-epingler`.
 **Hub.qml est la source** (les anciens scripts de génération ne servent plus).
-Morceaux sortis de Hub.qml (chacun reçoit le hub par `hub: soiMeme` : écrire
-`hub: hub` viserait la propriété du morceau lui-même) : `BarreEdition`,
-`TiroirEdition`, `ReperesGlisser`, `MenuHub`, `ModFenetres`, `ModAtelier`, et les
-modules `Mod*.qml`. Prochains candidats : en-tête, recherche, touches, musique.
+Un fichier par partie, pour savoir où intervenir :
+
+| Partie | Fichier |
+|---|---|
+| cadre d'un module (taille, glisser-déposer, mode édition) | `ModuleHub.qml` |
+| en-tête (heure, date, batterie, arrêt) | `ModEntete.qml` |
+| barre de recherche | `Hub.qml` (tout le clavier du hub passe par elle) |
+| résultats de la recherche | `ResultatsRecherche.qml` |
+| touches épinglées | `ModTouches.qml` |
+| musique | `ModMusique.qml` (+ `Cassette.qml` en Atelier) |
+| instruments | `ModInstruments.qml` |
+| atelier (touches au choix) | `ModAtelier.qml` |
+| bureaux | `ModBureaux.qml` |
+| fenêtres, calendrier, météo, radio, disque, notes, mixeur, réglages rapides | `ModFenetres.qml`, `ModCalendrier.qml`… `ModRapides.qml` (+ `BulleRapide.qml`) |
+| rangées de touches centrées | `GrilleCentree.qml` |
+| réglages : données et actions | `Reglages.qml` ; chaque rubrique : `Rubrique*.qml` (affichage seul) ; éléments communs : `Carte`, `Ligne`, `LigneInter`, `LigneSegments`, `Etiquette`, `ChoixRadio`, `Lien`, `ChampWeb` |
+
+Chaque partie reçoit le hub par `hub: soiMeme` (ou `hub: contenuMod.hub` depuis
+une partie) : écrire `hub: hub` viserait la propriété de la partie elle-même.
+Même règle dans les réglages avec `reglages: soi`.
+
+**Lire un état : toujours `Commande`.** Une lecture (sondes, météo, Wi-Fi,
+recherche…) passe par `Commande.qml`, jamais par un `Process` écrit à la main :
+délai maximal, pas de lecture en double, cadence seulement quand c'est utile
+(`actif`), décodage de la sortie, et les échecs notés dans `JournalHub`
+(`~/.local/state/foyer/hub-erreurs.json`, résumé par `foyer verifier`). Restent
+des `Process` directs : les programmes qui tournent en continu par nature
+(`mpv`, `systemd-inhibit`, enregistrement d'écran) et quelques actions
+ponctuelles qui affichent leur propre message d'erreur.
 
 **Le hub ne porte pas les tâches longues.** Il tourne en service systemd
 utilisateur (`foyer-hub.service`, relancé s'il plante ; après 5 plantages en

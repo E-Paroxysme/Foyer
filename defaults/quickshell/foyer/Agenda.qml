@@ -55,14 +55,14 @@ Item {
 
     // --- Données --------------------------------------------------------------
     function charger() {
-        lecture.running = false;
-        lecture.command = [script, "mois", cleMois];
-        lecture.running = true;
+        lecture.commande = [script, "mois", cleMois];
+        lecture.lancer();
     }
-    Process {
+    Commande {
         id: lecture
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "agenda"
+        format: "texte"
+        onResultat: text => {
                 try {
                     const d = JSON.parse(text);
                     agenda.agendas = d.agendas || [];
@@ -71,7 +71,6 @@ Item {
                     console.warn("agenda illisible : " + e);
                 }
             }
-        }
     }
     Process {
         id: action

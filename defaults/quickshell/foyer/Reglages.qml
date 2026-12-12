@@ -53,8 +53,8 @@ Item {
             try { reglages.raccourcis = JSON.parse(text()).groupes; } catch (e) { reglages.raccourcis = []; }
         }
     }
-    Process { id: pSession; command: [reglages.outil, "session"]; stdout: StdioCollector { onStreamFinished: reglages.session = reglages.json(text, {}) } }
-    function lireSession() { pSession.running = true; }
+    Commande { id: pSession; nom: "réglages : session"; commande: [reglages.outil, "session"]; onResultat: d => reglages.session = d }
+    function lireSession() { pSession.lancer(); }
     // Commande longue dans un terminal qui reste ouvert à la fin (pour lire le résultat)
     function terminalGarde(titre, commande) {
         Quickshell.execDetached(["uwsm", "app", "--", "foot", "--hold", "-T", titre].concat(commande));
@@ -128,60 +128,60 @@ Item {
     }
 
     // --- Lectures -------------------------------------------------------------------
-    function lireEtat() { pEtat.running = false; pEtat.running = true; }
-    function lireWifi() { pWifi.running = false; pWifi.running = true; }
+    function lireEtat() { pEtat.lancer(); }
+    function lireWifi() { pWifi.lancer(); }
     function lireBt(chercher) {
         btRecherche = chercher;
-        pBt.running = false;
-        pBt.command = [outil, "bt"].concat(chercher ? ["chercher"] : []);
-        pBt.running = true;
+        pBt.lancer(chercher ? ["chercher"] : []);
     }
-    function lireLum() { pLum.running = false; pLum.running = true; }
-    function lireImages() { pImages.running = false; pImages.running = true; }
-    function lireEcrans() { pEcrans.running = false; pEcrans.running = true; }
-    function lireEnergie() { pEnergie.running = false; pEnergie.running = true; }
-    function lireDemarrage() { pDemarrage.running = false; pDemarrage.running = true; lireWebapps(); }
+    function lireLum() { pLum.lancer(); }
+    function lireImages() { pImages.lancer(); }
+    function lireEcrans() { pEcrans.lancer(); }
+    function lireEnergie() { pEnergie.lancer(); }
+    function lireDemarrage() { pDemarrage.lancer(); lireWebapps(); }
     // Applis web (foyer-webapp)
     readonly property string outilWeb: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-webapp"
     property var webapps: []
     property var modelesWeb: []
-    function lireWebapps() { pWeb.running = false; pWeb.running = true; if (!modelesWeb.length) { pModelesWeb.running = false; pModelesWeb.running = true; } }
-    function lireInstantanes() { pInstantanes.running = false; pInstantanes.running = true; }
-    function lireStockage() { pStockage.running = false; pStockage.running = true; }
-    function lireImpression() { pImpression.running = false; pImpression.running = true; }
+    function lireWebapps() { pWeb.lancer(); if (!modelesWeb.length) pModelesWeb.lancer(); }
+    function lireInstantanes() { pInstantanes.lancer(); }
+    function lireStockage() { pStockage.lancer(); }
+    function lireImpression() { pImpression.lancer(); }
     function lireAgendas() {
         const d = new Date();
-        pAgendas.running = false;
-        pAgendas.command = [outilAgenda, "mois", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")];
-        pAgendas.running = true;
+        pAgendas.lancer(["mois", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")]);
     }
     property int screenpad: -1            // luminosité du ScreenPad ASUS (-1 : pas de ScreenPad)
     function json(texte, defaut) {
         try { return JSON.parse(texte); } catch (e) { return defaut; }
     }
-    Process { id: pEtat; command: [reglages.outil, "etat"]; stdout: StdioCollector { onStreamFinished: reglages.etat = reglages.json(text, reglages.etat) } }
-    Process { id: pWifi; command: [reglages.outil, "wifi"]; stdout: StdioCollector { onStreamFinished: reglages.wifi = reglages.json(text, reglages.wifi) } }
-    Process { id: pBt; stdout: StdioCollector { onStreamFinished: { reglages.bt = reglages.json(text, reglages.bt); reglages.btRecherche = false; } } }
-    Process {
-        id: pLum
-        command: [reglages.outil, "luminosite"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const d = reglages.json(text, null);
-                if (d) { reglages.lum = d.valeur; reglages.lumDispo = d.disponible; reglages.screenpad = d.screenpad === undefined ? -1 : d.screenpad; }
-            }
-        }
+    // Lectures (Commande.qml : délai maximal, pas de doublon, erreurs au journal)
+    Commande { id: pEtat; nom: "réglages : état"; commande: [reglages.outil, "etat"]; onResultat: d => reglages.etat = d }
+    Commande { id: pWifi; nom: "réglages : wi-fi"; delai: 30000; commande: [reglages.outil, "wifi"]; onResultat: d => reglages.wifi = d }
+    Commande {
+        id: pBt
+        nom: "réglages : bluetooth"
+        delai: 30000
+        commande: [reglages.outil, "bt"]
+        onResultat: d => { reglages.bt = d; reglages.btRecherche = false; }
+        onEchec: reglages.btRecherche = false
     }
-    Process { id: pWeb; command: [reglages.outilWeb, "liste"]; stdout: StdioCollector { onStreamFinished: reglages.webapps = reglages.json(text, []) } }
-    Process { id: pModelesWeb; command: [reglages.outilWeb, "modeles"]; stdout: StdioCollector { onStreamFinished: reglages.modelesWeb = reglages.json(text, []) } }
-    Process { id: pImages; command: [reglages.outil, "images"]; stdout: StdioCollector { onStreamFinished: reglages.images = reglages.json(text, []) } }
-    Process { id: pEcrans; command: [reglages.outil, "ecrans"]; stdout: StdioCollector { onStreamFinished: reglages.ecrans = reglages.json(text, []) } }
-    Process { id: pEnergie; command: [reglages.outil, "energie-etat"]; stdout: StdioCollector { onStreamFinished: reglages.energieEtat = reglages.json(text, reglages.energieEtat) } }
-    Process { id: pDemarrage; command: [reglages.outil, "demarrage"]; stdout: StdioCollector { onStreamFinished: reglages.demarrage = reglages.json(text, []) } }
-    Process { id: pInstantanes; command: [reglages.outil, "instantanes"]; stdout: StdioCollector { onStreamFinished: reglages.instantanes = reglages.json(text, reglages.instantanes) } }
-    Process { id: pImpression; command: [reglages.outil, "imprimantes"]; stdout: StdioCollector { onStreamFinished: reglages.impression = reglages.json(text, reglages.impression) } }
-    Process { id: pStockage; command: [reglages.outil, "stockage"]; stdout: StdioCollector { onStreamFinished: reglages.stockage = reglages.json(text, reglages.stockage) } }
-    Process { id: pAgendas; stdout: StdioCollector { onStreamFinished: reglages.agendas = (reglages.json(text, {}).agendas || []) } }
+    Commande {
+        id: pLum
+        nom: "réglages : luminosité"
+        commande: [reglages.outil, "luminosite"]
+        onResultat: d => { reglages.lum = d.valeur; reglages.lumDispo = d.disponible; reglages.screenpad = d.screenpad === undefined ? -1 : d.screenpad; }
+    }
+    Commande { id: pWeb; nom: "réglages : applis web"; commande: [reglages.outilWeb, "liste"]; onResultat: d => reglages.webapps = d }
+    Commande { id: pModelesWeb; nom: "réglages : modèles d'applis web"; commande: [reglages.outilWeb, "modeles"]; onResultat: d => reglages.modelesWeb = d }
+    Commande { id: pImages; nom: "réglages : fonds d'écran"; commande: [reglages.outil, "images"]; onResultat: d => reglages.images = d }
+    Commande { id: pEcrans; nom: "réglages : écrans"; commande: [reglages.outil, "ecrans"]; onResultat: d => reglages.ecrans = d }
+    Commande { id: pEnergie; nom: "réglages : énergie"; commande: [reglages.outil, "energie-etat"]; onResultat: d => reglages.energieEtat = d }
+    Commande { id: pDemarrage; nom: "réglages : démarrage"; commande: [reglages.outil, "demarrage"]; onResultat: d => reglages.demarrage = d }
+    Commande { id: pInstantanes; nom: "réglages : instantanés"; commande: [reglages.outil, "instantanes"]; onResultat: d => reglages.instantanes = d }
+    Commande { id: pImpression; nom: "réglages : imprimantes"; commande: [reglages.outil, "imprimantes"]; onResultat: d => reglages.impression = d }
+    Commande { id: pStockage; nom: "réglages : stockage"; delai: 30000; commande: [reglages.outil, "stockage"]; onResultat: d => reglages.stockage = d }
+    Commande { id: pAgendas; nom: "réglages : agendas"; commande: [reglages.outilAgenda]; onResultat: d => reglages.agendas = (d.agendas || []) }
     Timer {
         interval: 10000
         repeat: true

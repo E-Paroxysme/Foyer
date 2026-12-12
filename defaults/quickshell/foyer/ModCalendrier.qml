@@ -36,14 +36,14 @@ CadreModule {
     onActifChanged: if (actif) relire()
     Component.onCompleted: if (actif) relire()
     function relire() {
-        lecture.running = false;
-        lecture.command = [script, "mois", Qt.formatDate(maintenant, "yyyy-MM")];
-        lecture.running = true;
+        lecture.commande = [script, "mois", Qt.formatDate(maintenant, "yyyy-MM")];
+        lecture.lancer();
     }
-    Process {
+    Commande {
         id: lecture
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "calendrier"
+        format: "texte"
+        onResultat: text => {
                 try {
                     const d = JSON.parse(text);
                     const caches = (d.agendas || []).filter(a => !a.visible).map(a => a.id);
@@ -52,7 +52,6 @@ CadreModule {
                     mod.evenements = [];
                 }
             }
-        }
     }
     function texteRdv(e) {
         if (!e) return "";

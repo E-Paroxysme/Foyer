@@ -59,6 +59,7 @@ sans rien perdre : `foyer-secours` (menu « mettre mes réglages de côté »).
 | `bureaux-flottees.json` | fenêtres rendues flottantes par Foyer (pour les ranger en repassant en tuiles) |
 | `agenda-rappels.json` | rappels d'agenda déjà montrés |
 | `genere/` | fichiers fabriqués à partir du thème : `cava.conf` (égaliseur), `session-theme.sh` |
+| `hub-erreurs.json` | 100 dernières lectures du hub en échec (délai dépassé, commande en erreur) ; résumé par `foyer verifier` |
 | `taches/` | tâches longues (installations de la Logithèque) : état `ID.json` et sortie `ID.log`, gardés 7 jours (`foyer-taches`) |
 
 ## Règles pour le code

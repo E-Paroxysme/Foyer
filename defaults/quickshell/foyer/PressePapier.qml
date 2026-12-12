@@ -43,8 +43,7 @@ Item {
         filtre.forceActiveFocus();
     }
     function actualiser() {
-        lecture.running = false;
-        lecture.running = true;
+        lecture.lancer();
     }
     function lancer(args, puis) {
         const p = action.createObject(pp, { command: [outil].concat(args) });
@@ -83,11 +82,12 @@ Item {
         liste.positionViewAtIndex(choix, ListView.Contain);
     }
 
-    Process {
+    Commande {
         id: lecture
-        command: [pp.outil, "liste"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "presse-papier"
+        format: "texte"
+        commande: [pp.outil, "liste"]
+        onResultat: text => {
                 try {
                     const d = JSON.parse(text);
                     pp.epingles = d.epingles || [];
@@ -99,7 +99,6 @@ Item {
                 pp.charge = true;
                 pp.choix = Math.min(pp.choix, Math.max(0, pp.lignes.length - 1));
             }
-        }
     }
     Component {
         id: action

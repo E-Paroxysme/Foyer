@@ -49,7 +49,7 @@ PanelWindow {
         Sons.jouer("ouverture");
         Qt.callLater(() => fond.forceActiveFocus());
         if (vue === "taches")
-            lireApplis.running = true;
+            lireApplis.lancer();
     }
     // Retour du gestionnaire : vers le menu s'il vient de là, sinon on ferme
     // (et on rouvre le hub s'il vient des vumètres).
@@ -90,22 +90,22 @@ PanelWindow {
             }
         }
     }
-    Process {
+    Commande {
         id: lireApplis
-        command: [securite.home + "/.local/share/foyer/bin/foyer-sondes", "processus"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "applications ouvertes"
+        format: "texte"
+        commande: [securite.home + "/.local/share/foyer/bin/foyer-sondes", "processus"]
+        onResultat: text => {
                 try {
                     securite.applis = JSON.parse(text);
                 } catch (e) {}
             }
-        }
     }
     Timer {
         interval: 2000
         repeat: true
         running: securite.ouvert && securite.vue === "taches"
-        onTriggered: if (!lireApplis.running) lireApplis.running = true
+        onTriggered: lireApplis.lancer()
     }
     Timer {
         interval: 1000
@@ -227,7 +227,7 @@ PanelWindow {
                                 if (modelData.id === "taches") {
                                     securite.depuisMenu = true;
                                     securite.vue = "taches";
-                                    lireApplis.running = true;
+                                    lireApplis.lancer();
                                 } else
                                     securite.action(modelData.id);
                             }

@@ -31,18 +31,18 @@ Item {
         infoRetrait = null;
         etatRetrait = "verif";
         messageRetrait = "";
-        verification.running = false;
-        verification.command = [reglages, "desinstaller", entree.id, "verifier"];
-        verification.running = true;
+        verification.commande = [reglages, "desinstaller", entree.id, "verifier"];
+        verification.lancer();
     }
     function annulerRetrait() {
         aRetirer = null;
         etatRetrait = "";
     }
-    Process {
+    Commande {
         id: verification
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "désinstallation (vérification)"
+        format: "texte"
+        onResultat: text => {
                 try {
                     applis.infoRetrait = JSON.parse(text);
                     applis.etatRetrait = applis.infoRetrait.possible ? "pret" : "erreur";
@@ -52,7 +52,6 @@ Item {
                     applis.messageRetrait = Langue.t("Impossible de savoir comment cette application a été installée.");
                 }
             }
-        }
     }
     Process {
         id: retrait

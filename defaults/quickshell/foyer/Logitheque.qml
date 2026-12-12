@@ -34,7 +34,7 @@ Item {
     function ouvrir() {
         champ.text = "";
         message = "";
-        lireCatalogue.running = true;
+        lireCatalogue.lancer();
         champ.forceActiveFocus();
     }
     Keys.onEscapePressed: logi.fermer()
@@ -52,21 +52,22 @@ Item {
         return catalogue.applications.filter(a => categorie === "tout" || a.categorie === categorie);
     }
 
-    Process {
+    Commande {
         id: lireCatalogue
-        command: [logi.outil, "catalogue"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "logithèque : catalogue"
+        format: "texte"
+        commande: [logi.outil, "catalogue"]
+        onResultat: text => {
                 try {
                     logi.catalogue = JSON.parse(text);
                 } catch (e) {}
             }
-        }
     }
-    Process {
+    Commande {
         id: chercheur
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "logithèque : recherche"
+        format: "texte"
+        onResultat: text => {
                 logi.cherche = false;
                 try {
                     logi.resultats = JSON.parse(text);
@@ -74,7 +75,6 @@ Item {
                     logi.resultats = [];
                 }
             }
-        }
     }
     Timer {
         id: delai
@@ -83,10 +83,9 @@ Item {
             const q = champ.text.trim();
             if (q.length < 2)
                 return;
-            chercheur.running = false;
-            chercheur.command = [logi.outil, "chercher"].concat(q.split(/\s+/));
+            chercheur.commande = [logi.outil, "chercher"].concat(q.split(/\s+/));
             logi.cherche = true;
-            chercheur.running = true;
+            chercheur.lancer();
         }
     }
     // Installations et retraits : confiés à foyer-taches (une unité systemd par
@@ -96,24 +95,24 @@ Item {
     property var taches: []
     property var vues: ({})             // tâches finies dont le résultat est déjà affiché
     function idTache(verbe, a) { return "logitheque:" + verbe + ":" + cle(a); }
-    Process {
+    Commande {
         id: lireTaches
-        command: [logi.outilTaches, "liste"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "tâches"
+        format: "texte"
+        commande: [logi.outilTaches, "liste"]
+        onResultat: text => {
                 try { logi.taches = JSON.parse(text); } catch (e) { return; }
                 logi.suivreTaches();
             }
-        }
     }
     Timer {
         // Relecture rapide pendant une tâche, sinon à l'ouverture seulement
         interval: 1500
         repeat: true
         running: logi.actif && logi.occupe !== ""
-        onTriggered: if (!lireTaches.running) lireTaches.running = true
+        onTriggered: lireTaches.lancer()
     }
-    onActifChanged: if (actif && !lireTaches.running) lireTaches.running = true
+    onActifChanged: if (actif) lireTaches.lancer()
     function suivreTaches() {
         let enCours = "", verbe = "";
         const e = Object.assign({}, etats), v = Object.assign({}, vues);

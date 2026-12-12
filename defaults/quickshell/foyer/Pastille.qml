@@ -262,8 +262,7 @@ PanelWindow {
             applicationProjection.restart();
             return;
         }
-        lectureProjection.running = false;
-        lectureProjection.running = true;
+        lectureProjection.lancer();
     }
     function appliquerProjection(i) {
         applicationProjection.stop();
@@ -276,11 +275,12 @@ PanelWindow {
         minuteur.interval = 900;
         minuteur.restart();
     }
-    Process {
+    Commande {
         id: lectureProjection
-        command: [pastille.reglages, "projection", "etat"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "projection"
+        format: "texte"
+        commande: [pastille.reglages, "projection", "etat"]
+        onResultat: text => {
                 let e = { mode: "interne", externes: 0 };
                 try {
                     e = JSON.parse(text);
@@ -292,7 +292,6 @@ PanelWindow {
                 minuteur.interval = e.externes > 0 ? 6000 : 3000;
                 minuteur.restart();
             }
-        }
     }
     Timer {
         id: applicationProjection
@@ -350,19 +349,20 @@ PanelWindow {
     Timer {
         interval: 120000
         running: true
-        onTriggered: verifMaj.running = true
+        onTriggered: verifMaj.lancer()
     }
     Timer {
         interval: 3 * 3600 * 1000
         repeat: true
         running: true
-        onTriggered: verifMaj.running = true
+        onTriggered: verifMaj.lancer()
     }
-    Process {
+    Commande {
         id: verifMaj
-        command: [pastille.reglages, "maj-dispo"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "mises à jour disponibles"
+        format: "texte"
+        commande: [pastille.reglages, "maj-dispo"]
+        onResultat: text => {
                 try {
                     const n = JSON.parse(text).total || 0;
                     if (n > pastille.majDispo && n > 0)
@@ -370,7 +370,6 @@ PanelWindow {
                     pastille.majDispo = n;
                 } catch (e) {}
             }
-        }
     }
     function mettreAJour() {
         Quickshell.execDetached(["uwsm", "app", "--", "foot", "-T", "Mise à jour de Foyer", "sh", "-c",
@@ -488,20 +487,20 @@ PanelWindow {
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: if (!lectureDisques.running) lectureDisques.running = true
+        onTriggered: lectureDisques.lancer()
     }
-    Process {
+    Commande {
         id: lectureDisques
-        command: [pastille.reglages, "disques"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "disques"
+        format: "texte"
+        commande: [pastille.reglages, "disques"]
+        onResultat: text => {
                 try {
                     const d = JSON.parse(text);
                     if (JSON.stringify(d) !== JSON.stringify(pastille.disques))
                         pastille.disques = d;
                 } catch (e) {}
             }
-        }
     }
     Process {
         id: ejecteur
@@ -511,7 +510,7 @@ PanelWindow {
             pastille.ejection = "";
             Quickshell.execDetached(["notify-send", "-i", "media-removable", code === 0 ? "Tu peux retirer « " + ejecteur.nom + " »" : "Éjection impossible",
                 code === 0 ? Langue.t("Les fichiers sont bien écrits.") : (erreurEjection.text.trim() || Langue.t("Un fichier est peut-être encore ouvert."))]);
-            lectureDisques.running = true;
+            lectureDisques.lancer();
         }
     }
     function ejecter(d) {

@@ -75,6 +75,30 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
 else
   note "pas dans une session Hyprland : contrôles du bureau sautés"
 fi
+# Lectures du hub qui échouent (journal de Commande.qml, dernières 24 h)
+if [[ -f "$ETAT/hub-erreurs.json" ]]; then
+  echecs="$(python3 - "$ETAT/hub-erreurs.json" <<'PY' 2>/dev/null
+import json, sys, datetime as dt
+e = json.load(open(sys.argv[1]))
+limite = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
+par = {}
+for x in e:
+    try:
+        q = dt.datetime.fromisoformat(x["quand"].replace("Z", "+00:00"))
+    except (KeyError, ValueError):
+        continue
+    if q >= limite:
+        par.setdefault(x["nom"], []).append(x)
+for nom, l in sorted(par.items(), key=lambda kv: -len(kv[1])):
+    print(f"{nom} : {len(l)} échec(s), dernier : {l[-1]['message']}")
+PY
+)"
+  if [[ -n "$echecs" ]]; then
+    while IFS= read -r l; do note "hub, $l"; done <<<"$echecs"
+  else
+    bon "lectures du hub sans erreur (24 h)"
+  fi
+fi
 diff -rq "$FOYER_DIR/defaults/quickshell/foyer" "$CONFIG/quickshell/foyer" 2>/dev/null | grep -v 'Only in .*/\.config' | grep -q . \
   && mauvais "hub pas à jour (fichiers différents)" "foyer update bureau" || bon "fichiers du hub à jour"
 

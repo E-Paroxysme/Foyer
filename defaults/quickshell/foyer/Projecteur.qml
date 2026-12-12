@@ -44,8 +44,7 @@ Scope {
     }
     function demarrer(e) {
         attente = e;
-        lectureMode.running = false;
-        lectureMode.running = true;
+        lectureMode.lancer();
     }
     function reprendre() {
         etat = "";
@@ -64,11 +63,12 @@ Scope {
     }
 
     // 1. Où en est l'affichage ?
-    Process {
+    Commande {
         id: lectureMode
-        command: [proj.reglages, "projection", "etat"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "projection"
+        format: "texte"
+        commande: [proj.reglages, "projection", "etat"]
+        onResultat: text => {
                 let e = { mode: "interne", externes: 0 };
                 try {
                     e = JSON.parse(text);
@@ -89,7 +89,6 @@ Scope {
                     proj.poser();
                 }
             }
-        }
     }
     // 2. Image figée
     Process {

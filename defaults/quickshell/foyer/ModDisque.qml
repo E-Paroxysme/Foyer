@@ -21,19 +21,20 @@ CadreModule {
     function libre(d) {
         return go(d.libre);
     }
-    onActifChanged: if (actif) lecture.running = true
-    Component.onCompleted: if (actif) lecture.running = true
+    onActifChanged: if (actif) lecture.lancer()
+    Component.onCompleted: if (actif) lecture.lancer()
     Timer {
         interval: 30000
         repeat: true
         running: mod.actif
-        onTriggered: lecture.running = true
+        onTriggered: lecture.lancer()
     }
-    Process {
+    Commande {
         id: lecture
-        command: ["df", "-B1", "--output=target,size,avail", "-x", "tmpfs", "-x", "devtmpfs", "-x", "efivarfs", "-x", "overlay", "-x", "squashfs"]
-        stdout: StdioCollector {
-            onStreamFinished: {
+        nom: "disques"
+        format: "texte"
+        commande: ["df", "-B1", "--output=target,size,avail", "-x", "tmpfs", "-x", "devtmpfs", "-x", "efivarfs", "-x", "overlay", "-x", "squashfs"]
+        onResultat: text => {
                 const vus = {};
                 const l = text.trim().split("\n").slice(1).map(x => x.trim().split(/\s+/)).filter(x => x.length >= 3)
                     .map(x => ({ point: x[0], taille: Number(x[1]), libre: Number(x[2]) }))
@@ -48,7 +49,6 @@ CadreModule {
                     .map(d => Object.assign(d, { nom: d.point === "/" ? Langue.t("SYSTÈME") : (d.point === "/home" ? Langue.t("DOCUMENTS") : d.point.split("/").pop().toUpperCase()) }));
                 mod.disques = l;
             }
-        }
     }
 
     Repeater {
