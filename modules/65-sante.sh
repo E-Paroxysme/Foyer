@@ -98,7 +98,7 @@ ExecStart=
 ExecStart=/usr/bin/earlyoom -r 3600 --avoid "^(Hyprland|Xwayland|qs|quickshell|uwsm|systemd|systemd-.*|greetd|cage|pipewire|pipewire-pulse|wireplumber|dbus-broker.*|dbus-daemon|sshd)$$" --prefer "^(Web Content|Isolated Web Co|chrome|chromium|electron)$$"
 CONF
 then
-  sudo systemctl daemon-reload
+  sudo systemctl daemon-reload 2>/dev/null || true
   sudo systemctl restart earlyoom.service 2>/dev/null || true
 fi
 activer_service earlyoom.service

@@ -62,7 +62,7 @@ if [[ -f /etc/default/grub ]] && pacman -Q grub >/dev/null 2>&1; then
       fi
     done
     sudo install -m 644 "$FOYER_DIR/defaults/systemd/foyer-demarrage-reussi.service" "$FOYER_DIR/defaults/systemd/foyer-demarrage-reussi.timer" /etc/systemd/system/
-    sudo systemctl daemon-reload
+    sudo systemctl daemon-reload 2>/dev/null || true
     sudo systemctl enable foyer-demarrage-reussi.timer >/dev/null 2>&1 || true
     [[ -f /boot/grub/grubenv ]] || sudo grub-editenv /boot/grub/grubenv create
     # Le démarrage en cours a réussi (on est en train de s'en servir)

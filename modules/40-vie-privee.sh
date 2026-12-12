@@ -71,7 +71,13 @@ if [[ "$mode_dns" != reseau ]]; then
     sleep 4
   fi
 fi
-sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+# Seulement si systemd-resolved tourne vraiment : un lien vers un fichier
+# absent couperait le DNS (et dans un conteneur, /etc/resolv.conf est imposé).
+if [[ -e /run/systemd/resolve/stub-resolv.conf ]]; then
+  sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+else
+  avertir "systemd-resolved ne tourne pas : /etc/resolv.conf laissé tel quel."
+fi
 
 # --- Adresse MAC aléatoire --------------------------------------------------
 # Une adresse différente par réseau et par démarrage : les réseaux publics ne
