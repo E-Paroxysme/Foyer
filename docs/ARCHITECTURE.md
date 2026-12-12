@@ -89,6 +89,8 @@ Un fichier par partie, pour savoir où intervenir :
 | cadre d'un module (taille, glisser-déposer, mode édition) | `ModuleHub.qml` |
 | en-tête (heure, date, batterie, arrêt) | `ModEntete.qml` |
 | barre de recherche | `Hub.qml` (tout le clavier du hub passe par elle) |
+| navigation et édition au clavier (flèches, Entrée, Échap) | `ClavierHub.qml` |
+| pastille (haut d'écran) : pilule, témoins, historique des notifications | `Pastille.qml`, `PilulePastille.qml`, `Pilule.qml`, `Temoin.qml`, `HistoriquePastille.qml` |
 | résultats de la recherche | `ResultatsRecherche.qml` |
 | touches épinglées | `ModTouches.qml` |
 | musique | `ModMusique.qml` (+ `Cassette.qml` en Atelier) |
