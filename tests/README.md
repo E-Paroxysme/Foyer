@@ -11,6 +11,7 @@ GitHub Actions lance la même chose à chaque envoi (`.github/workflows/tests.ym
 | Écran de connexion qui ne boucle pas (cage/qs/tuigreet factices) | `greeter_boucle.sh` | intégration |
 | Hub et toutes ses vues, deux thèmes, mode édition : aucune erreur QML | `banc/banc.py` | intégration (Qt hors écran) |
 | Connexion : mauvais mot de passe refusé, session lancée par `uwsm start` | `banc/greeter.py` | intégration |
+| Modules du hub en petit / normal / grand, seuls et à trois par rangée : rien ne déborde ni n'est écrasé | `audit_hub.py` | intégration (deux thèmes) |
 
 Pas couvert (à vérifier à la main sur une vraie machine) : modules d'installation
 de bout en bout (pacman, sudo), démarrage (GRUB, Plymouth, initramfs), Hyprland.
