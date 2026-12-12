@@ -63,6 +63,8 @@ if [[ "${1:-}" != rapide ]]; then
   done
   verifier "hub en anglais" env LANGUE=en python3 tests/banc/banc.py atelier accueil vue:reglages vue:applications vue:pressepapier appel:hub.modifier
   verifier "écran de connexion" python3 tests/banc/greeter.py
+  etape "Modules du hub réduits (rien ne sort du cadre)"
+  verifier "audit du hub" python3 tests/audit_hub.py atelier braise
 fi
 
 echo

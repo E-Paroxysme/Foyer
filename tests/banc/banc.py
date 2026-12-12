@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Banc d'essai Foyer : charge l'interface Quickshell avec des modules factices
-et prend des captures. Usage : banc.py [theme] [scenario...]"""
+et prend des captures. Usage : banc.py [theme] [scenario...]
+
+Scénarios : accueil · vue:<nom> · appel:objet.methode[:arg] · lire:objet.prop ·
+cap:objet=nom · obj:fenetre/objectName.prop=json · vprop:vueX.prop=json ·
+appelobj:fenetre/objectName.methode · prop:objet.nom=json · attente:ms · audit
+Variables : LANGUE=en, DISPOSITION=fichier.json (disposition du hub imposée),
+BANC_TRAVAIL=dossier des captures."""
 import json, os, re, shutil, subprocess, sys
 from PySide6.QtCore import QTimer, QUrl, QObject
 from PySide6.QtGui import QGuiApplication
@@ -43,6 +49,8 @@ if not os.path.lexists(f'{H}/.local/share/foyer'):
     os.symlink(R, f'{H}/.local/share/foyer')
 for f in ('tuiles.json', 'disposition.json'):
     shutil.copy(f'{R}/defaults/foyer/{f}', f'{H}/.config/foyer/{f}')
+if os.environ.get('DISPOSITION'):
+    shutil.copy(os.environ['DISPOSITION'], f'{H}/.config/foyer/disposition.json')
 
 os.environ['QML_XHR_ALLOW_FILE_READ'] = '1'
 app = QGuiApplication([sys.argv[0], H] + os.environ.get('ECRAN', '1366x768').split('x'))
@@ -64,6 +72,20 @@ racine = eng.rootObjects()[0]
 def fenetre(nom):
     o = racine.property(nom)
     return o
+
+def trouver(fen, nom):
+    """Objet visuel par objectName (parcours des enfants visuels : findChild ne
+    voit pas les éléments placés dans un Layout par une propriété par défaut)."""
+    pile = [fenetre(fen).contentItem()]
+    while pile:
+        it = pile.pop()
+        try:
+            if it.objectName() == nom:
+                return it
+            pile.extend(it.childItems())
+        except RuntimeError:
+            pass
+    return None
 
 def cap(o, nom):
     img = o.grabWindow()
@@ -116,7 +138,7 @@ for sc in scenarios:
         nomobj, prop = reste.split('.')
         def run(fen=fen, nomobj=nomobj, prop=prop, val=val):
             from PySide6.QtCore import QObject as QO
-            o = fenetre(fen).contentItem().findChild(QO, nomobj)
+            o = fenetre(fen).contentItem().findChild(QO, nomobj) or trouver(fen, nomobj)
             if o is None:
                 print('INTROUVABLE', nomobj)
             else:
@@ -133,6 +155,50 @@ for sc in scenarios:
         plus_tard(t, run); t += 900
     elif sc.startswith('attente:'):
         t += int(sc[8:])
+    elif sc.startswith('vprop:'):
+        # vprop:vueX.prop=json — propriété d'une vue du hub (vueReglages, vueLogitheque…)
+        cible, val = sc[6:].split('=', 1)
+        v, nom = cible.split('.')
+        plus_tard(t, lambda v=v, nom=nom, val=val: fenetre('hub').property(v).setProperty(nom, json.loads(val))); t += 900
+    elif sc == 'audit':
+        # Modules du hub : textes coupés ou sortis du cadre, icônes écrasées.
+        # Imprime « AUDIT {json} » (tests/audit_hub.py s'en sert).
+        def audit():
+            hub = fenetre('hub')
+            zone = trouver('hub', 'zoneModules')
+            res = {}
+            for m in (zone.childItems() if zone else []):
+                cle = m.property('cle')
+                if not cle or not m.isVisible() or m.height() <= 0:
+                    continue
+                pb = []
+                W = m.width()
+                def marche(it):
+                    for c in it.childItems():
+                        if not c.isVisible() or c.opacity() == 0:
+                            continue
+                        nomc = c.metaObject().className()
+                        p = c.mapToItem(m, 0, 0)
+                        x, w, h = p.x(), c.width(), c.height()
+                        txt = c.property('text') if 'Text' in nomc and 'Input' not in nomc and 'Edit' not in nomc else None
+                        if txt:
+                            if c.property('truncated'):
+                                pb.append(['tronqué', txt[:40]])
+                            elif x + min(w, c.property('contentWidth') or w) > W + 2 or x < -2:
+                                pb.append(['déborde', txt[:40], round(x), round(w), round(W)])
+                            elif w < 2:
+                                pb.append(['écrasé', txt[:40]])
+                        if ('Image' in nomc or 'Shape' in nomc) and w * h > 0:
+                            if w < 4 or h < 4:
+                                pb.append(['icône écrasée', nomc, round(w), round(h)])
+                            elif x + w > W + 2 or x < -2:
+                                pb.append(['icône hors cadre', nomc, round(x), round(w), round(W)])
+                        marche(c)
+                marche(m)
+                res[cle] = {'l': round(W), 'h': round(m.height()), 'pb': pb}
+            print('AUDIT', json.dumps(res, ensure_ascii=False))
+        plus_tard(t, lambda: fenetre('hub').setProperty('ouvert', True)); t += 1500
+        plus_tard(t, audit); t += 200
     elif sc.startswith('prop:'):
         # prop:objet.nom=valeur_json
         cible, val = sc[5:].split('=', 1)
