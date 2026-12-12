@@ -65,10 +65,16 @@ ColumnLayout {
         }
 
         // Petit : les icônes seulement (clic : y aller ; clic du milieu : fermer)
-        Flow {
+        // Rangées d'icônes centrées dans la carte, la dernière aussi
+        GrilleCentree {
+            id: grilleIcones
             visible: mod.cran === 0
             Layout.fillWidth: true
-            spacing: 6
+            colonnes: Math.max(1, Math.min(hub.fenetresVisibles.length, Math.floor((width + 6) / 50)))
+            nombre: mod.cran === 0 ? hub.fenetresVisibles.length : 0
+            largeurCase: 44
+            espaceH: 6
+            espaceV: 6
             Repeater {
                 model: mod.cran === 0 ? hub.fenetresVisibles : []
                 delegate: Rectangle {
@@ -77,8 +83,11 @@ ColumnLayout {
                     required property int index
                     readonly property var entree: DesktopEntries.heuristicLookup(modelData.fenetre.appId)
                     readonly property bool choisie: hub.curseur === hub.nbTuiles + index
+                    x: grilleIcones.xDe(index)
+                    y: grilleIcones.yDe(index)
                     width: 44
                     height: 44
+                    implicitHeight: 44
                     radius: 12
                     color: choisie ? Theme.carteChoisie : (zoneIco.containsMouse ? Theme.carteChoisie : Theme.fondCreux)
                     border.width: choisie || modelData.fenetre.activated ? 2 : 1

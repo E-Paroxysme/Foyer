@@ -1793,15 +1793,15 @@ PanelWindow {
                         readonly property int colonnesTouches: Math.max(3, Math.min(10, Math.floor((width + 10) / ((Theme.retro ? [58, 84, 104] : [56, 80, 108])[cran] + 10))))
                         // Tuiles en touches (thème Atelier) : la LED s'allume quand
                         // l'application a une fenêtre ouverte.
-                        GridLayout {
+                        // Rangées centrées dans la carte, la dernière aussi (GrilleCentree)
+                        GrilleCentree {
                             id: grilleRetro
                             visible: Theme.retro && hub.tuiles.length > 0
                             objectName: "grilleRetro"
                             Layout.fillWidth: true
-                            readonly property real case_: Math.max(40, (modTouches.width - 10 * (hub.colonnes - 1)) / hub.colonnes)
-                            columns: hub.colonnes
-                            columnSpacing: 10
-                            rowSpacing: 10
+                            colonnes: hub.colonnes
+                            nombre: hub.tuiles.length
+                            largeurCase: Math.max(40, (modTouches.width - 10 * (hub.colonnes - 1)) / hub.colonnes)
                             Repeater {
                                 model: hub.tuiles
                                 delegate: Item {
@@ -1814,8 +1814,9 @@ PanelWindow {
                                         const id = (f.fenetre.appId || "").toLowerCase();
                                         return id !== "" && (id === touchetuile.cible || touchetuile.cible.endsWith(id) || id.endsWith(touchetuile.cible));
                                     })
-                                    Layout.preferredWidth: grilleRetro.case_
-                                    Layout.maximumWidth: grilleRetro.case_
+                                    x: grilleRetro.xDe(index)
+                                    y: grilleRetro.yDe(index)
+                                    width: grilleRetro.case_
                                     implicitHeight: colTouche.implicitHeight
                                     opacity: hub.tuileGlissee === index && hub.genreGlisse === "tuile" ? 0.4 : 1
                                     ColumnLayout {
@@ -1866,13 +1867,14 @@ PanelWindow {
                         }
 
                         // Tuiles
-                        GridLayout {
+                        GrilleCentree {
                             id: grilleNormale
                             visible: !Theme.retro && hub.tuiles.length > 0
                             Layout.fillWidth: true
-                            columns: hub.colonnes
-                            columnSpacing: 8
-                            rowSpacing: 8
+                            colonnes: hub.colonnes
+                            nombre: hub.tuiles.length
+                            espaceH: 8
+                            espaceV: 8
 
                             Repeater {
                                 model: hub.tuiles
@@ -1882,8 +1884,11 @@ PanelWindow {
                                     required property int index
                                     readonly property bool choisie: hub.curseur === index
                                     readonly property string icone: hub.iconeTuile(modelData)
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: [64, 96, 120][modTouches.cran]
+                                    x: grilleNormale.xDe(index)
+                                    y: grilleNormale.yDe(index)
+                                    width: grilleNormale.case_
+                                    height: [64, 96, 120][modTouches.cran]
+                                    implicitHeight: height
                                     opacity: hub.tuileGlissee === index && hub.genreGlisse === "tuile" ? 0.4 : 1
                                     radius: Theme.arrondiCarte
                                     color: choisie ? Theme.carteChoisie : Theme.carte

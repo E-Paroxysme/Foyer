@@ -11,14 +11,16 @@ ColumnLayout {
     required property var mod          // le ModuleHub qui le contient (cran, largeur)
     Layout.fillWidth: true
     spacing: 0
-    GridLayout {
+    // Rangées centrées, la dernière aussi quand elle est incomplète
+    GrilleCentree {
         id: grilleBas
         visible: !hub.enRecherche
         Layout.fillWidth: true
         readonly property real hauteur: [34, 40, 54][mod.cran]
-        columns: Math.max(2, Math.min(hub.touchesBas.length, Math.floor((width + 10) / ([46, 78, 92][mod.cran] + 10))))
-        columnSpacing: Theme.retro ? 10 : 8
-        rowSpacing: 8
+        colonnes: Math.max(2, Math.min(hub.touchesBas.length, Math.floor((width + 10) / ([46, 78, 92][mod.cran] + 10))))
+        nombre: hub.touchesBas.length
+        espaceH: Theme.retro ? 10 : 8
+        espaceV: 8
         Repeater {
             model: hub.touchesBas
             delegate: Item {
@@ -26,8 +28,10 @@ ColumnLayout {
                 required property var modelData
                 required property int index
                 opacity: hub.tuileGlissee === index && hub.genreGlisse === "atelier" ? 0.4 : 1
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
+                x: grilleBas.xDe(index)
+                y: grilleBas.yDe(index)
+                width: grilleBas.case_
+                height: grilleBas.hauteur
                 implicitHeight: grilleBas.hauteur
                 Touche {
                     visible: Theme.retro

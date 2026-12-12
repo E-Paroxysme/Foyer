@@ -86,18 +86,27 @@ CadreModule {
         onExited: mod.lire()
     }
 
-    Flow {
+    // Rangées centrées dans la carte, la dernière aussi
+    GrilleCentree {
+        id: grilleRapides
         Layout.fillWidth: true
-        spacing: 8
+        // Petit : autant d'icônes que la largeur permet ; sinon 2 par ligne (3 si large)
+        colonnes: mod.cran === 0 ? Math.max(1, Math.min(mod.interrupteurs.length, Math.floor((width + 8) / 48))) : (width >= 520 ? 3 : 2)
+        nombre: mod.interrupteurs.length
+        largeurCase: mod.cran === 0 ? 40 : 0
+        espaceH: 8
+        espaceV: 8
         Repeater {
             model: mod.interrupteurs
             delegate: Item {
                 id: inter
                 required property var modelData
-                // Largeur : icône seule en petit ; sinon une case sur deux (ou trois si large)
-                readonly property int parLigne: mod.width >= 560 ? 3 : 2
-                width: mod.cran === 0 ? 40 : Math.floor((parent.width - (parLigne - 1) * 8) / parLigne)
+                required property int index
+                x: grilleRapides.xDe(index)
+                y: grilleRapides.yDe(index)
+                width: grilleRapides.case_
                 height: mod.cran === 0 ? 40 : (mod.cran === 2 ? 58 : 44)
+                implicitHeight: height
 
                 // Atelier : touche à LED (allumée = actif)
                 Touche {
