@@ -1,12 +1,14 @@
 -- Géré par Foyer. Raccourcis de base (clavier AZERTY).
 -- Ajoute ou remplace des raccourcis dans ~/.config/foyer/perso.lua.
 
-local terminal = "uwsm app -- foot"
+-- Lancements : bin/foyer-lancer (uwsm-app si son démon répond, sinon uwsm app)
+local lancer = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-lancer"
+local terminal = lancer .. " -- foot"
 local hub = "qs -c foyer ipc call hub basculer"
 local lanceur = "uwsm app -- fuzzel" -- lanceur de secours, si le hub ne répond pas
 -- LibreWolf natif s'il est installé (petites configurations), sinon la version Flatpak
-local navigateur = "uwsm app -- sh -c 'command -v librewolf >/dev/null && exec librewolf || exec flatpak run io.gitlab.librewolf-community'"
-local fichiers = "uwsm app -- nautilus"
+local navigateur = lancer .. " -- sh -c 'command -v librewolf >/dev/null && exec librewolf || exec flatpak run io.gitlab.librewolf-community'"
+local fichiers = lancer .. " -- nautilus"
 
 -- Super seul (au relâchement) : ouvre ou ferme le hub.
 -- Super + Espace : lanceur de secours (fuzzel), utile si le hub ne répond pas.

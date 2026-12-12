@@ -434,7 +434,7 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            Quickshell.execDetached(["uwsm", "app", "--", "foot", "-T", "Brancher un agenda", "foyer", "agenda", "brancher"]);
+                            Quickshell.execDetached([Foyer.lanceur, "--", "foot", "-T", "Brancher un agenda", "foyer", "agenda", "brancher"]);
                             agenda.fermer();
                         }
                     }

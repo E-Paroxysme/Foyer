@@ -10,7 +10,7 @@ if present; then
   basculer
   exit 0
 fi
-uwsm app -- foot --app-id foyer-deroulant --title "Terminal déroulant" >/dev/null 2>&1 &
+"$(dirname "$0")/foyer-lancer" -- foot --app-id foyer-deroulant --title "Terminal déroulant" >/dev/null 2>&1 &
 # La fenêtre s'ouvre sur le bureau spécial, caché : on l'affiche dès qu'elle existe.
 i=0
 while [ $i -lt 30 ]; do

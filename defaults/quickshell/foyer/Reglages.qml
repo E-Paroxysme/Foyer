@@ -57,7 +57,7 @@ Item {
     function lireSession() { pSession.lancer(); }
     // Commande longue dans un terminal qui reste ouvert à la fin (pour lire le résultat)
     function terminalGarde(titre, commande) {
-        Quickshell.execDetached(["uwsm", "app", "--", "foot", "--hold", "-T", titre].concat(commande));
+        Quickshell.execDetached([Foyer.lanceur, "--", "foot", "--hold", "-T", titre].concat(commande));
         fermer();
     }
 
@@ -226,7 +226,7 @@ Item {
         }
     }
     function terminal(titre, commande) {
-        Quickshell.execDetached(["uwsm", "app", "--", "foot", "-T", titre].concat(commande));
+        Quickshell.execDetached([Foyer.lanceur, "--", "foot", "-T", titre].concat(commande));
         fermer();
     }
 

@@ -272,7 +272,8 @@ class Mesure(unittest.TestCase):
                     mock.patch.object(m["time"], "sleep", lambda s: None):
                 ms = m["lancer_et_attendre"](["foot"], "foot", chemin, delai=3)
         self.assertIsNotNone(ms)
-        self.assertEqual(lances[0][:3], ["uwsm", "app", "--"])
+        self.assertTrue(lances[0][0].endswith("foyer-lancer"))
+        self.assertEqual(lances[0][1], "--")
         self.assertEqual(len(fermes), 1)
         self.assertIn("address:0x5f2e", fermes[0][-1])
 
@@ -334,6 +335,25 @@ class PressePapier(DossierPerso):
         self.assertEqual(oct((self.home / ".config/foyer/presse-papier.json").stat().st_mode & 0o777), "0o600")
         self.outil("desepingler", "0")
         self.assertEqual(json.loads(self.outil("liste").stdout)["epingles"], [])
+
+
+class Lanceur(DossierPerso):
+    """foyer-lancer : uwsm-app si son démon répond « pong », sinon uwsm app."""
+    def essai(self, avec_daemon):
+        b = self.home / "bin"
+        b.mkdir(exist_ok=True)
+        (b / "uwsm").write_text('#!/bin/sh\necho "uwsm $*"\n')
+        (b / "uwsm-app").write_text('#!/bin/sh\n[ "$1" = ping ] && { %s; exit; }\necho "uwsm-app $*"\n' % ("echo pong" if avec_daemon else "exit 1"))
+        for f in ("uwsm", "uwsm-app"):
+            (b / f).chmod(0o755)
+        env = dict(self.env, PATH=str(b) + ":/usr/bin:/bin")
+        return subprocess.run([str(BIN / "foyer-lancer"), "-s", "b", "--", "foot"], env=env, capture_output=True, text=True).stdout.strip()
+
+    def test_demon(self):
+        self.assertEqual(self.essai(True), "uwsm-app -s b -- foot")
+
+    def test_repli(self):
+        self.assertEqual(self.essai(False), "uwsm app -s b -- foot")
 
 
 class Taches(DossierPerso):

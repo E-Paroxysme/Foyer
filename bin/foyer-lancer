@@ -1,0 +1,11 @@
+#!/bin/sh
+# Géré par Foyer. Lance une application dans sa propre unité systemd, comme
+# « uwsm app » (mêmes options : -s b, -t service, -- commande…), mais par
+# uwsm-app quand son démon répond : uwsm app démarre Python à chaque lancement
+# (une à deux centaines de ms) ; uwsm-app passe par un démon déjà prêt.
+# Si uwsm-app manque ou que son démon ne répond pas, retour à « uwsm app » :
+# un lancement ne doit jamais échouer à cause de l'accélération.
+if command -v uwsm-app >/dev/null 2>&1 && [ "$(timeout 2 uwsm-app ping 2>/dev/null)" = pong ]; then
+  exec uwsm-app "$@"
+fi
+exec uwsm app "$@"

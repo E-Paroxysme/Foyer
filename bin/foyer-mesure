@@ -119,13 +119,14 @@ def fermer_fenetre(adresse):
 
 
 def lancer_et_attendre(commande, classe, chemin_socket, delai=20):
-    """Temps entre le lancement (comme depuis le hub : « uwsm app -- … ») et
+    """Temps entre le lancement (comme depuis le hub : « foyer-lancer -- … ») et
     l'événement « openwindow » de Hyprland. Ferme la fenêtre ensuite."""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(chemin_socket)
     s.settimeout(0.5)
     t0 = time.monotonic()
-    subprocess.Popen(["uwsm", "app", "--"] + commande, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    lanceur = os.path.join(os.path.dirname(os.path.abspath(__file__)), "foyer-lancer")
+    subprocess.Popen([lanceur, "--"] + commande, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
     tampon = b""
     try:
@@ -175,20 +176,47 @@ def mesurer_applis():
 
 # --- Mémoire et démarrage ------------------------------------------------------
 def memoire_bureau():
-    total = 0
+    """Mémoire de Quickshell (hub, pastille…), trois façons de compter :
+    - rss  : tout ce qui est en RAM pour ce processus, y compris les bibliothèques
+             partagées (Qt, pilotes graphiques) comptées en entier ;
+    - pss  : part réelle (bibliothèques partagées divisées entre leurs utilisateurs) ;
+    - prive : ce qui disparaîtrait de la RAM si Quickshell s'arrêtait."""
+    total = {"rss": 0, "pss": 0, "prive": 0}
     for d in glob.glob("/proc/[0-9]*"):
         try:
             with open(d + "/comm") as f:
                 nom = f.read().strip()
             if nom not in ("qs", "quickshell"):
                 continue
-            with open(d + "/status") as f:
+            with open(d + "/smaps_rollup") as f:
                 for l in f:
-                    if l.startswith("VmRSS:"):
-                        total += int(l.split()[1]) * 1024
-        except (OSError, ValueError):
+                    c = l.split()
+                    if c[0] == "Rss:":
+                        total["rss"] += int(c[1]) * 1024
+                    elif c[0] == "Pss:":
+                        total["pss"] += int(c[1]) * 1024
+                    elif c[0] in ("Private_Clean:", "Private_Dirty:"):
+                        total["prive"] += int(c[1]) * 1024
+        except (OSError, ValueError, IndexError):
             continue
-    return total
+    return total if total["rss"] else None
+
+
+def cout_lanceur():
+    """Temps pour lancer un programme vide par « uwsm app » et par foyer-lancer
+    (uwsm-app) : le surcoût du lancement lui-même, en ms (médiane de 3)."""
+    lanceur = os.path.join(os.path.dirname(os.path.abspath(__file__)), "foyer-lancer")
+    res = {}
+    for nom, cmd in (("uwsm app", ["uwsm", "app", "--", "true"]), ("foyer-lancer", [lanceur, "--", "true"])):
+        if not shutil.which(cmd[0]) and not os.path.exists(cmd[0]):
+            continue
+        t = []
+        for _ in range(3):
+            t0 = time.monotonic()
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+            t.append(round((time.monotonic() - t0) * 1000))
+        res[nom] = sorted(t)[1]
+    return res
 
 
 def demarrage():
@@ -254,10 +282,20 @@ def afficher(r, av):
                 print("  %-14s %5d ms, 2e fois %5s ms%s%s" % (
                     x["appli"], x["premiere"], x["seconde"] if x["seconde"] is not None else "—",
                     ecart(x["premiere"], a.get("premiere")), note))
-    if r.get("memoire"):
-        mo = r["memoire"] / 1048576
-        avant_mo = av.get("memoire", 0) / 1048576 if av.get("memoire") else None
-        print("\n" + gras("Mémoire du bureau") + " (Quickshell) : %d Mo" % mo + ecart(round(mo), round(avant_mo) if avant_mo else None, " Mo"))
+    lc = r.get("lanceur")
+    if lc:
+        print("\n" + gras("Lancement") + discret("  (surcoût du lanceur seul, programme vide)") + " : " +
+              ", ".join("%s %d ms" % (k, v) for k, v in lc.items()))
+    m = r.get("memoire")
+    if m:
+        if isinstance(m, int):          # ancien format : RSS seul
+            m = {"rss": m}
+        am = av.get("memoire")
+        am = {"rss": am} if isinstance(am, int) else (am or {})
+        mo = lambda v: round(v / 1048576)
+        print("\n" + gras("Mémoire du bureau") + " (Quickshell) : %d Mo en RAM" % mo(m["rss"]) + ecart(mo(m["rss"]), mo(am["rss"]) if am.get("rss") else None, " Mo"))
+        if "pss" in m:
+            print(discret("  dont propre à Quickshell : %d Mo ; part réelle avec les bibliothèques partagées : %d Mo" % (mo(m["prive"]), mo(m["pss"]))))
     if r.get("demarrage"):
         print(gras("Démarrage") + " : " + r["demarrage"])
 
@@ -276,6 +314,8 @@ def main():
     if quoi in ("tout", "applis"):
         r["applis"] = mesurer_applis()
     r["memoire"] = memoire_bureau()
+    if quoi in ("tout", "applis"):
+        r["lanceur"] = cout_lanceur()
     if quoi == "tout":
         r["demarrage"] = demarrage()
     av = precedente()

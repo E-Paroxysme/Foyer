@@ -21,7 +21,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Etiquette { texte: Langue.t("Imprimantes"); Layout.fillWidth: true }
             Bouton { texte: Langue.t("Actualiser"); onClic: reglages.lireImpression() }
-            Bouton { texte: Langue.t("+ Ajouter une imprimante"); plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "system-config-printer"]); reglages.fermer(); } }
+            Bouton { texte: Langue.t("+ Ajouter une imprimante"); plein: true; onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "system-config-printer"]); reglages.fermer(); } }
         }
         Text {
             visible: !reglages.impression
@@ -81,7 +81,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Etiquette { texte: Langue.t("Scanners"); Layout.fillWidth: true }
-            Bouton { texte: Langue.t("Numériser"); plein: true; onClic: { Quickshell.execDetached(["uwsm", "app", "--", "simple-scan"]); reglages.fermer(); } }
+            Bouton { texte: Langue.t("Numériser"); plein: true; onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "simple-scan"]); reglages.fermer(); } }
         }
         Text {
             visible: !!reglages.impression && reglages.impression.scanners.length === 0

@@ -84,7 +84,7 @@ ColumnLayout {
             }
             Bouton {
                 texte: Langue.t("Analyser")
-                onClic: { Quickshell.execDetached(["uwsm", "app", "--", "baobab"]); reglages.fermer(); }
+                onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "baobab"]); reglages.fermer(); }
             }
         }
     }
@@ -100,7 +100,7 @@ ColumnLayout {
                 Text { text: Langue.t("Sauvegarde de tes fichiers"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
                 Text { Layout.fillWidth: true; text: Langue.t("Sur une clé ou un disque USB, chiffrée, automatique (Déjà Dup). Les instantanés ne protègent pas d'une panne du disque."); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
             }
-            Bouton { texte: Langue.t("Ouvrir"); onClic: { Quickshell.execDetached(["uwsm", "app", "--", "deja-dup"]); reglages.fermer(); } }
+            Bouton { texte: Langue.t("Ouvrir"); onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "deja-dup"]); reglages.fermer(); } }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -111,7 +111,7 @@ ColumnLayout {
                 Text { text: Langue.t("Téléphone (KDE Connect)"); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
                 Text { Layout.fillWidth: true; text: Langue.t("Fichiers, notifications et presse-papiers avec ton Android (appli KDE Connect), sur le même Wi-Fi."); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12; wrapMode: Text.Wrap }
             }
-            Bouton { texte: Langue.t("Associer"); onClic: { Quickshell.execDetached(["uwsm", "app", "--", "kdeconnect-app"]); reglages.fermer(); } }
+            Bouton { texte: Langue.t("Associer"); onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "kdeconnect-app"]); reglages.fermer(); } }
         }
     }
     Carte {

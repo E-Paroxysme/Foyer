@@ -372,7 +372,7 @@ PanelWindow {
             }
     }
     function mettreAJour() {
-        Quickshell.execDetached(["uwsm", "app", "--", "foot", "-T", "Mise à jour de Foyer", "sh", "-c",
+        Quickshell.execDetached([Foyer.lanceur, "--", "foot", "-T", "Mise à jour de Foyer", "sh", "-c",
             '"$HOME/.local/share/foyer/bin/foyer" update; echo; read -r -p Langue.t("Terminé. Entrée pour fermer.") _']);
         majDispo = 0;
     }

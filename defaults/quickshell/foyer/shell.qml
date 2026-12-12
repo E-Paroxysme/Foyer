@@ -70,7 +70,7 @@ ShellRoot {
                     racine.hub.pastille = objet;
             }
             else
-                Quickshell.execDetached(["uwsm", "app", "-s", "b", "--", "mako"]);
+                Quickshell.execDetached([Foyer.lanceur, "-s", "b", "--", "mako"]);
         });
     }
 

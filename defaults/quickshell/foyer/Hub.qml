@@ -364,7 +364,7 @@ PanelWindow {
         switch (id) {
         case "envoi":
             ouvert = false;
-            Quickshell.execDetached(["uwsm", "app", "--", "flatpak", "run", "org.localsend.localsend_app"]);
+            Quickshell.execDetached([Foyer.lanceur, "--", "flatpak", "run", "org.localsend.localsend_app"]);
             break;
         case "fenetres":
             Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "systeme", "fenetres"]);
@@ -796,9 +796,9 @@ PanelWindow {
         if (!e || !e.command)
             return;
         if (e.runInTerminal)
-            executer(["uwsm", "app", "--", "foot", "-e"].concat(e.command));
+            executer([Foyer.lanceur, "--", "foot", "-e"].concat(e.command));
         else
-            executer(["uwsm", "app", "--"].concat(e.command));
+            executer([Foyer.lanceur, "--"].concat(e.command));
     }
 
     function lancerTuile(t) {
@@ -808,7 +808,7 @@ PanelWindow {
         case "app": {
             const e = DesktopEntries.byId(cible) || DesktopEntries.heuristicLookup(cible);
             if (e) lancerEntree(e);
-            else executer(["uwsm", "app", "--", "sh", "-c", cible]);
+            else executer([Foyer.lanceur, "--", "sh", "-c", cible]);
             break;
         }
         case "url":
