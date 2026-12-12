@@ -1387,6 +1387,8 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 16
                             ColumnLayout {
+                                // Très étroit : « FOYER » s'efface (l'horloge et l'arrêt restent)
+                                visible: modEntete.cran > 0 || modEntete.width >= 290
                                 spacing: 5
                                 Layout.alignment: Qt.AlignBottom
                                 Layout.bottomMargin: 4
@@ -2221,10 +2223,23 @@ PanelWindow {
                             // les raccourcis d'applications ne viennent que s'il reste la place.
                             readonly property int nbBureaux: (Hyprland.workspaces ? Hyprland.workspaces.values : []).filter(w => w.id > 0).length
                             readonly property real caseBureau: Theme.retro ? (modBureaux.cran === 2 ? 60 : 52) : (modBureaux.cran === 2 ? 42 : 32)
-                            readonly property real base: 80 + nbBureaux * (caseBureau + 8) + (modBureaux.cran === 2 ? 44 : 34) + 8
+                            // Cases des bureaux et « + »
+                            readonly property real coeur: nbBureaux * (caseBureau + 8) + (modBureaux.cran === 2 ? 44 : 34) + 8
+                            readonly property real largeurEtiquette: mesureEtiquette.advanceWidth + 8
                             readonly property real flottantLarge: Theme.retro ? (modBureaux.cran === 2 ? 118 : 104) : 100
-                            readonly property bool flottantCompact: base + flottantLarge > width
-                            readonly property real occupe: base + (flottantCompact ? 42 : flottantLarge + 8)
+                            // D'abord « flottant » en icône, puis l'étiquette « Bureaux » s'efface
+                            readonly property bool flottantCompact: largeurEtiquette + coeur + flottantLarge + 8 > width
+                            readonly property real largeurFlottant: flottantCompact ? 44 : flottantLarge + 8
+                            readonly property bool etiquetteVisible: largeurEtiquette + coeur + largeurFlottant <= width
+                            readonly property real base: (etiquetteVisible ? largeurEtiquette : 0) + coeur
+                            readonly property real occupe: base + largeurFlottant
+                            TextMetrics {
+                                id: mesureEtiquette
+                                text: Theme.retro ? Langue.t("BUREAUX") : Langue.t("Bureaux")
+                                font.family: Theme.policeDonnees
+                                font.pixelSize: Theme.retro ? 10 : 12
+                                font.letterSpacing: Theme.retro ? 1.5 : 0
+                            }
                             readonly property bool placeApplis: modBureaux.cran > 0 && occupe + (Theme.retro ? 158 : 210) <= width
                             readonly property bool placeLogitheque: placeApplis && occupe + (Theme.retro ? 158 + 128 : 210 + 120) <= width
                             Bouton {
@@ -2260,7 +2275,7 @@ PanelWindow {
                             // Bureaux : un clic y va ; « + » en ouvre un nouveau.
                             // En rétro : petites touches à LED (allumée = bureau actuel).
                             Text {
-                                visible: rangBureaux.base <= rangBureaux.width
+                                visible: rangBureaux.etiquetteVisible
                                 text: Theme.retro ? Langue.t("BUREAUX") : Langue.t("Bureaux")
                                 color: Theme.paleModule
                                 font.family: Theme.policeDonnees

@@ -193,7 +193,10 @@ for sc in scenarios:
                                 pb.append(['icône écrasée', nomc, round(w), round(h)])
                             elif x + w > W + 2 or x < -2:
                                 pb.append(['icône hors cadre', nomc, round(x), round(w), round(W)])
-                        marche(c)
+                        # Zone qui coupe son contenu exprès (texte défilant de l'écran LCD…) :
+                        # ce qui dépasse n'est pas visible, on ne descend pas dedans.
+                        if not c.clip():
+                            marche(c)
                 marche(m)
                 res[cle] = {'l': round(W), 'h': round(m.height()), 'pb': pb}
             print('AUDIT', json.dumps(res, ensure_ascii=False))
