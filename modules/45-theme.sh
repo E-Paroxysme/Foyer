@@ -152,9 +152,14 @@ rendre "$M/theme.lua"      "$FOYER_CONFIG/hypr/theme.lua"
 rendre "$M/foot.ini"       "$FOYER_CONFIG/foot/foot.ini"
 rendre "$M/fuzzel.ini"     "$FOYER_CONFIG/fuzzel/fuzzel.ini"
 rendre "$M/mako.conf"      "$FOYER_CONFIG/mako/config"
-rendre "$M/cava.conf"      "$FOYER_CONFIG/foyer/cava.conf"
+# Fichiers fabriqués à partir du thème (jamais à modifier à la main) : dans
+# l'état de Foyer, pas dans tes réglages (docs/FICHIERS.md).
+GENERE="$HOME/.local/state/foyer/genere"
+mkdir -p "$GENERE"
+rendre "$M/cava.conf"      "$GENERE/cava.conf"
 rendre "$M/hyprlock.conf"  "$FOYER_CONFIG/hypr/hyprlock.conf"
-rendre "$M/session.sh"     "$FOYER_CONFIG/foyer/session-theme.sh"
+rendre "$M/session.sh"     "$GENERE/session-theme.sh"
+rm -f "$FOYER_CONFIG/foyer/cava.conf" "$FOYER_CONFIG/foyer/session-theme.sh"   # anciens emplacements
 
 # --- Fond d'écran aux couleurs du thème ------------------------------------------
 # Tant que tu n'as pas choisi ton propre fond (fichier repère fond.auto), le fond
@@ -226,7 +231,7 @@ generer_verrou || avertir "Image de l'écran de verrouillage non générée (voi
 
 # Applications GTK : appliqué tout de suite si une session est ouverte.
 if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-  sh "$FOYER_CONFIG/foyer/session-theme.sh" >/dev/null 2>&1 || true
+  sh "$GENERE/session-theme.sh" >/dev/null 2>&1 || true
   command -v makoctl >/dev/null && makoctl reload >/dev/null 2>&1 || true
 fi
 rm -f "$valeurs"

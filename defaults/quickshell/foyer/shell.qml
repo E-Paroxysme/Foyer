@@ -169,7 +169,7 @@ ShellRoot {
     }
 
     // Ctrl+Alt+Suppr, gestionnaire de tâches, vue des fenêtres (Super+W)
-    // foyer mesure (bin/foyer-mesure) : le résultat arrive dans $XDG_RUNTIME_DIR/foyer-mesure.json
+    // foyer mesure (bin/foyer-mesure) : le résultat arrive dans $XDG_RUNTIME_DIR/foyer/mesure.json
     IpcHandler {
         target: "mesure"
 

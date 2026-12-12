@@ -23,7 +23,7 @@ Scope {
     property real loupe: 1
     property int marque: 0                  // pour recharger l'image figée
     readonly property string reglages: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-reglages"
-    readonly property string fichier: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/foyer-projecteur.png"
+    readonly property string fichier: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/foyer/projecteur.png"
 
     function externe(nom) {
         return !/^(eDP|LVDS|DSI)/.test(String(nom));

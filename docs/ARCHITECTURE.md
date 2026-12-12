@@ -1,7 +1,8 @@
 # Architecture de Foyer
 
 Pour qui veut modifier Foyer. L'utilisation est dans le [README](../README.md),
-les pannes dans [DEPANNAGE.md](DEPANNAGE.md).
+les pannes dans [DEPANNAGE.md](DEPANNAGE.md), l'emplacement de chaque fichier
+(et ce qu'il faut sauvegarder) dans [FICHIERS.md](FICHIERS.md).
 
 ## Vue d'ensemble
 

@@ -388,3 +388,16 @@ elif a[0] == "dispatch" and "float" in a[1]:
         self.assertTrue(self.flottantes()["0xb2"])
         etat = json.loads(self.outil("etat").stdout)
         self.assertEqual(etat["modes"], {"3": "flottant"})
+
+    def test_reglages_et_etat_separes(self):
+        """Les réglages restent dans ~/.config, la liste des fenêtres dans ~/.local/state."""
+        self.outil("basculer")
+        reglages = json.loads((self.home / ".config/foyer/bureaux.json").read_text())
+        self.assertNotIn("flottees", reglages)
+        self.assertEqual(json.loads((self.home / ".local/state/foyer/bureaux-flottees.json").read_text()), ["0xa1"])
+
+    def test_ancienne_liste_reprise(self):
+        (self.home / ".config/foyer/bureaux.json").write_text(json.dumps({"modes": {"2": "flottant"}, "flottees": ["0xa1"]}))
+        self.outil("basculer", "2")
+        self.assertEqual(self.flottantes(), {"0xa1": False, "0xa2": True, "0xb1": False})
+        self.assertNotIn("flottees", json.loads((self.home / ".config/foyer/bureaux.json").read_text()))

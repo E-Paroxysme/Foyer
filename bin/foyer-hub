@@ -17,4 +17,6 @@ fi
 # Icônes des applications installées après le démarrage du hub (IconesApps.qml) :
 # le hub lit lui-même les fichiers d'icônes.
 export QML_XHR_ALLOW_FILE_READ=1
+# Fichiers de la session (mesures, image figée du projecteur…) : $XDG_RUNTIME_DIR/foyer
+mkdir -p "${XDG_RUNTIME_DIR:-/tmp}/foyer"
 exec qs -c foyer "$@"

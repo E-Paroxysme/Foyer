@@ -2,7 +2,7 @@
 // ouverture, recherche, première ouverture de Réglages et Applications. Pour
 // chaque étape : délai jusqu'à la première image, nombre d'images et images
 // perdues (une image qui met plus d'1,6 fois la durée normale à venir). Le
-// résultat est écrit dans $XDG_RUNTIME_DIR/foyer-mesure.json.
+// résultat est écrit dans $XDG_RUNTIME_DIR/foyer/mesure.json.
 //   qs -c foyer ipc call mesure hub
 import QtQuick
 import Quickshell
@@ -35,7 +35,7 @@ Item {
 
     FileView {
         id: sortie
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/foyer-mesure.json"
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/foyer/mesure.json"
         printErrors: false
     }
 

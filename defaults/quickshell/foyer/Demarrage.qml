@@ -27,7 +27,7 @@ PanelWindow {
     Process {
         running: true
         command: ["sh", "-c",
-            "t=\"${XDG_RUNTIME_DIR:-/tmp}/foyer-allumage-fait\"; " +
+            "mkdir -p \"${XDG_RUNTIME_DIR:-/tmp}/foyer\"; t=\"${XDG_RUNTIME_DIR:-/tmp}/foyer/allumage-fait\"; " +
             "[ -e \"$t\" ] && exit 1; : >\"$t\"; " +
             "grep -qx anime \"${XDG_CONFIG_HOME:-$HOME/.config}/foyer/demarrage\" 2>/dev/null || exit 1; " +
             "systemctl is-active --quiet greetd && exit 1; exit 0"]

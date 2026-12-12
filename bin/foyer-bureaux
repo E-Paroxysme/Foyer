@@ -7,10 +7,11 @@
 #   foyer-bureaux defaut tuiles|flottant   mode des bureaux jamais réglés
 #   foyer-bureaux fenetre ADRESSE    fenêtre ouverte ou déplacée : suit le mode de son bureau
 #   foyer-bureaux etat               JSON (lu par le hub)
-# Réglages dans ~/.config/foyer/bureaux.json. Les fenêtres rendues flottantes
-# par Foyer y sont notées : en repassant en tuiles, seules celles-là sont
-# rangées (une fenêtre flottante par nature, boîte de dialogue, image dans
-# l'image…, le reste).
+# Réglages (mode par défaut, mode de chaque bureau) dans ~/.config/foyer/bureaux.json.
+# Les fenêtres rendues flottantes par Foyer sont notées à part, dans l'état de la
+# session (~/.local/state/foyer/bureaux-flottees.json) : en repassant en tuiles,
+# seules celles-là sont rangées (une fenêtre flottante par nature, boîte de
+# dialogue, image dans l'image…, le reste).
 import json
 import os
 import subprocess
@@ -18,6 +19,7 @@ import sys
 from pathlib import Path
 
 FICHIER = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "foyer" / "bureaux.json"
+FLOTTEES = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "foyer" / "bureaux-flottees.json"
 MODES = ("tuiles", "flottant")
 
 
@@ -28,15 +30,26 @@ def lire():
         d = {}
     d.setdefault("defaut", "tuiles")
     d.setdefault("modes", {})
-    d.setdefault("flottees", [])
+    # Anciennes versions : la liste était dans bureaux.json (reprise puis déplacée)
+    anciennes = d.pop("flottees", [])
+    try:
+        d["flottees"] = json.loads(FLOTTEES.read_text())
+    except (OSError, ValueError):
+        d["flottees"] = anciennes if isinstance(anciennes, list) else []
     return d
 
 
+def ecrire_atomique(f, contenu):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(contenu, ensure_ascii=False, indent=1) + "\n")
+    tmp.replace(f)
+
+
 def ecrire(d):
-    FICHIER.parent.mkdir(parents=True, exist_ok=True)
-    tmp = FICHIER.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
-    tmp.replace(FICHIER)
+    reglages = {k: v for k, v in d.items() if k != "flottees"}
+    ecrire_atomique(FICHIER, reglages)
+    ecrire_atomique(FLOTTEES, d.get("flottees", []))
 
 
 def hyprctl_json(*args):

@@ -544,7 +544,7 @@ PanelWindow {
     }
     Process {
         running: hub.ouvert && hub.cavaDispo && hub.egaliseur && hub.afficherMusique && hub.lecteur !== null && hub.lecteur.isPlaying
-        command: ["cava", "-p", hub.home + "/.config/foyer/cava.conf"]
+        command: ["cava", "-p", hub.home + "/.local/state/foyer/genere/cava.conf"]
         stdout: SplitParser {
             onRead: data => hub.barres = data.split(";").filter(x => x !== "").map(x => Math.min(1, parseInt(x) / 100))
         }
