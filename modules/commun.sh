@@ -32,6 +32,17 @@ avertir() { printf '\033[1;33m  !! %s\033[0m\n' "$*"; _ecrire "!! $*"; }
 succes()  { printf '\n\033[1;32m%s\033[0m\n' "$*"; _ecrire "OK $*"; }
 erreur()  { printf '\033[1;31m  XX %s\033[0m\n' "$*" >&2; _ecrire "XX $*"; exit 1; }
 
+# Connexion : ping, et HTTPS si le réseau bloque le ping (réseaux d'établissement,
+# conteneurs…) — sinon on refuserait d'installer alors qu'Internet marche.
+nom_joignable() {
+  timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
+    || curl -fsS -o /dev/null --max-time 8 https://archlinux.org 2>/dev/null
+}
+ip_joignable() {
+  timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1 \
+    || curl -sk -o /dev/null --max-time 5 https://9.9.9.9 2>/dev/null
+}
+
 verifier_prerequis() {  # verifier_prerequis [minimum en Go, 6 par défaut]
   [[ $EUID -eq 0 ]] && erreur "Lance Foyer avec ton utilisateur, pas en root."
   [[ -f /etc/arch-release ]] || erreur "Foyer est prévu pour Arch Linux."
@@ -51,9 +62,9 @@ verifier_prerequis() {  # verifier_prerequis [minimum en Go, 6 par défaut]
     avertir "Seulement ${libre} Go libres sur le disque : ça peut être juste."
   fi
   info "Vérification de la connexion Internet…"
-  if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
+  if ! nom_joignable \
      && grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/foyer-dns.conf \
-     && timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
+     && ip_joignable; then
     # DNS chiffré strict bloqué par ce réseau (port 853) : on passe en mode
     # souple, sinon Foyer ne pourrait même pas se mettre à jour pour le corriger.
     avertir "Ce réseau bloque le DNS chiffré strict : passage en mode souple (Réglages › Confidentialité)."
@@ -62,9 +73,9 @@ verifier_prerequis() {  # verifier_prerequis [minimum en Go, 6 par défaut]
     sudo systemctl restart systemd-resolved
     sleep 2
   fi
-  if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1 \
+  if ! nom_joignable \
      && [[ -f /etc/systemd/resolved.conf.d/foyer-dns.conf ]] \
-     && timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
+     && ip_joignable; then
     # Quad9 injoignable même en clair (réseau qui impose son propre DNS) :
     # on passe sur le DNS du réseau.
     avertir "Ce réseau bloque Quad9 : DNS du réseau utilisé (Réglages › Confidentialité pour changer)."
@@ -74,8 +85,8 @@ verifier_prerequis() {  # verifier_prerequis [minimum en Go, 6 par défaut]
     sudo systemctl restart NetworkManager 2>/dev/null || true
     sleep 5
   fi
-  if ! timeout 10 ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
-    if timeout 5 ping -c1 -W3 9.9.9.9 >/dev/null 2>&1; then
+  if ! nom_joignable; then
+    if ip_joignable; then
       erreur "Internet répond, mais pas la résolution des noms (DNS). Voir « DNS chiffré » dans le README."
     fi
     erreur "Pas de connexion Internet. Connecte-toi avec : nmtui"
