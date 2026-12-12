@@ -1,0 +1,47 @@
+# Géré par Foyer : installation complète de Foyer dans un Arch Linux neuf
+# (conteneur), puis une mise à jour qui ne doit rien refaire. Attrape ce que les
+# tests rapides ne voient pas : paquet renommé ou disparu des dépôts, module qui
+# échoue sur une machine neuve, module qui se relance alors que rien n'a changé.
+# Sans matériel ni démarrage réels : pilotes, GRUB et écran de démarrage sont
+# testés pour ne pas casser (ils doivent passer leur chemin), pas pour marcher.
+name: Installation
+on:
+  push:
+    branches: [main]
+    paths: ["modules/**", "bin/**", "paquets/**", "defaults/**", "migrations/**", ".github/workflows/installation.yml"]
+  schedule:
+    - cron: "17 4 * * 1"        # chaque lundi : les dépôts d'Arch bougent sans nous
+  workflow_dispatch:
+jobs:
+  installation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Préparer la machine neuve
+        run: |
+          pacman -Syu --noconfirm --needed git sudo jq python iputils
+          useradd -m essai
+          echo 'essai ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/essai
+      - uses: actions/checkout@v4
+        with:
+          path: foyer
+      - name: Installer Foyer
+        run: |
+          install -d -o essai -g essai /home/essai/.local/share
+          cp -a foyer /home/essai/.local/share/foyer
+          chown -R essai:essai /home/essai/.local/share/foyer
+          cd /home/essai/.local/share/foyer
+          sudo -u essai -H env FOYER_GROUPES=bureautique FOYER_SANS_NEWS=1 LANG=C.UTF-8 bash bin/foyer install
+      - name: Mettre à jour (rien ne doit être refait)
+        run: |
+          cd /home/essai/.local/share/foyer
+          sudo -u essai -H env FOYER_SANS_NEWS=1 LANG=C.UTF-8 bash bin/foyer update 2>&1 | tee /tmp/maj.log
+          grep -q "module(s) sans changement sauté(s)" /tmp/maj.log
+          if grep -E "^\s*(==>|->) " /tmp/maj.log | grep -vE "Mise à jour du système|miroirs|Miroirs|AUR|Flatpak|yay déjà|Vérification|Logiciels|news" | grep -q "==>"; then
+            echo "Des modules ont été relancés sans changement :"; grep "==>" /tmp/maj.log; exit 1
+          fi
+      - name: Journal
+        if: always()
+        run: tail -200 /home/essai/.local/state/foyer/journal.log || true
