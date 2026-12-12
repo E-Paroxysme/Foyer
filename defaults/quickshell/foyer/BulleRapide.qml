@@ -52,22 +52,17 @@ Item {
     property var memoBt: null
     function lire() {
         cherche = true;
-        lecture.command = [outil, sorte === "wifi" ? "wifi" : "bt"];
-        lecture.running = true;
+        lecture.lancer([sorte === "wifi" ? "wifi" : "bt"]);
     }
     function basculer(v) {
         actif = v;
         if (!v) liste = [];
-        action.apres = v ? "lire" : "";
-        action.command = [outil, sorte === "wifi" ? "wifi" : "bt", v ? "on" : "off"];
-        action.running = true;
+        agir([sorte === "wifi" ? "wifi" : "bt", v ? "on" : "off"], v, "");
     }
     function quitterAvion() {
         avion = false;
         actif = true;
-        action.apres = "lire";
-        action.command = [outil, "avion", "0"];
-        action.running = true;
+        agir(["avion", "0"], true, "");
     }
     function choisir(e) {
         erreur = "";
@@ -77,54 +72,56 @@ Item {
             connecter(e.nom, "");
         } else {
             enCours = e.mac;
-            action.apres = "lire";
-            action.entree = "";
-            action.command = [outil, "bt-action", e.connecte ? "deconnecter" : "connecter", e.mac];
-            action.running = true;
+            agir(["bt-action", e.connecte ? "deconnecter" : "connecter", e.mac], true, "");
         }
     }
     function connecter(nom, mdp) {
         enCours = nom;
-        action.apres = "lire";
-        action.entree = mdp;
-        action.command = [outil, "wifi-connecter", nom];
-        action.running = true;
+        agir(["wifi-connecter", nom], true, mdp);
     }
 
-    Process {
-        id: lecture
-        stdout: StdioCollector {
-            onStreamFinished: {
-                bulle.cherche = false;
-                try {
-                    const r = JSON.parse(text);
-                    if (bulle.sorte === "wifi") {
-                        bulle.memoWifi = r.reseaux;
-                        bulle.liste = r.reseaux;
-                    } else {
-                        // Seulement les appareils appairés : l'appairage reste dans Réglages
-                        bulle.memoBt = r.appareils.filter(a => a.appaire);
-                        bulle.liste = bulle.memoBt;
-                    }
-                    bulle.actif = r.actif;
-                } catch (e) {}
-            }
-        }
+    function agir(args, relire, entree) {
+        action.apres = relire ? "lire" : "";
+        action.entree = entree;
+        action.lancer(args);
     }
-    Process {
+
+    Commande {
+        id: lecture
+        nom: "bulle réseaux / appareils"
+        commande: [bulle.outil]
+        delai: 25000
+        onResultat: r => {
+            bulle.cherche = false;
+            if (bulle.sorte === "wifi") {
+                bulle.memoWifi = r.reseaux;
+                bulle.liste = r.reseaux;
+            } else {
+                // Seulement les appareils appairés : l'appairage reste dans Réglages
+                bulle.memoBt = r.appareils.filter(a => a.appaire);
+                bulle.liste = bulle.memoBt;
+            }
+            bulle.actif = r.actif;
+        }
+        onEchec: bulle.cherche = false
+    }
+    // Actions (connecter, basculer) : l'échec est montré dans la bulle, pas au journal
+    Commande {
         id: action
         property string apres: ""
-        property string entree: ""
-        stdinEnabled: true
-        onStarted: if (entree !== "") write(entree + "\n")
-        onExited: code => {
+        nom: "bulle (action)"
+        silencieux: true
+        format: "texte"
+        delai: 50000
+        commande: [bulle.outil]
+        onFinie: code => {
             const nom = bulle.enCours;
             bulle.enCours = "";
             if (code !== 0 && nom !== "")
                 bulle.erreur = bulle.sorte === "wifi" ? Langue.t("Connexion à « ") + nom + Langue.t(" » impossible : mot de passe ?") : Langue.t("L'appareil ne répond pas : est-il allumé et à portée ?");
             else if (code === 0)
                 bulle.ouvertMdp = "";
-            entree = "";
+            action.entree = "";
             bulle.change();
             if (apres === "lire" && bulle.visible) bulle.lire();
         }

@@ -41,7 +41,7 @@ CadreModule {
     ]
 
     function lire() {
-        if (!lecture.running) lecture.running = true;
+        lecture.lancer();
     }
     // Clic : Wi-Fi et Bluetooth ouvrent leur bulle (interrupteur + choix du réseau
     // ou de l'appareil) ; les autres basculent directement.
@@ -55,35 +55,33 @@ CadreModule {
         const v = !i.allume;
         // Effet immédiat à l'écran, puis relecture de l'état réel
         const e = JSON.parse(JSON.stringify(etat));
-        if (i.id === "wifi") { e.wifi.actif = v; action.command = [outil, "wifi", v ? "on" : "off"]; }
-        else if (i.id === "bt") { e.bt.actif = v; action.command = [outil, "bt", v ? "on" : "off"]; }
-        else if (i.id === "avion") { e.avion = v; action.command = [outil, "avion", v ? "1" : "0"]; }
+        let args = [];
+        if (i.id === "wifi") { e.wifi.actif = v; args = ["wifi", v ? "on" : "off"]; }
+        else if (i.id === "bt") { e.bt.actif = v; args = ["bt", v ? "on" : "off"]; }
+        else if (i.id === "avion") { e.avion = v; args = ["avion", v ? "1" : "0"]; }
         else if (i.id === "ndd") { if (p) p.nePasDeranger = v; return; }
         else if (i.id === "eveille") { if (p) p.eveille = v; return; }
         etat = e;
-        action.running = true;
+        action.lancer(args);
     }
 
-    onActifChanged: if (actif) lire()
-    Component.onCompleted: if (actif) lire()
-    Timer {
-        interval: 10000
-        repeat: true
-        running: mod.actif
-        onTriggered: mod.lire()
-    }
-    Process {
+    // État léger relu toutes les 10 s, seulement quand le module est visible
+    Commande {
         id: lecture
-        command: [mod.outil, "rapides"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try { mod.etat = JSON.parse(text); } catch (e) {}
-            }
-        }
+        nom: "réglages rapides"
+        commande: [mod.outil, "rapides"]
+        actif: mod.actif
+        auDemarrage: true
+        intervalle: 10000
+        delai: 8000
+        onResultat: d => mod.etat = d
     }
-    Process {
+    Commande {
         id: action
-        onExited: mod.lire()
+        nom: "réglages rapides (action)"
+        format: "texte"
+        commande: [mod.outil]
+        onFinie: mod.lire()
     }
 
     // Rangées centrées dans la carte, la dernière aussi
