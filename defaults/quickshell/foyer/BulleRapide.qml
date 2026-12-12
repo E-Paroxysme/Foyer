@@ -280,9 +280,15 @@ Item {
                                 font.weight: ligne.modelData.connecte ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
+                            // Réseau protégé jamais utilisé : cadenas au trait (comme les autres icônes)
+                            Icone {
+                                visible: !ligne.occupe && !ligne.modelData.connecte && bulle.sorte === "wifi" && ligne.modelData.protege && !ligne.modelData.connu
+                                trace: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"
+                                taille: 13
+                                couleur: Theme.paleModule
+                            }
                             Text {
-                                text: ligne.occupe ? "…" : (ligne.modelData.connecte ? (bulle.sorte === "wifi" ? "✓" : Langue.t("connecté"))
-                                      : (bulle.sorte === "wifi" && ligne.modelData.protege && !ligne.modelData.connu ? "🔒" : ""))
+                                text: ligne.occupe ? "…" : (ligne.modelData.connecte ? (bulle.sorte === "wifi" ? "✓" : Langue.t("connecté")) : "")
                                 color: ligne.modelData.connecte ? Theme.accent : Theme.paleModule
                                 font.family: Theme.police
                                 font.pixelSize: 12
