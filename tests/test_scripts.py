@@ -154,6 +154,38 @@ class Compilation(unittest.TestCase):
         self.assertFalse(f({"source": "aur", "id": "claude-desktop", "makedepends": []}))
 
 
+DEPOT = str(RACINE)
+
+
+class Recompiler(unittest.TestCase):
+    """foyer : les paquets -bin et ceux déjà recompilés sans effet ne sont pas proposés."""
+    def test_filtrage(self):
+        with tempfile.TemporaryDirectory() as d:
+            faux = os.path.join(d, "bin"); os.makedirs(faux)
+            for nom, corps in {
+                "checkrebuild": "printf 'foreign\\tnvidia-580xx-utils\\nforeign\\topenmodelica-bin\\nforeign\\thandy\\nextra\\tqt6-svg\\n'",
+                "pacman": 'echo "$2 1.0-1"',
+            }.items():
+                with open(os.path.join(faux, nom), "w") as f:
+                    f.write("#!/bin/sh\n" + corps + "\n")
+                os.chmod(os.path.join(faux, nom), 0o755)
+            etat = os.path.join(d, "etat", "foyer"); os.makedirs(etat)
+            with open(os.path.join(etat, "recompiles-sans-effet"), "w") as f:
+                f.write("nvidia-580xx-utils 1.0-1\n")
+            script = ('FOYER_DIR=' + DEPOT + ' source ' + DEPOT + '/modules/commun.sh; '
+                      'eval "$(sed -n \'/^FOYER_RECOMPILES=/,/^signaler_recompiler()/p\' ' + DEPOT + '/bin/foyer | sed \'$d\')"; '
+                      'aur_a_recompiler')
+            env = dict(os.environ, PATH=faux + ":" + os.environ["PATH"], XDG_STATE_HOME=os.path.join(d, "etat"),
+                       FOYER_CONFIG=os.path.join(d, "conf"))
+            sortie = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+            self.assertEqual(sortie.stdout.split(), ["handy"], sortie.stderr)
+            # Nouvelle version du paquet : de nouveau proposé
+            with open(os.path.join(faux, "pacman"), "w") as f:
+                f.write('#!/bin/sh\necho "$2 2.0-1"\n')
+            sortie = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+            self.assertEqual(sorted(sortie.stdout.split()), ["handy", "nvidia-580xx-utils"], sortie.stderr)
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):

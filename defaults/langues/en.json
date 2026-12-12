@@ -912,5 +912,7 @@
  "À recompiler :": "To rebuild:",
  "Recompilation incomplète : relance « foyer recompiler », ou voir yay -S --rebuild <paquet>.": "Rebuild incomplete: run “foyer recompiler” again, or see yay -S --rebuild <package>.",
  "Recompilé.": "Rebuilt.",
- "Encore signalés :": "Still flagged:"
+ "Encore signalés :": "Still flagged:",
+ "Toujours signalés après recompilation (faux positif probable, plus proposés jusqu'à leur prochaine version) :": "Still flagged after rebuilding (likely a false positive; not offered again until their next version):",
+ "Détail :": "Details:"
 }

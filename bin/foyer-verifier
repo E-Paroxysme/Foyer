@@ -18,7 +18,13 @@ service() {  # service <unité> <libellé> [--user] [facultatif]
   local u="$1" lib="$2" portee="${3:-}" fac="${4:-}"
   if systemctl $portee is-active --quiet "$u" 2>/dev/null; then bon "$lib ($u)"
   elif [[ -n "$fac" ]]; then note "$lib : inactif ($u)"
-  else mauvais "$lib : inactif ($u)" "systemctl ${portee:+$portee }status $u"; fi
+  else
+    # État exact (inactive, failed…) et, s'il a échoué, pourquoi : la dernière ligne de son journal.
+    local etat raison
+    etat="$(systemctl $portee show -p ActiveState --value "$u" 2>/dev/null)"
+    raison="$(journalctl $portee -u "$u" -b -n 1 -o cat --no-pager 2>/dev/null | cut -c1-90)"
+    mauvais "$lib : ${etat:-inactif} ($u)${raison:+ — $raison}" "systemctl ${portee:+$portee }status $u"
+  fi
 }
 
 printf '\033[1mFoyer — vérification de la machine\033[0m  (%s, noyau %s)\n' "$(git -C "$FOYER_DIR" log -1 --format='%h du %cd' --date=format:'%d/%m %H:%M' 2>/dev/null)" "$(uname -r)"
@@ -77,7 +83,14 @@ else
 fi
 # Logiciels cassés par une mise à jour (rebuild-detector)
 if command -v checkrebuild >/dev/null; then
-  casses="$(checkrebuild 2>/dev/null | awk '$1 == "foreign" { print $2 }' | tr '\n' ' ')"
+  casses="" binaires="" sans=""
+  while read -r p; do
+    if [[ "$p" == *-bin ]]; then binaires+="$p "
+    elif [[ -f "$ETAT/recompiles-sans-effet" ]] && grep -qxF "$(pacman -Q "$p" 2>/dev/null)" "$ETAT/recompiles-sans-effet"; then sans+="$p "
+    else casses+="$p "; fi
+  done < <(checkrebuild 2>/dev/null | awk '$1 == "foreign" { print $2 }')
+  [[ -n "$binaires" ]] && note "signalés par checkrebuild, mais paquets binaires (attendre leur mise à jour) : $binaires"
+  [[ -n "$sans" ]] && note "signalés, déjà recompilés sans effet (faux positif probable, checkrebuild -v) : $sans"
   if [[ -n "${casses// }" ]]; then mauvais "logiciels AUR à recompiler : $casses" "foyer recompiler"
   else bon "aucun logiciel AUR à recompiler"; fi
 else
@@ -126,7 +139,8 @@ libre=$(df -BG --output=avail / | tail -1 | tr -dc 0-9); ((libre >= 10)) && bon 
 
 section "Foyer"
 [[ -d "$ETAT/empreintes" ]] && note "modules mémorisés : $(ls "$ETAT/empreintes" | wc -l) (sautés s'ils n'ont pas changé)"
-der="$(grep -h ' module ' "$ETAT/journal.log" 2>/dev/null | tail -40 | sort -t: -k4 -n | awk '{print $4, $6}' | sort -k2 -n | tail -3 | tr '\n' ' ')"
+# Dernière durée connue de chaque module, les trois plus longues.
+der="$(grep -h ' module ' "$ETAT/journal.log" 2>/dev/null | awk '{ d[$4] = $6 } END { for (m in d) print m, d[m] }' | sort -k2 -rn | head -3 | tr '\n' ' ')"
 [[ -n "$der" ]] && note "modules les plus longs (s) : $der"
 
 printf '\n\033[1m%s ok, %s à corriger, %s pour info\033[0m\n' "$ok" "$ko" "$info"
