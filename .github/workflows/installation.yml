@@ -29,7 +29,7 @@ jobs:
           path: foyer
       - name: Installer Foyer
         run: |
-          install -d -o essai -g essai /home/essai/.local/share
+          sudo -u essai mkdir -p /home/essai/.local/share
           cp -a foyer /home/essai/.local/share/foyer
           chown -R essai:essai /home/essai/.local/share/foyer
           cd /home/essai/.local/share/foyer
