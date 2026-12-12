@@ -310,6 +310,37 @@ if [[ -f /etc/mkinitcpio.conf ]] && alleger_image; then
   info "Taille de l'image : $(du -h /boot/initramfs-linux.img 2>/dev/null | cut -f1)"
 fi
 
+# Démarrer sur un instantané (menu de démarrage › instantanés, grub-btrfs) : les
+# instantanés de snapper sont en lecture seule, et une session graphique ne
+# démarre pas sur un système en lecture seule. Le crochet grub-btrfs-overlayfs
+# pose une couche en mémoire par-dessus (comme un live USB) : on peut alors
+# démarrer sur l'état d'avant une mise à jour ratée et travailler normalement.
+# Il n'agit que sur un instantané en lecture seule : sans effet au démarrage
+# normal. Incompatible avec le crochet « systemd » de l'image : dans ce cas on
+# n'y touche pas (le menu propose toujours les instantanés, sans session graphique).
+instantanes_demarrables() {
+  pacman -Q grub-btrfs >/dev/null 2>&1 || return 1
+  [[ -f /usr/lib/initcpio/install/grub-btrfs-overlayfs ]] || return 1
+  grep -lsq '^HOOKS=' /etc/mkinitcpio.conf.d/*.conf && return 1
+  grep -qE '^HOOKS=.*\bgrub-btrfs-overlayfs\b' /etc/mkinitcpio.conf && return 1
+  if grep -qE '^HOOKS=.*\bsystemd\b' /etc/mkinitcpio.conf || ! grep -qE '^HOOKS=.*\budev\b' /etc/mkinitcpio.conf; then
+    info "Instantanés au démarrage : crochet overlayfs non posé (image de démarrage en mode systemd)"
+    return 1
+  fi
+  info "Instantanés au démarrage : démarrer sur l'état d'avant une mise à jour (crochet overlayfs)"
+  sudo cp -n /etc/mkinitcpio.conf /etc/mkinitcpio.conf.avant-instantanes 2>/dev/null || true
+  sudo sed -i -E '/^HOOKS=/ s/\)[[:space:]]*$/ grub-btrfs-overlayfs)/' /etc/mkinitcpio.conf
+  if ! grep -qE '^HOOKS=.*\bgrub-btrfs-overlayfs\)' /etc/mkinitcpio.conf; then
+    avertir "Ligne HOOKS inattendue : crochet overlayfs non posé."
+    sudo cp -f /etc/mkinitcpio.conf.avant-instantanes /etc/mkinitcpio.conf
+    return 1
+  fi
+  return 0
+}
+if [[ -f /etc/mkinitcpio.conf ]] && instantanes_demarrables; then
+  regenerer
+fi
+
 case "$DEMARRAGE" in
   anime)
     if [[ -f "$FOYER_ETAT/demarrage-active" ]]; then

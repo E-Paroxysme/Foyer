@@ -20,11 +20,23 @@ l'écran de connexion texte prend le relais tout seul.
 
 ## L'ordinateur ne démarre plus après une mise à jour
 
-1. Redémarre et appuie sur **Échap** pendant le démarrage : le menu GRUB apparaît.
-2. **Options avancées › linux-lts** (noyau de secours) : si ça démarre, c'est le
-   noyau ou un pilote ; lance `foyer update` pour la suite.
-3. Sinon : **Arch Linux snapshots** › l'état d'avant la mise à jour (lecture seule :
-   sers-t'en pour récupérer ou diagnostiquer).
+1. Si le démarrage a échoué, le menu de démarrage s'affiche tout seul au
+   démarrage suivant, sur **Foyer — dernier démarrage réussi**. Sinon, garde
+   **Maj** enfoncée pendant le démarrage pour l'afficher.
+2. **Foyer — dernier démarrage réussi** : le noyau et l'image de démarrage du
+   dernier démarrage qui a marché. Si ça démarre, lance `foyer update`.
+3. **Options avancées › linux-lts** (noyau de secours) : si ça démarre, c'est le
+   noyau ou un pilote.
+4. **Arch Linux snapshots** › l'instantané d'avant la mise à jour : tout le
+   système tel qu'il était (snapper en prend un avant et après chaque
+   installation). On travaille normalement, mais les changements sont perdus
+   à l'extinction (couche en mémoire par-dessus l'instantané) : c'est fait pour
+   travailler en attendant et récupérer des fichiers. Pour revenir durablement
+   à cet état, depuis le système normal (même en console, Ctrl+Alt+F3) :
+   `snapper -c root list` pour le numéro N, puis
+   `sudo snapper -c root undochange N..0` et redémarrer.
+5. Un logiciel ne se lance plus après une mise à jour (bibliothèque
+   manquante) : `foyer recompiler` (`foyer verifier` le signale).
 
 ## La mise à jour s'arrête sur une news d'Arch Linux
 

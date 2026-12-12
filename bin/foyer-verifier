@@ -75,6 +75,14 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
 else
   note "pas dans une session Hyprland : contrôles du bureau sautés"
 fi
+# Logiciels cassés par une mise à jour (rebuild-detector)
+if command -v checkrebuild >/dev/null; then
+  casses="$(checkrebuild 2>/dev/null | awk '$1 == "foreign" { print $2 }' | tr '\n' ' ')"
+  if [[ -n "${casses// }" ]]; then mauvais "logiciels AUR à recompiler : $casses" "foyer recompiler"
+  else bon "aucun logiciel AUR à recompiler"; fi
+else
+  note "rebuild-detector absent (foyer update l'installe)"
+fi
 # Lectures du hub qui échouent (journal de Commande.qml, dernières 24 h)
 if [[ -f "$ETAT/hub-erreurs.json" ]]; then
   echecs="$(python3 - "$ETAT/hub-erreurs.json" <<'PY' 2>/dev/null

@@ -6,11 +6,19 @@
 #    10 s, sur « Foyer — dernier démarrage réussi » s'il existe.
 # La marque est remise à 0 à chaque démarrage : seul un démarrage qui va au
 # bout la remet à 1. Ce bloc vient après 00_header et remplace son attente.
+# Maj enfoncée au démarrage : le menu s'affiche quand même (pour choisir un
+# instantané d'avant une mise à jour). Sans keystatus (micrologiciel qui ne le
+# permet pas), la commande échoue et rien ne change.
 cat <<'GRUB'
 ### Foyer : menu caché seulement si le démarrage précédent a réussi ###
 if [ "${foyer_ok}" = "1" ]; then
-  set timeout_style=hidden
-  set timeout=0
+  if keystatus --shift; then
+    set timeout_style=menu
+    set timeout=10
+  else
+    set timeout_style=hidden
+    set timeout=0
+  fi
 else
   set timeout_style=menu
   set timeout=10

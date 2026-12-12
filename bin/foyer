@@ -23,6 +23,7 @@
 #   foyer mesure             chronomètre le hub, l'ouverture des applis, la mémoire (compare à la fois d'avant)
 #   foyer langue fr|en       langue de l'interface (français ou anglais)
 #   foyer hub                redémarre le hub (s'il est figé ou après un réglage)
+#   foyer recompiler         recompile les logiciels AUR cassés par une mise à jour
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -222,6 +223,27 @@ FOYER_HISTORIQUE="$FOYER_ETAT/versions"
 
 version_actuelle() { git -C "$FOYER_DIR" rev-parse HEAD 2>/dev/null; }
 
+# Logiciels cassés par une mise à jour (bibliothèque disparue ou changée) :
+# checkrebuild (rebuild-detector) les repère. Ceux de l'AUR se recompilent
+# (foyer recompiler) ; ceux des dépôts officiels seront refaits par Arch.
+a_recompiler() {
+  command -v checkrebuild >/dev/null || return 0
+  checkrebuild 2>/dev/null | awk 'NF >= 2 { print $1, $2 }' | sort -u
+}
+signaler_recompiler() {
+  local liste etrangers officiels
+  liste="$(a_recompiler)"
+  [[ -z "$liste" ]] && return 0
+  etrangers="$(awk '$1 == "foreign" { print $2 }' <<<"$liste" | tr '\n' ' ')"
+  officiels="$(awk '$1 != "foreign" { print $2 }' <<<"$liste" | tr '\n' ' ')"
+  if [[ -n "${etrangers// }" ]]; then
+    avertir "$(t "Logiciels à recompiler après la mise à jour :") $etrangers"
+    echo "  → foyer recompiler"
+  fi
+  [[ -n "${officiels// }" ]] && echo "  $(t "Paquets officiels touchés (Arch les refera, rien à faire) :") $officiels"
+  return 0
+}
+
 noter_version() {
   local v
   v="$(version_actuelle)" || return 0
@@ -385,6 +407,7 @@ Foyer's main command.
   foyer mesure             time the hub, app launches, memory (compares with last time)
   foyer langue fr|en       interface language (French or English)
   foyer hub                restart the hub (if frozen or after a change)
+  foyer recompiler         rebuild AUR software broken by an update
 AIDE
 }
 cmd="${1:-aide}"
@@ -438,6 +461,7 @@ case "$cmd" in
     fi
     lancer_migrations
     noter_version
+    signaler_recompiler
     succes "Mise à jour terminée — $(version_courte)"
     if ((SAUTES > 0)); then
       echo "  $SAUTES module(s) sans changement sauté(s). Tout relancer : foyer update --tout"
@@ -549,16 +573,30 @@ case "$cmd" in
     fi
     succes "$(t "Hub redémarré.")"
     ;;
+  recompiler)
+    command -v checkrebuild >/dev/null || pacman_installer rebuild-detector
+    etrangers="$(a_recompiler | awk '$1 == "foreign" { print $2 }')"
+    if [[ -z "$etrangers" ]]; then
+      succes "$(t "Rien à recompiler.")"
+      exit 0
+    fi
+    info "$(t "À recompiler :") $(tr '\n' ' ' <<<"$etrangers")"
+    # shellcheck disable=SC2086
+    yay -S --rebuild --noconfirm --answerdiff None --answerclean None $etrangers \
+      || erreur "$(t "Recompilation incomplète : relance « foyer recompiler », ou voir yay -S --rebuild <paquet>.")"
+    reste="$(a_recompiler | awk '$1 == "foreign" { print $2 }' | tr '\n' ' ')"
+    if [[ -z "${reste// }" ]]; then succes "$(t "Recompilé.")"; else avertir "$(t "Encore signalés :") $reste"; fi
+    ;;
   mesure|mesurer)
     shift
     exec python3 "$FOYER_DIR/bin/foyer-mesure" "$@"
     ;;
   aide|-h|--help|help)
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     ;;
   *)
     printf '%s « %s »\n\n' "$(t "Commande inconnue :")" "$cmd" >&2
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     exit 1
     ;;
 esac

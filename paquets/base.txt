@@ -44,3 +44,4 @@ wireplumber
 pamixer
 alsa-utils
 sof-firmware
+rebuild-detector
