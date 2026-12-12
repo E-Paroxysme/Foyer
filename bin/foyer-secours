@@ -51,6 +51,53 @@ mettre_de_cote() {
   fi
 }
 
+# Revenir à l'état d'un instantané (snapper) depuis le système en marche, même
+# en console. snapper ne couvre que la racine : /boot (partition à part) garde
+# le noyau le plus récent. On remet donc dans /boot le noyau qui correspond aux
+# modules revenus (/usr/lib/modules/<version>/vmlinuz, comme le fait pacman),
+# puis on refait les images de démarrage et le menu.
+revenir_instantane() {
+  if ! command -v snapper >/dev/null; then
+    echo "  Instantanés non installés sur cette machine."; return
+  fi
+  sudo snapper -c root list 2>/dev/null | tail -14
+  echo
+  echo "  Repère la ligne « pre » de la mise à jour qui pose problème (colonne"
+  echo "  Description : la commande pacman) et donne son numéro."
+  local n
+  printf '  Numéro (Entrée pour annuler) : '; read -r n
+  [[ "$n" =~ ^[0-9]+$ ]] || { echo "  Annulé."; return; }
+  sudo snapper --csvout -c root list --columns number 2>/dev/null | grep -qx "$n" \
+    || { echo "  Pas d'instantané $n."; return; }
+  echo
+  echo "  Tous les fichiers du système modifiés depuis l'instantané $n vont revenir à"
+  echo "  leur état d'alors (paquets, réglages système)."
+  if findmnt -n /home >/dev/null 2>&1; then
+    echo "  Tes fichiers personnels (/home, à part) ne sont pas touchés."
+  else
+    echo "  !! /home n'est pas à part sur cette machine : tes fichiers personnels"
+    echo "  !! reviendraient AUSSI à cet état. Sauvegarde-les d'abord."
+  fi
+  echo "  Un instantané de l'état actuel est pris avant, pour pouvoir annuler ce retour."
+  confirmer "Revenir à l'instantané $n ?" || { echo "  Annulé."; return; }
+  sudo snapper -c root create -d "foyer secours : avant retour à $n" || { echo "  Instantané impossible : rien n'a été fait."; return; }
+  if ! sudo snapper -c root undochange "$n..0"; then
+    echo "  Le retour a échoué en partie : photographie l'écran (rapport : 1)."; return
+  fi
+  local d base
+  for d in /usr/lib/modules/*/; do
+    [[ -f "$d/pkgbase" && -f "$d/vmlinuz" ]] || continue
+    base="$(<"$d/pkgbase")"
+    sudo install -m 644 "$d/vmlinuz" "/boot/vmlinuz-$base" && echo "  noyau $base : $(basename "$d")"
+  done
+  echo "  Images de démarrage…"
+  sudo mkinitcpio -P >/dev/null 2>&1 || echo "  !! mkinitcpio a signalé une erreur (sudo mkinitcpio -P pour voir)."
+  sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "  !! grub-mkconfig a échoué."
+  echo
+  gras "  Retour fait. Redémarre (0) pour en profiter."
+  echo "  Pour l'annuler : refais 9 avec l'instantané « foyer secours : avant retour à $n »."
+}
+
 while true; do
   clear
   gras "  FOYER — SECOURS"
@@ -92,17 +139,7 @@ while true; do
     6) "$FOYER_DIR/bin/foyer" rollback; pause ;;
     7) if command -v nmtui >/dev/null; then nmtui connect; else nmcli device wifi list; fi ;;
     8) "$FOYER_DIR/bin/foyer" update; pause ;;
-    9)
-      if command -v snapper >/dev/null; then
-        sudo snapper -c root list 2>/dev/null | tail -12
-        echo
-        echo "  Pour démarrer sur un de ces états : redémarre, appuie sur Échap pendant le"
-        echo "  démarrage, puis « Arch Linux snapshots » et choisis l'état d'avant le problème."
-        echo "  (Cet état est en lecture seule : si tout marche ainsi, on le rendra définitif.)"
-      else
-        echo "  Instantanés non installés sur cette machine."
-      fi
-      pause ;;
+    9) revenir_instantane; pause ;;
     0) confirmer "Redémarrer maintenant ?" && systemctl reboot ;;
     q|Q) exit 0 ;;
   esac

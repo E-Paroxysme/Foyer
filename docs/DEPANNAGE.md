@@ -27,14 +27,18 @@ l'écran de connexion texte prend le relais tout seul.
    dernier démarrage qui a marché. Si ça démarre, lance `foyer update`.
 3. **Options avancées › linux-lts** (noyau de secours) : si ça démarre, c'est le
    noyau ou un pilote.
-4. **Arch Linux snapshots** › l'instantané d'avant la mise à jour : tout le
-   système tel qu'il était (snapper en prend un avant et après chaque
-   installation). On travaille normalement, mais les changements sont perdus
-   à l'extinction (couche en mémoire par-dessus l'instantané) : c'est fait pour
-   travailler en attendant et récupérer des fichiers. Pour revenir durablement
-   à cet état, depuis le système normal (même en console, Ctrl+Alt+F3) :
-   `snapper -c root list` pour le numéro N, puis
-   `sudo snapper -c root undochange N..0` et redémarrer.
+4. **Revenir à l'état d'avant la mise à jour** (snapper prend un instantané
+   avant et après chaque installation de paquets) : depuis le système, même en
+   console (Ctrl+Alt+F3), `foyer secours` › **9**. On choisit l'instantané
+   « pre » de la mise à jour fautive ; Foyer en prend un de l'état actuel
+   (pour annuler), revient en arrière, remet dans /boot le noyau qui va avec,
+   refait les images de démarrage et le menu. Puis redémarrer.
+   Si même la console ne s'ouvre pas : **Arch Linux snapshots** dans le menu
+   de démarrage. Avec une image de démarrage « udev », on y travaille
+   normalement (couche en mémoire, perdue à l'extinction). Avec une image
+   « systemd » (le cas avec Plymouth et le déverrouillage du disque de Foyer),
+   l'instantané reste en lecture seule : le bureau peut ne pas s'ouvrir, mais
+   la console devrait suffire pour récupérer des fichiers (non testé ici).
 5. Un logiciel ne se lance plus après une mise à jour (bibliothèque
    manquante) : `foyer recompiler` (`foyer verifier` le signale).
 
