@@ -1,0 +1,9 @@
+# Géré par Foyer : le hub ne redémarre plus (plantages répétés). Les
+# notifications passent d'habitude par le hub : on lance mako pour pouvoir
+# prévenir, avec la marche à suivre.
+[Unit]
+Description=Foyer : prévenir que le hub ne démarre plus
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'command -v mako >/dev/null && { pgrep -x mako >/dev/null || setsid -f mako; sleep 1; }; notify-send -u critical -a Foyer "Le hub ne démarre plus" "Super+Espace : lanceur de secours. Dans un terminal : foyer hub pour réessayer, foyer-secours pour dépanner."'

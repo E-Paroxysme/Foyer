@@ -6,7 +6,9 @@ hl.on("hyprland.start", function()
 	-- (après une mise à jour d'Hyprland, foyer-barres propose de les recompiler)
 	hl.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-barres")
 	-- Hub Foyer (Quickshell)
-	hl.exec_cmd("uwsm app -s b -- " .. os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-hub")
+	-- Hub : service systemd (relancé s'il plante) ; sans le service (pas encore
+	-- installé), lancement direct comme avant.
+	hl.exec_cmd("systemctl --user start foyer-hub.service || uwsm app -s b -- " .. os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-hub")
 	-- Notifications : gérées par la pastille du hub (mako ne démarre qu'en secours)
 	hl.exec_cmd("uwsm app -s b -t service -- hypridle")
 	-- Éclairage nocturne (horaires réglés dans le hub : ~/.config/hypr/hyprsunset.conf)

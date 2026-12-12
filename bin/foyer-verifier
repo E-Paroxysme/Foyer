@@ -83,6 +83,7 @@ service NetworkManager.service "réseau"
 service ufw.service "pare-feu"
 service earlyoom.service "mémoire pleine (earlyoom)"
 service foyer-memoire.service "avertissement mémoire pleine" --user
+service foyer-hub.service "hub (relancé s'il plante)" --user
 if sudo -n smartctl --scan 2>/dev/null | grep -q '^/dev'; then service smartd.service "surveillance des disques"; else note "disques sans SMART (machine virtuelle ?)"; fi
 service fwupd-refresh.timer "micrologiciels (vérification)" "" facultatif
 service reflector.timer "miroirs (chaque semaine)"

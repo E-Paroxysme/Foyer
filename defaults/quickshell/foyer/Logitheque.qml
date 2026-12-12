@@ -89,25 +89,58 @@ Item {
             chercheur.running = true;
         }
     }
+    // Installations et retraits : confiés à foyer-taches (une unité systemd par
+    // tâche). Ils continuent si le hub plante ou redémarre ; l'état affiché ici
+    // est relu dans la liste des tâches, donc retrouvé au retour du hub.
+    readonly property string outilTaches: Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-taches"
+    property var taches: []
+    property var vues: ({})             // tâches finies dont le résultat est déjà affiché
+    function idTache(verbe, a) { return "logitheque:" + verbe + ":" + cle(a); }
     Process {
-        id: travail
-        property var app: null
-        stderr: StdioCollector { id: erreurs }
-        onExited: code => {
-            const a = travail.app;
-            const k = logi.cle(a);
-            if (code === 0) {
-                const e = Object.assign({}, logi.etats);
-                e[k] = logi.action === "installer";
-                logi.etats = e;
-                logi.message = (logi.action === "installer" ? "« " + a.nom + Langue.t(" » est installé : il est dans les applications.") : "« " + a.nom + Langue.t(" » est retiré."));
-                Quickshell.execDetached(["notify-send", "-a", "Logithèque", logi.action === "installer" ? "Application installée" : "Application retirée", a.nom]);
-            } else {
-                const l = erreurs.text.trim().split("\n");
-                logi.message = Langue.t("Échec : ") + (l[l.length - 1] || Langue.t("mot de passe refusé ou réseau indisponible."));
+        id: lireTaches
+        command: [logi.outilTaches, "liste"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { logi.taches = JSON.parse(text); } catch (e) { return; }
+                logi.suivreTaches();
             }
-            logi.occupe = "";
         }
+    }
+    Timer {
+        // Relecture rapide pendant une tâche, sinon à l'ouverture seulement
+        interval: 1500
+        repeat: true
+        running: logi.actif && logi.occupe !== ""
+        onTriggered: if (!lireTaches.running) lireTaches.running = true
+    }
+    onActifChanged: if (actif && !lireTaches.running) lireTaches.running = true
+    function suivreTaches() {
+        let enCours = "", verbe = "";
+        const e = Object.assign({}, etats), v = Object.assign({}, vues);
+        let change = false;
+        for (const t of taches) {
+            const m = /^logitheque:(installer|retirer):(.+)$/.exec(t.id || "");
+            if (!m) continue;
+            if (t.etat === "en-attente" || t.etat === "en-cours") {
+                if (enCours === "") { enCours = m[2]; verbe = m[1]; }
+                continue;
+            }
+            const marque = t.id + "@" + (t.fin || 0);
+            if (v[marque]) continue;
+            v[marque] = true;
+            change = true;
+            // Résultat récent (moins de 10 min) : on l'affiche une fois
+            if (Date.now() / 1000 - (t.fin || 0) > 600) continue;
+            if (t.etat === "finie") {
+                e[m[2]] = m[1] === "installer";
+                message = m[1] === "installer" ? "« " + t.nom + Langue.t(" » est installé : il est dans les applications.") : "« " + t.nom + Langue.t(" » est retiré.");
+            } else if (t.etat === "echec" || t.etat === "interrompue") {
+                message = Langue.t("Échec : ") + (t.erreur || (t.etat === "interrompue" ? Langue.t("installation interrompue (extinction ?).") : Langue.t("mot de passe refusé ou réseau indisponible.")));
+            }
+        }
+        if (change) { etats = e; vues = v; }
+        occupe = enCours;
+        action = verbe;
     }
     function lancer(verbe, a) {
         if (occupe !== "")
@@ -116,10 +149,12 @@ Item {
         occupe = cle(a);
         message = (verbe === "installer" ? Langue.t("Installation de « ") : Langue.t("Retrait de « ")) + a.nom + Langue.t(" »… (le mot de passe peut être demandé)");
         if (verbe === "installer" && a.compile === true)
-            message = Langue.t("Compilation de « ") + a.nom + Langue.t(" » sur cette machine : souvent de 10 à 40 minutes, processeur à fond. Le hub peut être fermé, mais pas redémarré. Le mot de passe peut être demandé au début et à la fin.");
-        travail.app = a;
-        travail.command = [outil, verbe, a.source, a.id];
-        travail.running = true;
+            message = Langue.t("Compilation de « ") + a.nom + Langue.t(" » sur cette machine : souvent de 10 à 40 minutes, processeur à fond. Tu peux fermer ou redémarrer le hub, ça continue. Le mot de passe peut être demandé au début et à la fin.");
+        Quickshell.execDetached([outilTaches, "lancer", "--id", idTache(verbe, a),
+            "--titre", (verbe === "installer" ? Langue.t("Installer « ") : Langue.t("Retirer « ")) + a.nom + Langue.t(" »"),
+            "--nom", a.nom,
+            "--notifier", verbe === "installer" ? Langue.t("Application installée") : Langue.t("Application retirée"),
+            "--", outil, verbe, a.source, a.id]);
     }
 
     // Clignotement des LED pendant une action

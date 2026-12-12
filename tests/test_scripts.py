@@ -336,6 +336,45 @@ class PressePapier(DossierPerso):
         self.assertEqual(json.loads(self.outil("liste").stdout)["epingles"], [])
 
 
+class Taches(DossierPerso):
+    """foyer-taches : une tâche tourne hors de qui l'a lancée, son état et sa
+    sortie restent lisibles, un échec garde la dernière ligne d'erreur, une
+    tâche dont le processus a disparu est marquée interrompue."""
+
+    def outil(self, *a):
+        # PATH sans systemd-run ni notify-send : processus détaché, pas de notification
+        return subprocess.run([sys.executable, str(BIN / "foyer-taches"), *a], env=self.env, capture_output=True, text=True)
+
+    def attendre(self, ident, secondes=10):
+        import time
+        fin = time.time() + secondes
+        while time.time() < fin:
+            for t in json.loads(self.outil("liste").stdout):
+                if t["id"] == ident and t["etat"] not in ("en-attente", "en-cours"):
+                    return t
+            time.sleep(0.1)
+        self.fail("tâche jamais finie")
+
+    def test_reussite(self):
+        self.outil("lancer", "--id", "essai:ok", "--titre", "Essai", "--nom", "truc", "--", "sh", "-c", "echo bonjour")
+        t = self.attendre("essai:ok")
+        self.assertEqual((t["etat"], t["code"], t["nom"]), ("finie", 0, "truc"))
+        self.assertIn("bonjour", self.outil("journal", "essai:ok").stdout)
+
+    def test_echec(self):
+        self.outil("lancer", "--id", "essai:ko", "--titre", "Essai", "--", "sh", "-c", "echo 'paquet introuvable' >&2; exit 3")
+        t = self.attendre("essai:ko")
+        self.assertEqual((t["etat"], t["code"]), ("echec", 3))
+        self.assertEqual(t["erreur"], "paquet introuvable")
+
+    def test_interrompue(self):
+        d = self.home / ".local/state/foyer/taches"
+        d.mkdir(parents=True)
+        (d / "essai_mort.json").write_text(json.dumps({"id": "essai:mort", "titre": "x", "etat": "en-cours", "debut": 1, "pid": 999999}))
+        t = [t for t in json.loads(self.outil("liste").stdout) if t["id"] == "essai:mort"][0]
+        self.assertEqual(t["etat"], "interrompue")
+
+
 class Bureaux(DossierPerso):
     """foyer-bureaux avec un faux hyprctl : passer un bureau en flottant rend
     ses fenêtres flottantes, revenir en tuiles ne range que celles que Foyer

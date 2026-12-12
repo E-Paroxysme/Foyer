@@ -535,15 +535,18 @@ case "$cmd" in
     succes "$(t "Langue de l'interface") : $2"
     ;;
   hub)
-    # Une installation lancée depuis la Logithèque tourne dans le hub : le
-    # redémarrer l'arrêterait (une compilation AUR perdue, par exemple).
-    if pgrep -f "foyer-logitheque (installer|retirer)" >/dev/null; then
-      erreur "$(t "Une installation de la Logithèque est en cours : attends qu'elle finisse.")"
+    # Les installations de la Logithèque tournent hors du hub (foyer-taches) :
+    # le redémarrer ne les interrompt plus.
+    if systemctl --user cat foyer-hub.service >/dev/null 2>&1; then
+      pkill -f "qs -c foyer" 2>/dev/null || true   # ancien hub lancé hors du service
+      systemctl --user reset-failed foyer-hub.service 2>/dev/null || true
+      systemctl --user restart foyer-hub.service
+    else
+      pkill -f "qs -c foyer" || true
+      sleep 0.5
+      # Détaché du terminal : fermer le terminal ou Ctrl+C ne touche pas au hub.
+      setsid -f uwsm app -s b -- "$FOYER_DIR/bin/foyer-hub" >/dev/null 2>&1 </dev/null
     fi
-    pkill -f "qs -c foyer" || true
-    sleep 0.5
-    # Détaché du terminal : fermer le terminal ou Ctrl+C ne touche pas au hub.
-    setsid -f uwsm app -s b -- "$FOYER_DIR/bin/foyer-hub" >/dev/null 2>&1 </dev/null
     succes "$(t "Hub redémarré.")"
     ;;
   mesure|mesurer)

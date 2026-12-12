@@ -2315,7 +2315,9 @@ Item {
                     titre: Langue.t("Redémarrer le hub")
                     valeur: Langue.t("S'il est figé ou n'affiche plus quelque chose")
                     bouton: Langue.t("Redémarrer")
-                    onAction: { reglages.fermer(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec foyer hub"]); }
+                    // Le service systemd relance le hub (la commande part du hub lui-même : elle
+                    // doit confier le redémarrage à systemd, pas tuer le hub puis le relancer).
+                    onAction: { reglages.fermer(); Quickshell.execDetached(["sh", "-c", "systemctl --user restart foyer-hub.service || systemd-run --user --quiet --collect foyer hub"]); }
                 }
             }
             Etiquette { texte: Langue.t("Instantanés Btrfs"); Layout.topMargin: 6 }

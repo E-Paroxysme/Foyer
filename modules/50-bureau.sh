@@ -93,6 +93,11 @@ bloc_path() {
 }
 bloc_path "$FOYER_CONFIG/uwsm/env"
 bloc_path "$HOME/.bashrc"
+# Le hub en service systemd utilisateur : relancé tout seul s'il plante
+# (defaults/systemd/foyer-hub.service, démarré par demarrage.lua).
+deposer "$FOYER_DIR/defaults/systemd/foyer-hub.service" "$FOYER_CONFIG/systemd/user/foyer-hub.service"
+deposer "$FOYER_DIR/defaults/systemd/foyer-hub-echec.service" "$FOYER_CONFIG/systemd/user/foyer-hub-echec.service"
+systemctl --user daemon-reload 2>/dev/null || true
 # Applis Flatpak Electron limitées à X11 (Arduino IDE…) : sans ça, elles
 # tentent Wayland et quittent aussitôt (voir foyer-logitheque).
 if command -v flatpak >/dev/null; then

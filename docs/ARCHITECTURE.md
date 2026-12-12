@@ -87,6 +87,15 @@ Morceaux sortis de Hub.qml (chacun reçoit le hub par `hub: soiMeme` : écrire
 `TiroirEdition`, `ReperesGlisser`, `MenuHub`, `ModFenetres`, `ModAtelier`, et les
 modules `Mod*.qml`. Prochains candidats : en-tête, recherche, touches, musique.
 
+**Le hub ne porte pas les tâches longues.** Il tourne en service systemd
+utilisateur (`foyer-hub.service`, relancé s'il plante ; après 5 plantages en
+2 minutes, `foyer-hub-echec.service` prévient). Les installations et retraits de
+la Logithèque passent par `bin/foyer-taches` : une unité systemd par tâche, une
+tâche à la fois, état et sortie dans `~/.local/state/foyer/taches/`. Le hub ne
+fait que lancer et relire la liste : une installation continue si le hub
+redémarre, et il retrouve où elle en est. Toute nouvelle action longue
+(plus de quelques secondes) doit passer par `foyer-taches`.
+
 **Écran de connexion** : `defaults/greeter/shell.qml` dans `cage`, lancé par
 `foyer-greeter` (greetd). Il lance la session par `uwsm start hyprland-uwsm.desktop`
 directement (voir `tests/banc/greeter.py`).
@@ -100,10 +109,13 @@ par `ERREURS 0`.
 
 ## Fichiers d'état
 
+Détail fichier par fichier, et règles pour en ajouter : [FICHIERS.md](FICHIERS.md).
+
 | Où | Quoi |
 |---|---|
 | `~/.config/foyer/` | choix et réglages de la personne (jamais écrasés) |
-| `~/.local/state/foyer/` | journal, empreintes, versions, traces du démarrage |
+| `~/.local/state/foyer/` | journal, empreintes, versions, tâches, fichiers fabriqués (`genere/`) |
+| `$XDG_RUNTIME_DIR/foyer/` | fichiers de la session en cours |
 | `/usr/share/foyer/`, `/usr/local/lib/foyer/` | greeter, alerte disque (installés par les modules) |
 
 ## Langues

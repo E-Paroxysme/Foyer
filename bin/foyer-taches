@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Tâches longues (installations de la Logithèque…) lancées hors
+# du hub : chacune tourne dans sa propre unité systemd utilisateur, si bien
+# qu'elle continue si le hub plante ou redémarre, et le hub retrouve son état
+# en relisant la liste. Les tâches passent une par une (verrou) : deux
+# installations ne se marchent pas dessus.
+#
+#   foyer-taches lancer --id ID --titre TITRE [--notifier TEXTE_OK] [--nom NOM] -- commande…
+#                                (NOM : ce sur quoi porte la tâche, rendu tel quel dans la liste)
+#   foyer-taches liste           JSON : tâches récentes, la plus récente d'abord
+#   foyer-taches journal ID      sortie de la tâche (dernières lignes)
+#   foyer-taches executer ID -- commande…   (interne : lancé par systemd-run)
+#
+# État dans ~/.local/state/foyer/taches/ : ID.json (titre, état, dates, code)
+# et ID.log (sortie). Les tâches de plus de 7 jours sont oubliées.
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DOSSIER = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "foyer" / "taches"
+VERROU = DOSSIER / ".verrou"
+GARDER = 7 * 24 * 3600
+
+
+def nom_fichier(ident):
+    """Identifiant libre (« logitheque:aur:handy ») → nom de fichier sûr."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", ident)[:120]
+
+
+def ecrire(ident, etat):
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    f = DOSSIER / (nom_fichier(ident) + ".json")
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(etat, ensure_ascii=False) + "\n")
+    tmp.replace(f)
+
+
+def lire(ident):
+    try:
+        return json.loads((DOSSIER / (nom_fichier(ident) + ".json")).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def vivante(e):
+    """Une tâche « en cours » dont le processus a disparu (machine éteinte
+    pendant l'installation…) est marquée interrompue."""
+    if e.get("etat") not in ("en-attente", "en-cours"):
+        return e
+    pid = e.get("pid")
+    if pid:
+        try:
+            os.kill(pid, 0)
+            return e
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            return e
+    elif time.time() - e.get("debut", 0) < 30:
+        return e                    # vient d'être lancée : le processus démarre
+    e = dict(e, etat="interrompue", fin=time.time())
+    ecrire(e["id"], e)
+    return e
+
+
+def cmd_lancer(a):
+    if not a.commande:
+        sys.exit("foyer-taches : commande manquante")
+    e = lire(a.id)
+    if e and vivante(e)["etat"] in ("en-attente", "en-cours"):
+        print(json.dumps(e, ensure_ascii=False))
+        return                       # déjà en route : on ne la double pas
+    ecrire(a.id, {"id": a.id, "titre": a.titre, "etat": "en-attente", "debut": time.time(),
+                  "notifier": a.notifier or "", "nom": a.nom or ""})
+    (DOSSIER / (nom_fichier(a.id) + ".log")).write_text("")
+    soi = os.path.abspath(__file__)
+    interne = [sys.executable, soi, "executer", a.id, "--", *a.commande]
+    if shutil.which("systemd-run"):
+        unite = "foyer-tache-" + nom_fichier(a.id).replace("_", "-").replace(".", "-") + "-" + str(int(time.time()))
+        r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--unit", unite,
+                            "--description", a.titre, *interne], capture_output=True, text=True)
+        if r.returncode == 0:
+            return
+    # Sans systemd utilisateur : processus détaché (survit aussi au hub)
+    subprocess.Popen(interne, start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_executer(a):
+    e = lire(a.id) or {"id": a.id, "titre": a.id, "debut": time.time()}
+    e.update(etat="en-attente", pid=os.getpid())
+    ecrire(a.id, e)
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    with open(VERROU, "w") as v:
+        fcntl.flock(v, fcntl.LOCK_EX)          # une tâche à la fois
+        e.update(etat="en-cours", commence=time.time())
+        ecrire(a.id, e)
+        with open(DOSSIER / (nom_fichier(a.id) + ".log"), "a") as journal:
+            code = subprocess.run(a.commande, stdin=subprocess.DEVNULL, stdout=journal,
+                                  stderr=subprocess.STDOUT).returncode
+    e.update(etat="finie" if code == 0 else "echec", code=code, fin=time.time())
+    if code != 0:
+        lignes = [l for l in journal_lignes(a.id) if l.strip()]
+        e["erreur"] = lignes[-1][:300] if lignes else ""
+    ecrire(a.id, e)
+    if shutil.which("notify-send"):
+        titre = e.get("titre") or a.id
+        if code == 0:
+            subprocess.run(["notify-send", "-a", "Foyer", e.get("notifier") or titre, titre])
+        else:
+            subprocess.run(["notify-send", "-a", "Foyer", "-u", "critical", "Échec : " + titre, e.get("erreur", "")])
+    sys.exit(code)
+
+
+def journal_lignes(ident):
+    try:
+        return (DOSSIER / (nom_fichier(ident) + ".log")).read_text(errors="replace").splitlines()
+    except OSError:
+        return []
+
+
+def cmd_liste(_a):
+    taches = []
+    if DOSSIER.is_dir():
+        maintenant = time.time()
+        for f in DOSSIER.glob("*.json"):
+            try:
+                e = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            if e.get("etat") not in ("en-attente", "en-cours") and maintenant - e.get("fin", e.get("debut", 0)) > GARDER:
+                f.unlink(missing_ok=True)
+                f.with_suffix(".log").unlink(missing_ok=True)
+                continue
+            taches.append(vivante(e))
+    taches.sort(key=lambda e: e.get("debut", 0), reverse=True)
+    print(json.dumps(taches[:30], ensure_ascii=False))
+
+
+def cmd_journal(a):
+    print("\n".join(journal_lignes(a.id)[-a.lignes:]))
+
+
+def main():
+    p = argparse.ArgumentParser(prog="foyer-taches")
+    s = p.add_subparsers(dest="cmd", required=True)
+    l = s.add_parser("lancer")
+    l.add_argument("--id", required=True)
+    l.add_argument("--titre", required=True)
+    l.add_argument("--notifier", default="")
+    l.add_argument("--nom", default="")
+    l.add_argument("commande", nargs=argparse.REMAINDER)
+    x = s.add_parser("executer")
+    x.add_argument("id")
+    x.add_argument("commande", nargs=argparse.REMAINDER)
+    s.add_parser("liste")
+    j = s.add_parser("journal")
+    j.add_argument("id")
+    j.add_argument("--lignes", type=int, default=40)
+    a = p.parse_args()
+    if hasattr(a, "commande") and a.commande and a.commande[0] == "--":
+        a.commande = a.commande[1:]
+    {"lancer": cmd_lancer, "executer": cmd_executer, "liste": cmd_liste, "journal": cmd_journal}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
