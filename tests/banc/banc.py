@@ -2,7 +2,7 @@
 """Banc d'essai Foyer : charge l'interface Quickshell avec des modules factices
 et prend des captures. Usage : banc.py [theme] [scenario...]
 
-Scénarios : accueil · vue:<nom> · appel:objet.methode[:arg] · lire:objet.prop ·
+Scénarios : accueil · vue:<nom> · touche:Down|Return|Shift+Right… · appel:objet.methode[:arg] · lire:objet.prop ·
 cap:objet=nom · obj:fenetre/objectName.prop=json · vprop:vueX.prop=json ·
 appelobj:fenetre/objectName.methode · prop:objet.nom=json · attente:ms · audit
 Variables : LANGUE=en, DISPOSITION=fichier.json (disposition du hub imposée),
@@ -153,6 +153,18 @@ for sc in scenarios:
             o = fenetre(fen).contentItem().findChild(QO, nomobj)
             QMetaObject.invokeMethod(o, meth, Qt.DirectConnection)
         plus_tard(t, run); t += 900
+    elif sc.startswith('touche:'):
+        # touche:Down, touche:Return, touche:Shift+Right… (clavier simulé dans le hub)
+        def appuyer(nom=sc[7:]):
+            from PySide6.QtTest import QTest
+            from PySide6.QtCore import Qt
+            *mods, cle = nom.split('+')
+            m = Qt.KeyboardModifier.NoModifier
+            for x in mods:
+                m |= getattr(Qt.KeyboardModifier, x + 'Modifier')
+            f = fenetre('hub')
+            QTest.keyClick(f, getattr(Qt.Key, 'Key_' + cle), m)
+        plus_tard(t, appuyer); t += 250
     elif sc.startswith('attente:'):
         t += int(sc[8:])
     elif sc.startswith('vprop:'):

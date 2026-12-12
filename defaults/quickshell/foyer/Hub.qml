@@ -911,174 +911,27 @@ PanelWindow {
     // Rien ne change à la souris. Au clavier : flèches = choisir un module ;
     // Entrée = le prendre (flèches = le déplacer, Maj+←/→ = plus ou moins large,
     // + / − = plus ou moins haut), Entrée ou Échap = le poser ; Suppr = tiroir.
-    property string choisiClavier: ""
-    property bool tenuClavier: false
-    function clavierEdition(sens, mods) {
-        const liste = Disposition.ordre(disp).filter(c => modules[c] && modules[c].visible);
-        if (!liste.length)
-            return true;
-        if (choisiClavier === "" || liste.indexOf(choisiClavier) < 0) {
-            choisiClavier = liste[0];
-            tenuClavier = false;
-            return true;
-        }
-        if (tenuClavier) {
-            const t = tailleDe(choisiClavier);
-            if ((mods & Qt.ShiftModifier) && (sens === "g" || sens === "d"))
-                changerTaille(choisiClavier, t.h, t.l + (sens === "d" ? 1 : -1), true);
-            else
-                appliquer(Disposition.deplacer(disp, choisiClavier, sens), true);
-            return true;
-        }
-        // Choisir : ←/→ dans l'ordre de lecture, ↑/↓ d'une ligne à l'autre
-        const i = liste.indexOf(choisiClavier);
-        if (sens === "g" || sens === "d") {
-            choisiClavier = liste[Math.max(0, Math.min(liste.length - 1, i + (sens === "d" ? 1 : -1)))];
-        } else {
-            const r = disp.rangees.findIndex(x => x.indexOf(choisiClavier) >= 0);
-            for (let k = r + (sens === "b" ? 1 : -1); k >= 0 && k < disp.rangees.length; k += (sens === "b" ? 1 : -1)) {
-                const cible = disp.rangees[k].find(c => liste.indexOf(c) >= 0);
-                if (cible) {
-                    choisiClavier = cible;
-                    break;
-                }
-            }
-        }
-        const m = modules[choisiClavier];
-        if (m)
-            defileur.contentY = Math.max(0, Math.min(defileur.contentHeight - defileur.height, m.y + zoneModules.y - 60));
-        return true;
+    // Navigation au clavier et édition au clavier : ClavierHub.qml
+    ClavierHub {
+        id: clavier
+        hub: soiMeme
     }
-    function toucheEdition(event) {
-        if (!edition || choisiClavier === "")
-            return false;
-        const t = tailleDe(choisiClavier);
-        if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
-            changerTaille(choisiClavier, t.h + 1, t.l, true);
-            return true;
-        }
-        if (event.key === Qt.Key_Minus) {
-            changerTaille(choisiClavier, t.h - 1, t.l, true);
-            return true;
-        }
-        return false;
-    }
-
-    function bas() {
-        if (edition)
-            return clavierEdition("b", 0);
-        if (enRecherche) {
-            selection = Math.min(selection + 1, resultats.length - 1);
-            return;
-        }
-        const nT = nbTuiles, nF = afficherFenetres ? fenetresVisibles.length : 0;
-        if (nT + nF === 0)
-            return;
-        if (curseur < 0) {
-            curseur = 0;
-        } else if (curseur < nT) {
-            const ligne = Math.floor(curseur / colonnes);
-            const derniere = Math.floor((nT - 1) / colonnes);
-            if (curseur + colonnes < nT) curseur += colonnes;
-            else if (ligne < derniere) curseur = nT - 1;
-            else if (nF > 0) curseur = nT;
-        } else if (curseur < nT + nF - 1) {
-            curseur++;
-        }
-    }
-
-    function haut() {
-        if (edition)
-            return clavierEdition("h", 0);
-        if (enRecherche) {
-            selection = Math.max(selection - 1, 0);
-            return;
-        }
-        const nT = nbTuiles;
-        if (curseur < 0)
-            return;
-        if (curseur > nT) curseur--;
-        else if (curseur === nT) curseur = nT - 1;
-        else curseur = curseur - colonnes >= 0 ? curseur - colonnes : -1;
-    }
-
-    function lateral(sens, mods) {
-        if (edition)
-            return clavierEdition(sens < 0 ? "g" : "d", mods || 0);
-        if (vue === "calendrier") {
-            vueCalendrier.decaler(sens);
-            return true;
-        }
-        if (enRecherche || curseur < 0 || curseur >= nbTuiles)
-            return false;
-        curseur = Math.max(0, Math.min(nbTuiles - 1, curseur + sens));
-        return true;
-    }
-
-    function valider() {
-        if (edition) {
-            if (choisiClavier !== "")
-                tenuClavier = !tenuClavier;
-            return;
-        }
-        if (enRecherche) {
-            activer(resultats[selection]);
-        } else if (curseur >= 0 && curseur < nbTuiles) {
-            lancerTuile(tuiles[curseur]);
-            ouvert = false;
-        } else if (curseur >= nbTuiles) {
-            const f = fenetresVisibles[curseur - nbTuiles];
-            if (f) {
-                montrerFenetre(f.fenetre);
-                ouvert = false;
-            }
-        }
-    }
-
-    function fermerChoix() {
-        if (edition) {
-            if (choisiClavier !== "" && !Disposition.CATALOGUE[choisiClavier].fixe) {
-                retirerModule(choisiClavier);
-                choisiClavier = "";
-                tenuClavier = false;
-            }
-            return true;
-        }
-        if (enRecherche || curseur < nbTuiles)
-            return false;
-        const f = fenetresVisibles[curseur - nbTuiles];
-        if (f)
-            f.fenetre.close();
-        return true;
-    }
-
-    function echap() {
-        if (bulleRapide.visible) {
-            bulleRapide.fermer();
-            return;
-        }
-        if (menuHub.visible) {
-            menuHub.visible = false;
-            return;
-        }
-        if (edition) {
-            if (tenuClavier)
-                tenuClavier = false;        // poser le module tenu
-            else
-                actionEdition("terminer");
-            return;
-        }
-        if (["applications", "mixeur", "radio", "calculatrice", "meteo", "logitheque", "pressepapier"].includes(vue)) {
-            vue = "accueil";
-            recherche.forceActiveFocus();
-        }
-        else if (vue === "reglages")
-            vueReglages.retour();
-        else if (vue === "calendrier")
-            vue = "accueil";
-        else
-            ouvert = false;
-    }
+    property alias choisiClavier: clavier.choisiClavier
+    property alias tenuClavier: clavier.tenuClavier
+    function clavierEdition(sens, mods) { return clavier.clavierEdition(sens, mods); }
+    function toucheEdition(event) { return clavier.toucheEdition(event); }
+    function bas() { return clavier.bas(); }
+    function haut() { return clavier.haut(); }
+    // (pas « lateral » : c'est déjà le nom de la propriété « hub sur un côté »)
+    function flecheLaterale(sens, mods) { return clavier.lateral(sens, mods); }
+    function valider() { return clavier.valider(); }
+    function fermerChoix() { return clavier.fermerChoix(); }
+    function echap() { return clavier.echap(); }
+    readonly property var bulleRapideItem: bulleRapide
+    readonly property var defileurItem: defileur
+    readonly property var menuHubItem: menuHub
+    readonly property var rechercheItem: recherche
+    readonly property var zoneModulesItem: zoneModules
 
     // --- Icônes -------------------------------------------------------------
     function chemin(icone) {
@@ -1428,8 +1281,8 @@ PanelWindow {
                             Keys.onUpPressed: hub.haut()
                             Keys.onTabPressed: hub.bas()
                             Keys.onBacktabPressed: hub.haut()
-                            Keys.onLeftPressed: event => event.accepted = hub.lateral(-1, event.modifiers)
-                            Keys.onRightPressed: event => event.accepted = hub.lateral(1, event.modifiers)
+                            Keys.onLeftPressed: event => event.accepted = hub.flecheLaterale(-1, event.modifiers)
+                            Keys.onRightPressed: event => event.accepted = hub.flecheLaterale(1, event.modifiers)
                             Keys.onPressed: event => {
                                 if (hub.toucheEdition(event))
                                     event.accepted = true;
