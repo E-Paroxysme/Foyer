@@ -82,10 +82,17 @@ def cmd_lancer(a):
     (DOSSIER / (nom_fichier(a.id) + ".log")).write_text("")
     soi = os.path.abspath(__file__)
     interne = [sys.executable, soi, "executer", a.id, "--", *a.commande]
-    if shutil.which("systemd-run"):
+    if shutil.which("systemd-run") and not os.environ.get("FOYER_TACHES_SANS_SYSTEMD"):
         unite = "foyer-tache-" + nom_fichier(a.id).replace("_", "-").replace(".", "-") + "-" + str(int(time.time()))
+        # Une unité systemd ne reçoit pas l'environnement de qui la lance : on
+        # transmet ce dont la tâche a besoin (dossiers, langue, session graphique
+        # pour la fenêtre de mot de passe).
+        transmis = [f"--setenv={k}={os.environ[k]}" for k in (
+            "HOME", "PATH", "LANG", "LC_ALL", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
+            "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS",
+            "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if os.environ.get(k)]
         r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--unit", unite,
-                            "--description", a.titre, *interne], capture_output=True, text=True)
+                            "--description", a.titre, *transmis, *interne], capture_output=True, text=True)
         if r.returncode == 0:
             return
     # Sans systemd utilisateur : processus détaché (survit aussi au hub)

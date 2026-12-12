@@ -342,8 +342,9 @@ class Taches(DossierPerso):
     tâche dont le processus a disparu est marquée interrompue."""
 
     def outil(self, *a):
-        # PATH sans systemd-run ni notify-send : processus détaché, pas de notification
-        return subprocess.run([sys.executable, str(BIN / "foyer-taches"), *a], env=self.env, capture_output=True, text=True)
+        # Processus détaché plutôt qu'une unité systemd (test sans session), sans notification
+        env = dict(self.env, FOYER_TACHES_SANS_SYSTEMD="1")
+        return subprocess.run([sys.executable, str(BIN / "foyer-taches"), *a], env=env, capture_output=True, text=True)
 
     def attendre(self, ident, secondes=10):
         import time
