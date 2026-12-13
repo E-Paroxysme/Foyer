@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Géré par Foyer. Touches de volume : foyer-volume +5 | -5 | muet
+# Pendant une diffusion vers des enceintes Sonos (Metrolist…), elles règlent les
+# enceintes (foyer-sonos) ; sinon, le son du PC, comme avant.
+set -u
+sonos="$(dirname "$(readlink -f "$0")")/foyer-sonos"
+liste="${XDG_RUNTIME_DIR:-/tmp}/foyer/sonos.json"
+# Pas d'enceinte sur ce réseau (recherche récente sans résultat) : on ne lance
+# même pas Python, la touche reste instantanée.
+if [[ -f "$liste" ]] && grep -q '"groupes": \[\]' "$liste" && [[ -n "$(find "$liste" -mmin -15 2>/dev/null)" ]]; then
+  sonos=""
+fi
+essayer() { [[ -n "$sonos" ]] && python3 "$sonos" "$@" --rapide >/dev/null 2>&1; }
+case "${1:-}" in
+  +[0-9]* | -[0-9]*)
+    essayer volume "$1" && exit 0
+    if [[ "$1" == +* ]]; then exec pamixer -i "${1#+}"; else exec pamixer -d "${1#-}"; fi
+    ;;
+  muet)
+    essayer muet && exit 0
+    exec pamixer -t
+    ;;
+  *) echo "Usage : foyer-volume +5|-5|muet" >&2; exit 2 ;;
+esac

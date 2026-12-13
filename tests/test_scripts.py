@@ -234,6 +234,83 @@ class ReseauxConfiance(unittest.TestCase):
             self.assertEqual(r.returncode, 0)
 
 
+class Sonos(unittest.TestCase):
+    """foyer-sonos : ne règle que le groupe qui joue la musique du PC."""
+    def setUp(self):
+        sys.path.insert(0, str(RACINE / "tests"))
+        from faux_sonos import FauxSonos
+        self.FauxSonos = FauxSonos
+        self.dossier = tempfile.TemporaryDirectory()
+        d = self.dossier.name
+        self.faux_bin = os.path.join(d, "bin"); os.makedirs(self.faux_bin)
+        # Lecteur du PC (MPRIS) et adresses : simulés ; qs (pastille) : noté
+        self.ecrire("playerctl", 'echo "$TITRE_PC"')
+        self.ecrire("ip", "echo '2: wlo1    inet 192.0.2.10/24 brd 192.0.2.255 scope global wlo1'")
+        self.ecrire("qs", 'echo "$@" >> ' + os.path.join(d, "qs.log"))
+        self.addCleanup(self.dossier.cleanup)
+
+    def ecrire(self, nom, corps):
+        with open(os.path.join(self.faux_bin, nom), "w") as f:
+            f.write("#!/bin/sh\n" + corps + "\n")
+        os.chmod(os.path.join(self.faux_bin, nom), 0o755)
+
+    def lancer(self, enceinte, *args, titre="Bohemian Rhapsody"):
+        env = dict(os.environ, PATH=self.faux_bin + ":" + os.environ["PATH"], XDG_RUNTIME_DIR=self.dossier.name,
+                   FOYER_SONOS_HOTES=enceinte.hote, TITRE_PC=titre)
+        return subprocess.run([sys.executable, str(BIN / "foyer-sonos"), *args], env=env, capture_output=True, text=True)
+
+    def test_volume_pendant_diffusion(self):
+        e = self.FauxSonos(source="http://198.51.100.7/autre")   # flux venu d'ailleurs, même titre
+        self.addCleanup(e.fermer)
+        r = self.lancer(e, "volume", "+5")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "35"), r.stderr)
+        self.assertEqual(e.etat["volume"], 35)
+        r = self.lancer(e, "volume", "-10")
+        self.assertEqual(e.etat["volume"], 25)
+        r = self.lancer(e, "volume", "60")
+        self.assertEqual(e.etat["volume"], 60)
+
+    def test_flux_servi_par_le_pc(self):
+        e = self.FauxSonos(titre="Autre chose", source="http://192.0.2.10:8080/flux")
+        self.addCleanup(e.fermer)
+        self.assertEqual(self.lancer(e, "volume", "+5", titre="").returncode, 0)
+
+    def test_enceinte_qui_joue_autre_chose(self):
+        e = self.FauxSonos(titre="Radio du matin", source="x-sonos-http:radio")
+        self.addCleanup(e.fermer)
+        r = self.lancer(e, "volume", "+5")
+        self.assertEqual(r.returncode, 3)          # le PC garde ses touches
+        self.assertEqual(e.etat["volume"], 30)     # l'enceinte n'est pas touchée
+
+    def test_enceinte_a_l_arret(self):
+        e = self.FauxSonos(joue=False)
+        self.addCleanup(e.fermer)
+        self.assertEqual(self.lancer(e, "volume", "+5").returncode, 3)
+
+    def test_muet(self):
+        e = self.FauxSonos()
+        self.addCleanup(e.fermer)
+        self.assertEqual(self.lancer(e, "muet").returncode, 0)
+        self.assertTrue(e.etat["muet"])
+        self.lancer(e, "volume", "+5")              # monter le son rallume
+        self.assertFalse(e.etat["muet"])
+
+    def test_etat(self):
+        e = self.FauxSonos(nom="Cuisine")
+        self.addCleanup(e.fermer)
+        d = json.loads(self.lancer(e, "etat").stdout)
+        g = d["groupes"][0]
+        self.assertEqual((g["nom"], g["volume"], g["duPc"]), ("Cuisine", 30, True))
+        self.assertEqual(len(g["membres"]), 1)      # caisson (invisible) pas compté
+
+    def test_rapide_sans_liste(self):
+        # Sans liste gardée : la recherche part en fond, la touche rend la main tout de suite
+        e = self.FauxSonos()
+        self.addCleanup(e.fermer)
+        r = self.lancer(e, "volume", "+5", "--rapide")
+        self.assertEqual(r.returncode, 3)
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):

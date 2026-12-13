@@ -238,5 +238,10 @@ ShellRoot {
             if (racine.pastille)
                 racine.pastille.eveille = !racine.pastille.eveille;
         }
+        // Volume d'enceintes réseau (bin/foyer-sonos) : 0-100, coupé, nom du groupe
+        function volumeExterne(volume: int, muet: bool, nom: string): void {
+            if (racine.pastille)
+                racine.pastille.montrerVolumeExterne(volume, muet, nom);
+        }
     }
 }

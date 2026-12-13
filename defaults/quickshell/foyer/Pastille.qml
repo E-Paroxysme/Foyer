@@ -420,6 +420,19 @@ PanelWindow {
     onVolumeChanged: montrerOsd("volume")
     onMuetChanged: montrerOsd("volume")
 
+    // --- Volume d'enceintes réseau (Sonos) --------------------------------------
+    // Pendant une diffusion, les touches de volume règlent les enceintes
+    // (bin/foyer-volume → foyer-sonos), qui appellent volumeExterne par IPC.
+    property int volumeExterne: 0
+    property bool muetExterne: false
+    property string nomExterne: ""
+    function montrerVolumeExterne(v, m, nom) {
+        volumeExterne = v;
+        muetExterne = m;
+        nomExterne = nom;
+        montrerOsd("volumeExterne");
+    }
+
     // --- Luminosité (appelée par les touches, via IPC) --------------------------
     Process {
         id: lireLum
@@ -545,6 +558,8 @@ PanelWindow {
         case "volume":
         case "luminosite":
             return Qt.size(348, 52);
+        case "volumeExterne":
+            return Qt.size(420, 52);
         case "batterie":
             return Qt.size(440, 60);
         case "projection":

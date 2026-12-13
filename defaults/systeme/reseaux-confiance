@@ -21,6 +21,9 @@ case "${2:-${1:-appliquer}}" in
   up | down | dhcp4-change | appliquer) ;;
   *) exit 0 ;;
 esac
+# Changement de réseau : la liste d'enceintes Sonos gardée (bin/foyer-sonos)
+# ne vaut plus ; elle sera refaite à la prochaine touche de volume.
+rm -f /run/user/*/foyer/sonos.json /run/user/*/foyer/sonos-cible.json 2>/dev/null
 command -v ufw >/dev/null || exit 0
 
 # Seulement des réseaux privés : jamais une adresse publique, même par erreur.

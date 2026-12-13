@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Enceintes Sonos du réseau local : retrouver celles qui jouent
+# la musique de ce PC (diffusion depuis Metrolist ou une autre appli, en DLNA)
+# et régler leur volume. Les touches de volume passent par ici (foyer-volume) :
+# pendant une diffusion, elles règlent les enceintes au lieu du PC.
+#
+# Protocole : UPnP local des Sonos (SOAP sur le port 1400), sans compte ni
+# Internet. Non documenté officiellement par Sonos mais stable depuis des
+# années (Home Assistant, SoCo s'en servent).
+#
+#   foyer-sonos decouvrir             cherche les enceintes (2 s), garde la liste
+#   foyer-sonos etat                  groupes, volume, ce qui joue (JSON)
+#   foyer-sonos volume +5|-5|<0-100> [--groupe IP] [--rapide]
+#   foyer-sonos muet [--groupe IP] [--rapide]
+#
+# Sans --groupe : le groupe qui joue la musique de ce PC (même titre que le
+# lecteur du PC, ou flux servi par ce PC). Aucun : code de sortie 3, et les
+# touches règlent le PC comme d'habitude. Un groupe qui joue autre chose (la
+# radio lancée depuis un téléphone…) n'est jamais touché.
+# --rapide : n'utilise que la liste gardée ; si elle manque ou est trop vieille,
+# la recherche part en arrière-plan et on rend la main tout de suite (code 3) :
+# une touche de volume ne doit jamais attendre.
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from html import unescape
+from pathlib import Path
+from urllib.parse import urlparse
+from xml.etree import ElementTree
+
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "foyer"
+LISTE = RUNTIME / "sonos.json"           # enceintes trouvées
+CIBLE = RUNTIME / "sonos-cible.json"     # groupe de la diffusion en cours
+DUREE_LISTE = 15 * 60                    # s
+DUREE_CIBLE = 20                         # s : touches enchaînées sans tout revérifier
+DUREE_AUCUNE = 5                         # s : « rien ne joue la musique du PC », idem
+DELAI = 0.8                              # s par requête SOAP
+PORT = 1400
+# Essais : liste d'enceintes imposée, sans recherche sur le réseau (« ip:port,… »)
+HOTES_IMPOSES = os.environ.get("FOYER_SONOS_HOTES", "")
+
+SERVICES = {
+    "zgt": ("/ZoneGroupTopology/Control", "urn:schemas-upnp-org:service:ZoneGroupTopology:1"),
+    "av": ("/MediaRenderer/AVTransport/Control", "urn:schemas-upnp-org:service:AVTransport:1"),
+    "groupe": ("/MediaRenderer/GroupRenderingControl/Control", "urn:schemas-upnp-org:service:GroupRenderingControl:1"),
+}
+
+
+# --- SOAP -------------------------------------------------------------------------
+def soap(hote, service, action, args=None, delai=DELAI):
+    """Appelle une action UPnP ; rend les valeurs de la réponse (dict)."""
+    chemin, urn = SERVICES[service]
+    corps = "".join(f"<{k}>{v}</{k}>" for k, v in (args or {}).items())
+    enveloppe = ('<?xml version="1.0" encoding="utf-8"?>'
+                 '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+                 's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+                 f'<u:{action} xmlns:u="{urn}">{corps}</u:{action}></s:Body></s:Envelope>')
+    req = urllib.request.Request(f"http://{hote}{chemin}", data=enveloppe.encode(), method="POST", headers={
+        "Content-Type": 'text/xml; charset="utf-8"', "SOAPACTION": f'"{urn}#{action}"'})
+    with urllib.request.urlopen(req, timeout=delai) as r:
+        arbre = ElementTree.fromstring(r.read())
+    reponse = next(iter(arbre.iter("{%s}%sResponse" % (urn, action))), None)
+    return {e.tag.split("}")[-1]: (e.text or "") for e in (reponse if reponse is not None else [])}
+
+
+def hote_de(ip):
+    return ip if ":" in ip else f"{ip}:{PORT}"
+
+
+# --- Recherche des enceintes --------------------------------------------------------
+def ssdp(duree=2.0):
+    """Adresses des Sonos qui répondent à la recherche UPnP (réseau local)."""
+    message = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n"
+               "MX: 1\r\nST: urn:schemas-upnp-org:device:ZonePlayer:1\r\n\r\n").encode()
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+    s.settimeout(0.3)
+    trouves = []
+    try:
+        s.sendto(message, ("239.255.255.250", 1900))
+        fin = time.monotonic() + duree
+        while time.monotonic() < fin:
+            try:
+                donnees, (ip, _port) = s.recvfrom(4096)
+            except socket.timeout:
+                continue
+            if b"Sonos" in donnees and ip not in trouves:
+                trouves.append(ip)
+                if len(trouves) >= 1:
+                    break   # une seule suffit : elle connaît tout le système (topologie)
+    except OSError:
+        pass
+    finally:
+        s.close()
+    return trouves
+
+
+def topologie(hote):
+    """Groupes du système Sonos, vus par une enceinte : coordinateur et membres."""
+    etat = soap(hote, "zgt", "GetZoneGroupState").get("ZoneGroupState", "")
+    if not etat:
+        return []
+    arbre = ElementTree.fromstring(unescape(etat) if etat.lstrip().startswith("&lt;") else etat)
+    groupes = []
+    for g in arbre.iter("ZoneGroup"):
+        coord = g.get("Coordinator")
+        membres, ip_coord = [], ""
+        for m in g.iter("ZoneGroupMember"):
+            if m.get("Invisible") == "1":
+                continue   # enceinte d'appoint (caisson, paire stéréo) : pas un nom à part
+            ip = urlparse(m.get("Location", "")).netloc
+            membres.append({"nom": m.get("ZoneName", "?"), "ip": ip})
+            if m.get("UUID") == coord:
+                ip_coord = ip
+        if ip_coord:
+            groupes.append({"coordinateur": ip_coord, "nom": " + ".join(sorted(x["nom"] for x in membres)),
+                            "membres": membres})
+    return groupes
+
+
+def decouvrir():
+    if HOTES_IMPOSES:
+        hotes = HOTES_IMPOSES.split(",")
+    else:
+        hotes = [hote_de(ip) for ip in ssdp()]
+    groupes = []
+    for h in hotes:
+        try:
+            groupes = topologie(h)
+        except (OSError, ValueError, ElementTree.ParseError):
+            continue
+        if groupes:
+            break
+    ecrire(LISTE, {"quand": time.time(), "groupes": groupes})
+    return groupes
+
+
+def lire(fichier, duree):
+    try:
+        d = json.loads(fichier.read_text())
+    except (OSError, ValueError):
+        return None
+    return d if time.time() - d.get("quand", 0) < duree else None
+
+
+def ecrire(fichier, donnees):
+    try:
+        RUNTIME.mkdir(parents=True, exist_ok=True)
+        tmp = fichier.with_suffix(".tmp")
+        tmp.write_text(json.dumps(donnees, ensure_ascii=False))
+        tmp.replace(fichier)
+    except OSError:
+        pass
+
+
+def decouvrir_en_fond():
+    try:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "decouvrir"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+def groupes_connus(rapide):
+    liste = lire(LISTE, DUREE_LISTE)
+    if liste is not None:
+        return liste["groupes"]
+    if rapide:
+        decouvrir_en_fond()
+        return None
+    return decouvrir()
+
+
+# --- Ce qui joue, et d'où --------------------------------------------------------------
+def titre_dans(meta):
+    m = re.search(r"<dc:title>(.*?)</dc:title>", unescape(meta or ""), re.S)
+    return unescape(m.group(1)).strip() if m else ""
+
+
+def adresses_locales():
+    try:
+        sortie = subprocess.run(["ip", "-4", "-o", "addr", "show"], capture_output=True, text=True, timeout=1).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return set(re.findall(r"inet (\d+\.\d+\.\d+\.\d+)/", sortie)) - {"127.0.0.1"}
+
+
+def titres_locaux():
+    """Titres des lecteurs du PC (MPRIS), en minuscules."""
+    try:
+        sortie = subprocess.run(["playerctl", "-a", "metadata", "--format", "{{title}}"],
+                                capture_output=True, text=True, timeout=1).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return {l.strip().lower() for l in sortie.splitlines() if l.strip()}
+
+
+def etat_groupe(g):
+    h = hote_de(g["coordinateur"])
+    e = dict(g)
+    try:
+        e["joue"] = soap(h, "av", "GetTransportInfo", {"InstanceID": 0}).get("CurrentTransportState") == "PLAYING"
+        pos = soap(h, "av", "GetPositionInfo", {"InstanceID": 0})
+        e["titre"] = titre_dans(pos.get("TrackMetaData"))
+        e["source"] = urlparse(pos.get("TrackURI", "")).hostname or ""
+        e["volume"] = int(soap(h, "groupe", "GetGroupVolume", {"InstanceID": 0}).get("CurrentVolume", "0") or 0)
+        e["muet"] = soap(h, "groupe", "GetGroupMute", {"InstanceID": 0}).get("CurrentMute") == "1"
+        e["joignable"] = True
+    except (OSError, ValueError, ElementTree.ParseError):
+        e["joignable"] = False
+    return e
+
+
+def etats(groupes):
+    """Interroge les groupes en parallèle (une enceinte lente ne bloque pas les autres)."""
+    res = [None] * len(groupes)
+
+    def un(i):
+        res[i] = etat_groupe(groupes[i])
+    fils = [threading.Thread(target=un, args=(i,)) for i in range(len(groupes))]
+    for f in fils:
+        f.start()
+    for f in fils:
+        f.join(DELAI * 4 + 0.5)
+    return [r for r in res if r]
+
+
+def du_pc(e, titres, adresses):
+    """Ce groupe joue-t-il la musique de ce PC ?"""
+    if not e.get("joignable") or not e.get("joue"):
+        return False
+    return e.get("source") in adresses or (bool(e.get("titre")) and e["titre"].lower() in titres)
+
+
+def cible(groupe_impose, rapide):
+    """Coordinateur du groupe à régler, ou None."""
+    if groupe_impose:
+        return hote_de(groupe_impose)
+    c = lire(CIBLE, DUREE_CIBLE)
+    if c and (c.get("hote") or time.time() - c["quand"] < DUREE_AUCUNE):
+        return c.get("hote") or None
+    groupes = groupes_connus(rapide)
+    if not groupes:
+        return None
+    titres, adresses = titres_locaux(), adresses_locales()
+    for e in etats(groupes):
+        if du_pc(e, titres, adresses):
+            h = hote_de(e["coordinateur"])
+            ecrire(CIBLE, {"quand": time.time(), "hote": h, "nom": e["nom"]})
+            return h
+    ecrire(CIBLE, {"quand": time.time(), "hote": ""})
+    return None
+
+
+def nom_cible(hote):
+    c = lire(CIBLE, DUREE_CIBLE) or {}
+    if c.get("hote") == hote:
+        return c.get("nom", "")
+    for g in (lire(LISTE, 10 ** 9) or {}).get("groupes", []):
+        if hote_de(g["coordinateur"]) == hote:
+            return g["nom"]
+    return ""
+
+
+def signaler(hote, volume, muet):
+    """Volume affiché par la pastille, comme pour le son du PC."""
+    nom = nom_cible(hote) or "Sonos"
+    try:
+        subprocess.Popen(["qs", "-c", "foyer", "ipc", "call", "pastille", "volumeExterne", str(volume),
+                          "true" if muet else "false", nom], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
+# --- Commandes -----------------------------------------------------------------------------
+def options(args):
+    groupe = None
+    if "--groupe" in args:
+        i = args.index("--groupe")
+        groupe = args[i + 1] if i + 1 < len(args) else None
+    return groupe, "--rapide" in args
+
+
+def cmd_volume(args):
+    if not args or not re.fullmatch(r"[+-]?\d{1,3}", args[0]):
+        print("Usage : foyer-sonos volume +5|-5|<0-100>", file=sys.stderr)
+        return 2
+    groupe, rapide = options(args[1:])
+    h = cible(groupe, rapide)
+    if not h:
+        return 3
+    try:
+        if args[0][0] in "+-":
+            soap(h, "groupe", "SnapshotGroupVolume", {"InstanceID": 0})
+            v = int(soap(h, "groupe", "SetRelativeGroupVolume",
+                         {"InstanceID": 0, "Adjustment": int(args[0])}).get("NewVolume", "0") or 0)
+        else:
+            v = max(0, min(100, int(args[0])))
+            soap(h, "groupe", "SnapshotGroupVolume", {"InstanceID": 0})
+            soap(h, "groupe", "SetGroupVolume", {"InstanceID": 0, "DesiredVolume": v})
+        soap(h, "groupe", "SetGroupMute", {"InstanceID": 0, "DesiredMute": 0})
+    except (OSError, ValueError, ElementTree.ParseError):
+        CIBLE.unlink(missing_ok=True)
+        return 3
+    print(v)
+    signaler(h, v, False)
+    return 0
+
+
+def cmd_muet(args):
+    groupe, rapide = options(args)
+    h = cible(groupe, rapide)
+    if not h:
+        return 3
+    try:
+        muet = soap(h, "groupe", "GetGroupMute", {"InstanceID": 0}).get("CurrentMute") == "1"
+        soap(h, "groupe", "SetGroupMute", {"InstanceID": 0, "DesiredMute": 0 if muet else 1})
+        v = int(soap(h, "groupe", "GetGroupVolume", {"InstanceID": 0}).get("CurrentVolume", "0") or 0)
+    except (OSError, ValueError, ElementTree.ParseError):
+        CIBLE.unlink(missing_ok=True)
+        return 3
+    print("muet" if not muet else v)
+    signaler(h, v, not muet)
+    return 0
+
+
+def cmd_etat(_args):
+    groupes = groupes_connus(False) or []
+    titres, adresses = titres_locaux(), adresses_locales()
+    liste = etats(groupes)
+    for e in liste:
+        e["duPc"] = du_pc(e, titres, adresses)
+    print(json.dumps({"groupes": liste}, ensure_ascii=False))
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        print(__doc__ or "foyer-sonos decouvrir|etat|volume|muet")
+        return 2
+    commande, reste = args[0], args[1:]
+    if commande == "decouvrir":
+        print(json.dumps(decouvrir(), ensure_ascii=False))
+        return 0
+    return {"etat": cmd_etat, "volume": cmd_volume, "muet": cmd_muet}.get(commande, lambda _a: 2)(reste)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

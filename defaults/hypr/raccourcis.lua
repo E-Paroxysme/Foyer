@@ -113,9 +113,11 @@ hl.bind("SUPER + CTRL + SHIFT + left", hl.dsp.window.move({ workspace = "r-1" })
 hl.bind("SUPER + CTRL + SHIFT + right", hl.dsp.window.move({ workspace = "r+1" }))
 
 -- Touches multimédia
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pamixer -i 5"))
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("pamixer -d 5"))
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("pamixer -t"))
+-- Volume : le PC, ou les enceintes Sonos pendant une diffusion (bin/foyer-volume)
+local volume = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-volume"
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(volume .. " +5"))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(volume .. " -5"))
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(volume .. " muet"))
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("pamixer --default-source -t"))
 -- Luminosité : la pastille affiche le niveau
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("sh -c '$HOME/.local/share/foyer/bin/foyer-luminosite -q set +5%; qs -c foyer ipc call pastille luminosite'"))

@@ -8,7 +8,8 @@ dans un dossier selon ce qu'il est, pas selon le programme qui l'écrit.
 | `~/.config/foyer/` | **tes réglages et tes contenus** : disposition du hub, thème, langue, notes… | **oui** | on repart des réglages d'origine |
 | `~/.local/state/foyer/` | **l'état de Foyer** : historique des mises à jour, journaux, mesures, fichiers fabriqués à partir du thème | non | Foyer le refait au prochain `foyer update` |
 | `~/.cache/foyer/` | ce qui se retélécharge ou se recalcule (agendas, météo…) | non | rien : c'est refait à la demande |
-| `$XDG_RUNTIME_DIR/foyer/` | fichiers de la session en cours (mesure du hub, image figée du projecteur) | non | effacé à chaque extinction, c'est voulu |
+| `$XDG_RUNTIME_DIR/foyer/` | fichiers de la session en cours (mesure du hub, image figée du projecteur, enceintes Sonos trouvées) | non | effacé à chaque extinction, c'est voulu |
+| `/etc/foyer/reseaux-confiance` | système : réseaux de confiance (Réglages › Confidentialité), un identifiant de connexion par ligne | oui, si tu y tiens | les appareils du réseau local ne joignent plus le PC tant qu'on ne les a pas re-cochés |
 | `/var/lib/foyer/` | système (écrit en administrateur) : copies d'avant régénération du démarrage, date de l'image de secours | non | la prochaine régénération les refait |
 | `/boot/foyer-secours/` | image du dernier démarrage réussi (noyau + initramfs) | non | refaite au démarrage réussi suivant |
 

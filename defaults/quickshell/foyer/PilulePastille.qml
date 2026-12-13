@@ -237,20 +237,34 @@ Rectangle {
         }
     }
 
-    // Volume et luminosité
+    // Volume (PC ou enceintes réseau) et luminosité
     RowLayout {
+        id: rangVolume
         anchors.fill: parent
         anchors.leftMargin: 18
         anchors.rightMargin: 18
         spacing: 14
-        opacity: pastille.mode === "volume" || pastille.mode === "luminosite" ? 1 : 0
+        readonly property bool externe: pastille.mode === "volumeExterne"
+        readonly property bool muetAffiche: externe ? pastille.muetExterne : pastille.muet
+        opacity: pastille.mode === "volume" || pastille.mode === "luminosite" || externe ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation { duration: 200 }
         }
         Icone {
-            nom: pastille.mode === "luminosite" ? "luminosite" : (pastille.muet ? "muet" : "volume")
+            nom: pastille.mode === "luminosite" ? "luminosite" : (rangVolume.muetAffiche ? "muet" : "volume")
             taille: 20
+        }
+        // Enceintes réglées : leur nom (« Salon »), pour savoir que ce n'est pas le PC
+        Text {
+            visible: rangVolume.externe
+            Layout.maximumWidth: 120
+            text: pastille.nomExterne
+            elide: Text.ElideRight
+            color: Theme.texte
+            font.family: Theme.police
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
         }
         Rectangle {
             Layout.fillWidth: true
@@ -258,7 +272,9 @@ Rectangle {
             radius: 3
             color: Theme.voile(0.14)
             Rectangle {
-                readonly property real niveau: pastille.mode === "luminosite" ? pastille.niveauLum / 100 : (pastille.muet ? 0 : Math.min(1, pastille.volume))
+                readonly property real niveau: pastille.mode === "luminosite" ? pastille.niveauLum / 100
+                    : rangVolume.externe ? (pastille.muetExterne ? 0 : pastille.volumeExterne / 100)
+                    : (pastille.muet ? 0 : Math.min(1, pastille.volume))
                 width: parent.width * niveau
                 height: parent.height
                 radius: 3
@@ -276,7 +292,9 @@ Rectangle {
         Text {
             Layout.preferredWidth: 32
             horizontalAlignment: Text.AlignRight
-            text: pastille.mode === "luminosite" ? pastille.niveauLum : (pastille.muet ? "—" : Math.round(pastille.volume * 100))
+            text: pastille.mode === "luminosite" ? pastille.niveauLum
+                : rangVolume.externe ? (pastille.muetExterne ? "—" : pastille.volumeExterne)
+                : (pastille.muet ? "—" : Math.round(pastille.volume * 100))
             color: Theme.texte
             font.family: Theme.police
             font.pixelSize: 13
