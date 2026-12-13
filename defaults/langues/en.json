@@ -914,5 +914,9 @@
  "Recompilé.": "Rebuilt.",
  "Encore signalés :": "Still flagged:",
  "Toujours signalés après recompilation (faux positif probable, plus proposés jusqu'à leur prochaine version) :": "Still flagged after rebuilding (likely a false positive; not offered again until their next version):",
- "Détail :": "Details:"
+ "Détail :": "Details:",
+ "Réseau de confiance : %1": "Trusted network: %1",
+ "Réseau de confiance": "Trusted network",
+ "Les appareils de ce réseau peuvent joindre ce PC : enceintes Sonos, Chromecast, télés DLNA. À activer chez toi seulement, pas sur un réseau public ou d'établissement.": "Devices on this network can reach this PC: Sonos speakers, Chromecast, DLNA TVs. Turn on at home only, not on public or school/work networks.",
+ "Réseaux de confiance (appareils du réseau local, sur les réseaux choisis)": "Trusted networks (local devices, on chosen networks only)"
 }

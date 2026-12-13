@@ -73,7 +73,7 @@ empreinte_module() {
     case "$nom" in
       pilotes) lspci -nn ;;
       paquets) contenu_dossiers "$FOYER_DIR/paquets" ;;
-      vie-privee) uname -r ;;
+      vie-privee) uname -r; cat "$FOYER_DIR/defaults/systeme/reseaux-confiance" ;;
       theme|bureau) contenu_dossiers "$FOYER_DIR/defaults" "$FOYER_DIR/bin"; stat -c '%Y' "$FOYER_CONFIG/foyer/fond.jpg" ;;
       barres) pkg-config --modversion hyprland; cat "$FOYER_DIR/modules/45-theme.sh" ;;
       agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" ;;

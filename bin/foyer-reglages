@@ -182,9 +182,32 @@ def cmd_etat(_a):
         "defauts": defauts,
         "confidentialite": {"recents": gs("org.gnome.desktop.privacy", "remember-recent-files") != "false",
                             "corbeille": gs("org.gnome.desktop.privacy", "remove-old-trash-files") == "true",
-                            "dns": mode_dns()},
+                            "dns": mode_dns(), "confiance": reseau_confiance()},
         "foyer": {"version": version},
     }, ensure_ascii=False))
+
+
+CONFIANCE = Path("/etc/foyer/reseaux-confiance")
+SCRIPT_CONFIANCE = "/etc/NetworkManager/dispatcher.d/50-foyer-confiance"
+
+
+def reseau_actuel():
+    """Connexion Wi-Fi ou Ethernet active : (nom, uuid), ou ("", "")."""
+    for l in sortie(["nmcli", "-t", "-f", "NAME,UUID,TYPE", "connection", "show", "--active"]).splitlines():
+        c = champs_nmcli(l)
+        if len(c) >= 3 and c[2] in ("802-11-wireless", "802-3-ethernet"):
+            return c[0], c[1]
+    return "", ""
+
+
+def reseau_confiance():
+    nom, uuid = reseau_actuel()
+    try:
+        liste = [l.strip() for l in CONFIANCE.read_text().splitlines() if l.strip()]
+    except OSError:
+        liste = []
+    return {"disponible": Path(SCRIPT_CONFIANCE).exists(), "reseau": nom,
+            "actif": bool(uuid) and uuid in liste, "nombre": len(liste)}
 
 
 def mode_dns():
@@ -588,6 +611,14 @@ def cmd_confidentialite(a):
             lancer(["gsettings", "set", "org.gnome.desktop.privacy", "remove-old-trash-files", oui])
         elif cle == "presse-papier":
             lancer(["cliphist", "wipe"])
+        elif cle == "confiance":
+            # Ajoute ou retire le réseau actuel de la liste, puis recalcule le pare-feu
+            _nom, uuid = reseau_actuel()
+            if not re.fullmatch(r"[0-9a-f-]{36}", uuid):
+                sys.exit(1)
+            action = (f"grep -qxF {uuid} {CONFIANCE} || echo {uuid} >> {CONFIANCE}" if oui == "true"
+                      else f"sed -i '/^{uuid}$/d' {CONFIANCE}")
+            sys.exit(lancer(["pkexec", "sh", "-c", f"mkdir -p /etc/foyer && touch {CONFIANCE} && {action} && {SCRIPT_CONFIANCE} appliquer"], 60))
         elif cle == "dns" and val in ("souple", "strict", "reseau"):
             (CONFIG / "foyer").mkdir(parents=True, exist_ok=True)
             (CONFIG / "foyer/dns").write_text(val + "\n")

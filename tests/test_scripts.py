@@ -186,6 +186,54 @@ class Recompiler(unittest.TestCase):
             self.assertEqual(sorted(sortie.stdout.split()), ["handy", "nvidia-580xx-utils"], sortie.stderr)
 
 
+class ReseauxConfiance(unittest.TestCase):
+    """Pare-feu : règles « Foyer confiance » refaites à chaque connexion, réseaux privés seulement."""
+    def lancer(self, liste, regles_existantes, routes):
+        with tempfile.TemporaryDirectory() as d:
+            faux = os.path.join(d, "bin"); os.makedirs(faux)
+            journal = os.path.join(d, "ufw.log")
+            scripts = {
+                "ufw": 'if [ "$1" = status ]; then printf "%s" "$REGLES"; else echo "$@" >> ' + journal + '; fi',
+                "nmcli": "printf 'aaaa:wlo1\\nbbbb:enp0s1\\ncccc:\\n'",
+                "ip": 'case "$5" in wlo1) printf "%s" "$ROUTES_WLO1";; enp0s1) echo 81.0.0.0/24;; esac',
+            }
+            for nom, corps in scripts.items():
+                with open(os.path.join(faux, nom), "w") as f:
+                    f.write("#!/bin/sh\n" + corps + "\n")
+                os.chmod(os.path.join(faux, nom), 0o755)
+            fichier = os.path.join(d, "liste")
+            with open(fichier, "w") as f:
+                f.write(liste)
+            env = dict(os.environ, PATH=faux + ":" + os.environ["PATH"], FOYER_CONFIANCE_LISTE=fichier,
+                       REGLES=regles_existantes, ROUTES_WLO1=routes)
+            subprocess.run(["bash", DEPOT + "/defaults/systeme/reseaux-confiance", "wlo1", "up"], env=env, check=True)
+            try:
+                with open(journal) as f:
+                    return f.read().splitlines()
+            except OSError:
+                return []
+
+    def test_reseau_de_confiance(self):
+        regles = ("[ 1] 1714:1764/tcp  ALLOW IN  192.168.0.0/16  # KDE Connect\n"
+                  "[ 2] Anywhere      ALLOW IN  192.168.1.0/24  # Foyer confiance\n"
+                  "[ 3] Anywhere      ALLOW IN  10.0.0.0/24     # Foyer confiance\n")
+        appels = self.lancer("aaaa\nbbbb\n", regles, "192.168.1.0/24 proto kernel scope link src 192.168.1.20\n")
+        # Anciennes règles retirées de la dernière à la première, KDE Connect intact
+        self.assertEqual(appels[:2], ["--force delete 3", "--force delete 2"])
+        # Wi-Fi de confiance : son réseau ; bbbb (adresse publique) : rien
+        self.assertEqual(appels[2:], ["allow from 192.168.1.0/24 comment Foyer confiance"])
+
+    def test_aucun_reseau(self):
+        appels = self.lancer("", "[ 1] Anywhere ALLOW IN 192.168.1.0/24 # Foyer confiance\n", "192.168.1.0/24\n")
+        self.assertEqual(appels, ["--force delete 1"])
+
+    def test_evenement_ignore(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run(["bash", DEPOT + "/defaults/systeme/reseaux-confiance", "wlo1", "hostname"],
+                               env=dict(os.environ, PATH="/nonexistent:/usr/bin:/bin"), capture_output=True)
+            self.assertEqual(r.returncode, 0)
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Géré par Foyer (modules/40-vie-privee.sh). Réseaux de confiance : le pare-feu
+# bloque tout ce qui entre, sauf sur les réseaux que l'utilisateur a déclarés
+# « de confiance » (Réglages › Confidentialité), typiquement le Wi-Fi de la
+# maison. Sur ces réseaux-là seulement, les appareils du réseau local peuvent
+# joindre ce PC : enceintes Sonos, Chromecast, télés DLNA, qui répondent à la
+# recherche d'appareils puis viennent chercher le son.
+#
+# Installé comme script de NetworkManager (/etc/NetworkManager/dispatcher.d) :
+# relancé à chaque connexion ou déconnexion. Il repart de zéro à chaque fois :
+# retire toutes ses règles, puis en remet une par réseau local de confiance
+# actif. Changer de Wi-Fi referme donc tout de suite.
+#   reseaux-confiance [appliquer]   recalculer à la main (Réglages le fait)
+# Liste : /etc/foyer/reseaux-confiance, un identifiant (UUID) de connexion
+# NetworkManager par ligne.
+set -u
+LISTE="${FOYER_CONFIANCE_LISTE:-/etc/foyer/reseaux-confiance}"
+ETIQUETTE="Foyer confiance"
+
+case "${2:-${1:-appliquer}}" in
+  up | down | dhcp4-change | appliquer) ;;
+  *) exit 0 ;;
+esac
+command -v ufw >/dev/null || exit 0
+
+# Seulement des réseaux privés : jamais une adresse publique, même par erreur.
+prive() {
+  case "$1" in
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# 1. Retirer nos règles (de la dernière à la première : les numéros glissent)
+ufw status numbered 2>/dev/null \
+  | sed -n "s/^\[ *\([0-9]*\)\].*# $ETIQUETTE.*/\1/p" | sort -rn \
+  | while read -r n; do ufw --force delete "$n" >/dev/null 2>&1; done
+
+# 2. Une règle par réseau local d'une connexion de confiance active
+[[ -s "$LISTE" ]] || exit 0
+nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null | while IFS=: read -r uuid dev; do
+  [[ -n "$dev" ]] && grep -qxF "$uuid" "$LISTE" || continue
+  ip -4 route show dev "$dev" scope link proto kernel 2>/dev/null | awk '{ print $1 }' | while read -r reseau; do
+    prive "$reseau" && ufw allow from "$reseau" comment "$ETIQUETTE" >/dev/null 2>&1
+  done
+done
+exit 0

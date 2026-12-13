@@ -38,6 +38,20 @@ ColumnLayout {
             valeur: Langue.t("Signalés par la pastille dès qu'ils servent")
         }
     }
+    // Réseau de confiance : les appareils du réseau local peuvent joindre ce PC
+    Carte {
+        id: carteConfiance
+        Layout.fillWidth: true
+        readonly property var conf: reglages.etat.confidentialite ? (reglages.etat.confidentialite.confiance || {}) : ({})
+        visible: conf.disponible === true
+        LigneInter {
+            titre: carteConfiance.conf.reseau ? Langue.t("Réseau de confiance : %1").arg(carteConfiance.conf.reseau) : Langue.t("Réseau de confiance")
+            aide: Langue.t("Les appareils de ce réseau peuvent joindre ce PC : enceintes Sonos, Chromecast, télés DLNA. À activer chez toi seulement, pas sur un réseau public ou d'établissement.")
+            enabled: !!carteConfiance.conf.reseau
+            actif: carteConfiance.conf.actif === true
+            onBascule: v => reglages.agir(["confidentialite", "confiance=" + (v ? 1 : 0)], () => reglages.lireEtat(), Langue.t("Changement refusé."))
+        }
+    }
     // DNS : qui voit les sites que tu visites
     Carte {
         Layout.fillWidth: true

@@ -32,6 +32,19 @@ sudo ufw --force enable >/dev/null || avertir "Le pare-feu (ufw) n'a pas pu êtr
 activer_service ufw
 fi
 
+# --- Réseaux de confiance ---------------------------------------------------
+# Sur les réseaux déclarés de confiance (Réglages › Confidentialité : le Wi-Fi
+# de la maison), les appareils du réseau local peuvent joindre ce PC (Sonos,
+# Chromecast, DLNA). Partout ailleurs, rien n'entre. NetworkManager relance le
+# script à chaque connexion ; il doit appartenir à root et ne pas être modifiable
+# par d'autres, sinon NetworkManager l'ignore.
+info "Réseaux de confiance (appareils du réseau local, sur les réseaux choisis)"
+sudo install -d -m 755 /etc/foyer
+[[ -f /etc/foyer/reseaux-confiance ]] || sudo install -m 644 /dev/null /etc/foyer/reseaux-confiance
+sudo install -o root -g root -m 755 "$FOYER_DIR/defaults/systeme/reseaux-confiance" /etc/NetworkManager/dispatcher.d/50-foyer-confiance
+activer_service NetworkManager-dispatcher.service
+[[ "$pare_feu" == 1 ]] && { sudo /etc/NetworkManager/dispatcher.d/50-foyer-confiance appliquer || true; }
+
 # --- DNS chiffré (DNS-over-TLS vers Quad9) ----------------------------------
 # Trois modes (Réglages › Confidentialité, ou ~/.config/foyer/dns) :
 #   souple  (par défaut) chiffré quand le réseau le permet, sinon en clair vers
