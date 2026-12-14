@@ -57,19 +57,22 @@ if hl.plugin and hl.plugin.hyprbars then
 			},
 		})
 		-- Boutons de droite à gauche : fermer, agrandir, réduire.
+		-- Symboles : icônes Nerd Font (󰅖 F0156, 󰐕 F0415, 󰍴 F0374), dessinées au
+		-- centre de leur case. Les caractères de texte (×, +, −) tombaient trop bas :
+		-- hyprbars centre la ligne de texte, pas le dessin. 18 px : symbole d'environ 7 px.
 		hl.plugin.hyprbars.add_button({
 			bg_color = "rgb(@@couleurs.accent.nu@@)", fg_color = "rgb(@@couleurs.panneau.nu@@)",
-			size = 14, icon = "×",
+			size = 18, icon = "󰅖",
 			action = [[hyprctl dispatch 'hl.dsp.window.close()']],
 		})
 		hl.plugin.hyprbars.add_button({
 			bg_color = "rgba(ffffff33)", fg_color = "rgb(@@couleurs.texte.nu@@)",
-			size = 14, icon = "+",
+			size = 18, icon = "󰐕",
 			action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
 		})
 		hl.plugin.hyprbars.add_button({
 			bg_color = "rgba(ffffff33)", fg_color = "rgb(@@couleurs.texte.nu@@)",
-			size = 14, icon = "−",
+			size = 18, icon = "󰍴",
 			-- Réduire : la fenêtre part sur un bureau caché ; le hub la ramène.
 			action = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:reduites", follow = false })']],
 		})
