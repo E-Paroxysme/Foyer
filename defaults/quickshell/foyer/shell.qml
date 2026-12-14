@@ -121,33 +121,48 @@ ShellRoot {
     // defaults/hypr/raccourcis.lua) : « qs ipc call » démarrait un qs complet à
     // chaque appui, ~100 ms avant même que le hub ne commence à s'ouvrir.
     // Les mêmes actions restent joignables par IPC (scripts, foyer-mesure).
+    // Hyprland envoie « enfoncé » pour un raccourci normal, mais seulement
+    // « relâché » pour un raccourci au relâchement (Super seul) : on réagit au
+    // premier des deux, et on ignore l'autre s'il suit de près (pas de double
+    // bascule quand les deux arrivent).
     component Raccourci: GlobalShortcut {
+        id: rc
         appid: "foyer"
+        signal declenche
+        property double dernier: 0
+        function une() {
+            const t = Date.now();
+            if (t - dernier > 400)
+                declenche();
+            dernier = t;
+        }
+        onPressed: une()
+        onReleased: une()
     }
     Raccourci {
         name: "hub"
         description: "Ouvrir ou fermer le hub"
-        onPressed: ipcHub.basculer()
+        onDeclenche: ipcHub.basculer()
     }
     Raccourci {
         name: "caracteres"
         description: "Emojis et caractères"
-        onPressed: ipcHub.caracteres()
+        onDeclenche: ipcHub.caracteres()
     }
     Raccourci {
         name: "modifier"
         description: "Modifier le hub"
-        onPressed: ipcHub.modifier()
+        onDeclenche: ipcHub.modifier()
     }
     Raccourci {
         name: "fenetres"
         description: "Vignettes des fenêtres"
-        onPressed: ipcSysteme.fenetres()
+        onDeclenche: ipcSysteme.fenetres()
     }
     Raccourci {
         name: "projection"
         description: "Écrans : dupliquer, étendre…"
-        onPressed: ipcPastille.projection()
+        onDeclenche: ipcPastille.projection()
     }
 
     IpcHandler {

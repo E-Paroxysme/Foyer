@@ -1152,8 +1152,9 @@ PanelWindow {
         }
 
         // Ouverture « mise sous tension » (thème Atelier) : une ligne lumineuse
-        // s'étire et s'ouvre en hauteur. Environ 0,17 s, et le contenu apparaît
-        // dès le début (lisible vers 0,12 s) : l'effet ne retarde plus la lecture.
+        // s'étire, puis s'ouvre en hauteur. Le contenu n'apparaît qu'une fois la
+        // largeur atteinte (sinon on le voit s'élargir), dès le début de
+        // l'ouverture en hauteur : lisible vers 0,15 s, fini vers 0,19 s.
         SequentialAnimation {
             id: allumage
             ScriptAction {
@@ -1161,17 +1162,14 @@ PanelWindow {
                     echelle.xScale = 0.4;
                     echelle.yScale = 0.02;
                     eclair.opacity = 0.9;
-                    panneau.apparition = 0.35;
+                    panneau.apparition = 0;
                 }
             }
+            NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 60; easing.type: Easing.OutCubic }
             ParallelAnimation {
-                NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 60; easing.type: Easing.OutCubic }
-                NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 120; easing.type: Easing.OutQuad }
-                SequentialAnimation {
-                    PauseAnimation { duration: 40 }
-                    NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 130; easing.type: Easing.OutBack; easing.overshoot: 0.5 }
-                }
-                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 170 }
+                NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 130; easing.type: Easing.OutBack; easing.overshoot: 0.5 }
+                NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 90; easing.type: Easing.OutQuad }
+                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 130 }
             }
         }
         Behavior on height {
