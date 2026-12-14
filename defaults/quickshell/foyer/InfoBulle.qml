@@ -10,9 +10,13 @@ ToolTip {
     delay: 400
     timeout: 5000
     padding: 0
+    margins: 8                          // reste dans l'écran, même au bord droit
+    property real largeurMax: 300
     y: -implicitHeight - 6
     x: (parent ? parent.width : 0) / 2 - implicitWidth / 2
     contentItem: Text {
+        width: Math.min(implicitWidth, bulle.largeurMax)
+        wrapMode: Text.Wrap
         leftPadding: 9
         rightPadding: 9
         topPadding: 5

@@ -49,9 +49,9 @@ Item {
     Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
-        // Petites touches (icône seule) : ✕ plus petit, collé au coin, pour ne
+        // Touches jusqu'à 50 px (épinglées, icône seule) : ✕ plus petit, collé au coin, pour ne
         // pas couvrir l'icône
-        readonly property bool petit: e.height < 44
+        readonly property bool petit: e.height < 50     // touches épinglées : 48 px
         anchors.margins: petit ? 2 : 4
         width: petit ? 14 : 18
         height: width

@@ -258,6 +258,12 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: pp.basculerEpingle(ligne.modelData)
                             }
+                            // Un texte épinglé est gardé sur le disque, contrairement à
+                            // l'historique : le rappeler là où on le décide
+                            InfoBulle {
+                                visible: zoneEp.containsMouse && ligne.modelData.genre !== "epingle"
+                                text: Langue.t("Gardé sur le disque, même après redémarrage : n'épingle pas de mot de passe.")
+                            }
                             Layout.minimumWidth: 64
                         }
                         // Supprimer (Suppr)
@@ -267,11 +273,11 @@ Item {
                             radius: 8
                             visible: ligne.modelData.genre !== "epingle"
                             color: zoneSup.containsMouse ? Theme.fondCreux : "transparent"
-                            Text {
+                            Icone {
                                 anchors.centerIn: parent
-                                text: "✕"
-                                color: zoneSup.containsMouse ? Theme.alerte : Theme.paleModule
-                                font.pixelSize: 13
+                                nom: "fermer"
+                                taille: 16
+                                couleur: zoneSup.containsMouse ? Theme.alerte : Theme.paleModule
                             }
                             MouseArea {
                                 id: zoneSup
