@@ -311,7 +311,7 @@ Item {
             spacing: 12
             Text {
                 Layout.fillWidth: true
-                text: pp.message || "Entrée : copier puis coller avec Ctrl+V · Ctrl+E : épingler · Suppr : retirer. L'historique s'efface à chaque session ; les mots de passe copiés depuis un gestionnaire ne sont pas gardés. Les épinglés restent sur le disque : pas de mot de passe."
+                text: pp.message || Langue.t("↵ copier   ·   Ctrl+E épingler   ·   Suppr retirer   ·   l'historique s'efface à chaque session")
                 color: Theme.paleModule
                 font.family: Theme.police
                 font.pixelSize: 11

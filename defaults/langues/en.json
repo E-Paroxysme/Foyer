@@ -922,5 +922,8 @@
  "Les applications apparaissent ici pendant qu'elles jouent du son, les enceintes Sonos du réseau à la suite. Les LED montrent le niveau réglé.": "Apps show up here while they play sound, followed by Sonos speakers on the network. The LEDs show the set level.",
  "photo, nom, mot de passe, fond d'écran": "photo, name, password, wallpaper",
  "activé": "on",
- "désactivé": "off"
+ "désactivé": "off",
+ "CHERCHER…": "SEARCH…",
+ "emojis": "emojis",
+ "↵ copier   ·   Ctrl+E épingler   ·   Suppr retirer   ·   l'historique s'efface à chaque session": "↵ copy   ·   Ctrl+E pin   ·   Del remove   ·   history is cleared every session"
 }

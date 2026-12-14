@@ -1255,7 +1255,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: (Theme.retro ? [40, 48, 60] : [46, 58, 68])[modRecherche.cran]
                             readOnly: hub.edition
-                            placeholderText: Theme.retro ? Langue.t("CHERCHER — APPLI, RÉGLAGE, CALCUL, « : » POUR LES EMOJIS") : Langue.t("Rechercher")
+                            placeholderText: Theme.retro ? Langue.t("CHERCHER…") : Langue.t("Rechercher")
                             placeholderTextColor: Theme.discret
                             color: Theme.texte
                             font.family: Theme.policeDonnees
@@ -1482,7 +1482,7 @@ PanelWindow {
                     Layout.topMargin: 2
                     spacing: 16
                     Repeater {
-                        model: hub.enRecherche ? [["↑ ↓", Langue.t("choisir")], ["↵", Langue.t("ouvrir")], [Langue.t("Échap"), Langue.t("quitter")]] : [["↑ ↓ ← →", Langue.t("naviguer")], ["↵", Langue.t("ouvrir")], [Langue.t("Suppr"), "fermer"], [Langue.t("Échap"), Langue.t("quitter")]]
+                        model: hub.enRecherche ? [["↑ ↓", Langue.t("choisir")], ["↵", Langue.t("ouvrir")], [Langue.t("Échap"), Langue.t("quitter")]] : [["↑ ↓ ← →", Langue.t("naviguer")], ["↵", Langue.t("ouvrir")], [Langue.t("Suppr"), Langue.t("fermer")], [":", Langue.t("emojis")], [Langue.t("Échap"), Langue.t("quitter")]]
                         delegate: Row {
                             required property var modelData
                             spacing: 6

@@ -55,7 +55,7 @@ ColumnLayout {
                     sombre: (touchetuile.modelData.action || {}).type === "commande"
                     image: hub.estGlyphe(touchetuile.icone) ? "" : hub.chemin(touchetuile.icone)
                     glyphe: hub.estGlyphe(touchetuile.icone) ? touchetuile.icone : ""
-                    tailleIcone: [22, 30, 36][mod.cran]
+                    tailleIcone: [28, 40, 46][mod.cran]     // icônes d'applis : bien lisibles dans la touche
                     onClic: {
                         hub.lancerTuile(touchetuile.modelData);
                         hub.ouvert = false;
