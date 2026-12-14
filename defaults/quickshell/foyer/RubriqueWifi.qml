@@ -74,7 +74,7 @@ ColumnLayout {
                 }
                 Text {
                     text: reseau.modelData.connecte ? Langue.t("Connecté") : (reseau.modelData.connu ? Langue.t("Enregistré") : "")
-                    color: reseau.modelData.connecte ? Theme.accentClair : Theme.discret
+                    color: reseau.modelData.connecte ? Theme.accentTexte : Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 12
                 }

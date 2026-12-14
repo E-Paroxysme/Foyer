@@ -42,7 +42,7 @@ Item {
                 id: pleinTxt
                 anchors.centerIn: parent
                 text: Langue.t("3 MODULES AU PLUS SUR UNE LIGNE")
-                color: "#f2f0ea"
+                color: Theme.surSombre
                 font.family: Theme.policeMono
                 font.pixelSize: 10
                 font.letterSpacing: 1
@@ -65,7 +65,7 @@ Item {
                 id: coupeTxt
                 anchors.centerIn: parent
                 text: Langue.t("TROP LARGE : PASSE À LA LIGNE")
-                color: "#1c1c1a"
+                color: Theme.encre
                 font.family: Theme.policeMono
                 font.pixelSize: 9
                 font.letterSpacing: 1

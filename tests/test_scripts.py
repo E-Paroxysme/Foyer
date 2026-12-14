@@ -495,22 +495,34 @@ class PressePapier(DossierPerso):
 
 
 class Lanceur(DossierPerso):
-    """foyer-lancer : uwsm-app si son démon répond « pong », sinon uwsm app."""
-    def essai(self, avec_daemon):
+    """foyer-lancer : uwsm-app si les tubes de son démon existent, sinon uwsm app
+    (et le démon est démarré pour la suite). Jamais « uwsm-app ping » : hors
+    terminal, la réponse part en notification."""
+    def essai(self, avec_demon):
         b = self.home / "bin"
         b.mkdir(exist_ok=True)
+        run = self.home / "run"
+        run.mkdir(exist_ok=True)
+        journal = self.home / "appels"
         (b / "uwsm").write_text('#!/bin/sh\necho "uwsm $*"\n')
-        (b / "uwsm-app").write_text('#!/bin/sh\n[ "$1" = ping ] && { %s; exit; }\necho "uwsm-app $*"\n' % ("echo pong" if avec_daemon else "exit 1"))
-        for f in ("uwsm", "uwsm-app"):
+        (b / "uwsm-app").write_text('#!/bin/sh\necho "uwsm-app $*"\n')
+        (b / "systemctl").write_text('#!/bin/sh\necho "systemctl $*" >> %s\n' % journal)
+        for f in ("uwsm", "uwsm-app", "systemctl"):
             (b / f).chmod(0o755)
-        env = dict(self.env, PATH=str(b) + ":/usr/bin:/bin")
-        return subprocess.run([str(BIN / "foyer-lancer"), "-s", "b", "--", "foot"], env=env, capture_output=True, text=True).stdout.strip()
+        for tube in ("uwsm-app-daemon-in", "uwsm-app-daemon-out"):
+            if avec_demon and not (run / tube).exists():
+                os.mkfifo(run / tube)
+        env = dict(self.env, PATH=str(b) + ":/usr/bin:/bin", XDG_RUNTIME_DIR=str(run))
+        sortie = subprocess.run([str(BIN / "foyer-lancer"), "-s", "b", "--", "foot"], env=env, capture_output=True, text=True).stdout.strip()
+        return sortie, journal.read_text() if journal.exists() else ""
 
     def test_demon(self):
-        self.assertEqual(self.essai(True), "uwsm-app -s b -- foot")
+        self.assertEqual(self.essai(True), ("uwsm-app -s b -- foot", ""))
 
     def test_repli(self):
-        self.assertEqual(self.essai(False), "uwsm app -s b -- foot")
+        sortie, appels = self.essai(False)
+        self.assertEqual(sortie, "uwsm app -s b -- foot")
+        self.assertIn("start --no-block wayland-wm-app-daemon.service", appels)
 
 
 class Taches(DossierPerso):

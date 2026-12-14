@@ -104,7 +104,7 @@ Rectangle {
                         Text {
                             anchors.centerIn: parent
                             text: "+"
-                            color: zonePlus.containsMouse ? Theme.surAccent : "#f2f0ea"
+                            color: zonePlus.containsMouse ? Theme.surAccent : Theme.surSombre
                             font.pixelSize: 16
                             font.weight: Font.Bold
                         }

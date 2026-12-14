@@ -681,7 +681,7 @@ Item {
                                 elide: Text.ElideRight
                                 textFormat: Text.StyledText
                                 text: "<font color='" + Theme.discret + "'>" + parent.modelData[0] + "</font>  " + parent.modelData[1].replace(/&/g, "&amp;").replace(/</g, "&lt;")
-                                color: Theme.accentClair
+                                color: Theme.accentTexte
                                 font.family: Theme.police
                                 font.pixelSize: 12
                             }

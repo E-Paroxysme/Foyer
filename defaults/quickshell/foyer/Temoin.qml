@@ -39,7 +39,7 @@ Rectangle {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: temoin.disquette ? 8 : 0
         text: (temoin.disquette ? "" : "● ") + parent.libelle
-        color: temoin.sombre ? "#1a1210" : Theme.texte
+        color: temoin.sombre ? Theme.surAccent : Theme.texte
         font.pixelSize: 11
         font.weight: Font.Bold
     }

@@ -156,7 +156,7 @@ PanelWindow {
             radius: 22
             color: Theme.toucheSombre
             border.width: 1
-            border.color: "#1a1918"
+            border.color: Theme.toucheSombreBord
             MouseArea {
                 anchors.fill: parent
             }
@@ -170,7 +170,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Text {
                         text: Qt.formatDateTime(securite.maintenant, "HH:mm")
-                        color: "#f2f0ea"
+                        color: Theme.surSombre
                         font.family: Theme.policeMono
                         font.pixelSize: 56
                         font.weight: Font.Medium
@@ -182,7 +182,7 @@ PanelWindow {
                         Text {
                             Layout.alignment: Qt.AlignRight
                             text: (Quickshell.env("USER") || "").toUpperCase()
-                            color: "#a9a49a"
+                            color: Theme.paleSurSombre
                             font.family: Theme.policeMono
                             font.pixelSize: 11
                             font.letterSpacing: 2
@@ -190,7 +190,7 @@ PanelWindow {
                         Text {
                             Layout.alignment: Qt.AlignRight
                             text: "FOYER"
-                            color: "#a9a49a"
+                            color: Theme.paleSurSombre
                             font.family: Theme.policeMono
                             font.pixelSize: 11
                             font.letterSpacing: 2
@@ -238,7 +238,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: securite.confirmer ? Langue.t("Appuie encore pour confirmer · Échap pour revenir") : Langue.t("Échap pour revenir · fenêtre bloquée : Super + Ctrl + Q la ferme de force")
-                    color: "#8a857c"
+                    color: Theme.paleSurSombre
                     font.family: Theme.policeMono
                     font.pixelSize: 10
                     font.letterSpacing: 1

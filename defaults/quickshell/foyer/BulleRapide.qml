@@ -289,7 +289,7 @@ Item {
                             }
                             Text {
                                 text: ligne.occupe ? "…" : (ligne.modelData.connecte ? (bulle.sorte === "wifi" ? "✓" : Langue.t("connecté")) : "")
-                                color: ligne.modelData.connecte ? Theme.accent : Theme.paleModule
+                                color: ligne.modelData.connecte ? Theme.accentTexte : Theme.paleModule
                                 font.family: Theme.police
                                 font.pixelSize: 12
                             }
@@ -354,7 +354,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.margins: 4
                 text: bulle.erreur
-                color: Theme.accent; font.family: Theme.police; font.pixelSize: 12
+                color: Theme.accentTexte; font.family: Theme.police; font.pixelSize: 12
                 wrapMode: Text.Wrap
             }
 
@@ -364,7 +364,7 @@ Item {
                 Layout.leftMargin: 4
                 Layout.bottomMargin: 2
                 text: (Theme.retro ? "▸ " : "") + Langue.t("Plus de réglages…")
-                color: zonePlus.containsMouse ? Theme.accent : Theme.paleModule
+                color: zonePlus.containsMouse ? Theme.accentTexte : Theme.paleModule
                 font.family: Theme.police
                 font.pixelSize: 12
                 MouseArea {

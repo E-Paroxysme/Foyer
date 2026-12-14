@@ -126,8 +126,17 @@ for sc in scenarios:
                 QMetaObject.invokeMethod(o, meth, Qt.DirectConnection)
         plus_tard(t, run); t += 1300
     elif sc.startswith('lire:'):
-        obj, prop = sc[5:].split('.')
-        plus_tard(t, lambda obj=obj, prop=prop: print('LIRE', prop, fenetre(obj).property(prop))); t += 100
+        # lire:fenetre.prop, ou lire:fenetre/objectName.prop (objet nommé dans la fenêtre)
+        obj, prop = sc[5:].rsplit('.', 1)
+        def lire(obj=obj, prop=prop):
+            if '/' in obj:
+                from PySide6.QtCore import QObject as QO
+                fen, nomobj = obj.split('/')
+                o = fenetre(fen).contentItem().findChild(QO, nomobj) or trouver(fen, nomobj)
+                print('LIRE', nomobj + '.' + prop, o.property(prop) if o is not None else 'INTROUVABLE')
+            else:
+                print('LIRE', prop, fenetre(obj).property(prop))
+        plus_tard(t, lire); t += 100
     elif sc.startswith('cap:'):
         obj, nom = sc[4:].split('=')
         plus_tard(t, lambda obj=obj, nom=nom: cap(fenetre(obj), nom)); t += 200

@@ -24,19 +24,19 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 14
             spacing: 16
-            Avatar { taille: 54; nom: reglages.etat.compte ? reglages.etat.compte.nom : ""; photo: reglages.etat.compte && reglages.etat.compte.photo ? reglages.etat.compte.photoChemin : "" }
+            Avatar { taille: 54; nom: zoneCompte.nom; photo: reglages.etat.compte && reglages.etat.compte.photo ? reglages.etat.compte.photoChemin : "" }
             ColumnLayout {
                 spacing: 3
                 Layout.fillWidth: true
                 Text {
-                    text: reglages.etat.compte ? reglages.etat.compte.nom : ""
+                    text: zoneCompte.nom
                     color: Theme.texte
                     font.family: Theme.police
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
                 }
                 Text {
-                    text: (reglages.etat.compte ? reglages.etat.compte.utilisateur : "") + Langue.t(" · photo, nom, mot de passe, fond d'écran")
+                    text: (zoneCompte.utilisateur ? zoneCompte.utilisateur + " · " : "") + Langue.t("photo, nom, mot de passe, fond d'écran")
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 13
@@ -46,6 +46,9 @@ ColumnLayout {
         }
         MouseArea {
             id: zoneCompte
+            // Avant que l'état n'arrive (≈ 1 s), le nom d'utilisateur de la session
+            readonly property string utilisateur: (reglages.etat.compte && reglages.etat.compte.utilisateur) || Quickshell.env("USER") || ""
+            readonly property string nom: (reglages.etat.compte && reglages.etat.compte.nom) || utilisateur
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor

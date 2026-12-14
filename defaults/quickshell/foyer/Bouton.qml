@@ -48,7 +48,7 @@ Rectangle {
         text: bouton.texte || bouton.glyphe
         font.family: Theme.retro && bouton.texte ? Theme.policeMono : Theme.police
         font.weight: bouton.texte ? Font.DemiBold : Font.Normal
-        color: bouton.plein ? Theme.surAccent : (zone.containsMouse && bouton.actif ? Theme.accentClair : Theme.texte)
+        color: bouton.plein ? Theme.surAccent : (zone.containsMouse && bouton.actif ? Theme.accentTexte : Theme.texte)
         font.pixelSize: bouton.texte ? 13 : 16
     }
     MouseArea {

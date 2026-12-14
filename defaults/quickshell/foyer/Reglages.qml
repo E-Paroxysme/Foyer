@@ -271,7 +271,8 @@ Item {
         case "energie": return batterie && batterie.isLaptopBattery ? Langue.t("Batterie ") + Math.round(batterie.percentage * 100) + " %" : Langue.t("Veille, capot");
         case "entrees": return Langue.t("Pavé tactile, clavier");
         case "notifications": return pastille && pastille.nePasDeranger ? Langue.t("Ne pas déranger") : Langue.t("Activées");
-        case "theme": return (etat.theme ? etat.theme.base : "braise").replace(/^./, c => c.toUpperCase());
+        // Avant que l'état n'arrive : le thème affiché (nom écrit dans theme.json généré)
+        case "theme": return String(etat.theme ? etat.theme.base : (Theme.donnees.nom || "")).replace(/^./, c => c.toUpperCase());
         case "accessibilite": return Theme.animations ? Langue.t("Texte, animations") : Langue.t("Animations réduites");
         case "confidentialite": return Langue.t("Fichiers récents, corbeille");
         case "applications": return Langue.t("Par défaut, démarrage, applis web");
@@ -360,7 +361,7 @@ Item {
             anchors.topMargin: 8
             width: parent.width
             text: reglages.message
-            color: Theme.danger
+            color: Theme.alerte
             font.family: Theme.police
             font.pixelSize: 13
             wrapMode: Text.Wrap

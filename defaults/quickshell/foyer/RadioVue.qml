@@ -27,7 +27,7 @@ Item {
             Layout.fillWidth: true
             titre: Langue.t("RADIO")
             detail: Radio.enEcoute ? Langue.t("● EN DIRECT") : Langue.t("ARRÊT")
-            couleurDetail: Radio.enEcoute ? Theme.zoneRouge : Theme.etiquette
+            couleurDetail: Radio.enEcoute ? Theme.alerte : Theme.etiquette
             onRetour: vue.fermer()
         }
 
@@ -54,7 +54,7 @@ Item {
                         required property int index
                         width: 1
                         height: index % 5 === 0 ? 14 : 7
-                        color: "#6b5a3a"
+                        color: Theme.etiquetteCadran
                     }
                 }
             }
@@ -66,7 +66,7 @@ Item {
                     x: 18 + (parent.width - 36) * (Radio.stations.length > 1 ? index / (Radio.stations.length - 1) : 0.5) - width / 2
                     y: 34
                     text: modelData.court || modelData.nom
-                    color: index === Radio.choix ? Theme.encre : "#8a7a58"
+                    color: index === Radio.choix ? Theme.encre : Theme.paleCadran
                     font.family: Theme.policeMono
                     font.pixelSize: 11
                     font.weight: index === Radio.choix ? Font.DemiBold : Font.Normal
@@ -88,7 +88,7 @@ Item {
                 y: 6
                 width: 2
                 height: parent.height - 12
-                color: Theme.zoneRouge
+                color: Theme.alerte
                 Behavior on x {
                     enabled: Theme.animations
                     SpringAnimation { spring: 2; damping: 0.3 }
@@ -117,7 +117,7 @@ Item {
                             width: 4
                             height: 4
                             radius: 2
-                            color: "#4d4b46"
+                            color: Theme.ledEteinteSombre
                         }
                     }
                 }

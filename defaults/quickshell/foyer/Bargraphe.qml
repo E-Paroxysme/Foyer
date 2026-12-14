@@ -30,12 +30,12 @@ Item {
                 readonly property int rang: barre.vertical ? barre.segments - 1 - index : index
                 readonly property real part: (rang + 1) / barre.segments
                 readonly property bool allume: rang < barre.allumes
-                readonly property color teinte: !barre.sombre ? (part > barre.seuilRouge ? Theme.zoneRouge : Theme.encre)
-                    : (part > barre.seuilRouge ? Theme.zoneRouge : (part > barre.seuilJaune ? Theme.ledJaune : Theme.ledVerte))
+                readonly property color teinte: !barre.sombre ? (part > barre.seuilRouge ? Theme.alerte : Theme.encre)
+                    : (part > barre.seuilRouge ? Theme.alerte : (part > barre.seuilJaune ? Theme.ledJaune : Theme.ledVerte))
                 width: barre.vertical ? barre.width : (barre.width - (barre.segments - 1) * 2) / barre.segments
                 height: barre.vertical ? (barre.height - (barre.segments - 1) * 2) / barre.segments : barre.height
                 radius: 1.5
-                color: allume ? teinte : (barre.sombre ? "#2f2d29" : Theme.ledEteinte)
+                color: allume ? teinte : (barre.sombre ? Theme.ledEteinteSombre : Theme.ledEteinte)
             }
         }
     }

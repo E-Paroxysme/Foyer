@@ -328,12 +328,12 @@ Item {
                                 implicitWidth: tag.implicitWidth + 10
                                 implicitHeight: 16
                                 radius: 4
-                                color: ligne.modelData.source === "aur" ? Qt.rgba(0.89, 0.24, 0.12, 0.14) : logi.cCreux
+                                color: ligne.modelData.source === "aur" ? Qt.rgba(Theme.accentTexte.r, Theme.accentTexte.g, Theme.accentTexte.b, 0.14) : logi.cCreux
                                 Text {
                                     id: tag
                                     anchors.centerIn: parent
                                     text: ({ flathub: "FLATHUB", arch: "ARCH", aur: "AUR" })[ligne.modelData.source]
-                                    color: ligne.modelData.source === "aur" ? "#c2410c" : logi.cEtiquette
+                                    color: ligne.modelData.source === "aur" ? Theme.accentTexte : logi.cEtiquette
                                     font.family: Theme.policeMono
                                     font.pixelSize: 8
                                     font.letterSpacing: 1
@@ -345,12 +345,12 @@ Item {
                                 implicitWidth: tagCompile.implicitWidth + 10
                                 implicitHeight: 16
                                 radius: 4
-                                color: Qt.rgba(0.89, 0.24, 0.12, 0.14)
+                                color: Qt.rgba(Theme.accentTexte.r, Theme.accentTexte.g, Theme.accentTexte.b, 0.14)
                                 Text {
                                     id: tagCompile
                                     anchors.centerIn: parent
                                     text: Langue.t("SE COMPILE · LONG")
-                                    color: "#c2410c"
+                                    color: Theme.accentTexte
                                     font.family: Theme.policeMono
                                     font.pixelSize: 8
                                     font.letterSpacing: 1
@@ -422,7 +422,7 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: logi.message || "FLATHUB : applications isolées, mises à jour par Foyer. AUR : paquets de la communauté, non vérifiés par Arch. Un fichier .AppImage s'ouvre d'un double-clic ; Gear Lever le range dans les applications."
-            color: logi.message.startsWith(Langue.t("Échec")) ? "#c2410c" : logi.cEtiquette
+            color: logi.message.startsWith(Langue.t("Échec")) ? Theme.accentTexte : logi.cEtiquette
             font.family: Theme.police
             font.pixelSize: 11
         }

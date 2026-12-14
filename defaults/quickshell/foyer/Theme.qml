@@ -64,12 +64,20 @@ Singleton {
     }
 
     // --- Couleurs ------------------------------------------------------------
+    // Une couleur par RÔLE, pas par teinte. Aucun fichier QML n'écrit de couleur
+    // en dur (tests/couleurs.py le vérifie) : changer de thème change tout.
+    //   accent       surfaces et remplissages orange (touches allumées, jauges)
+    //   accentTexte  tout texte ou lien de la couleur d'accent (lisible : ≥ 4,5:1)
+    //   surAccent    texte posé SUR l'accent
+    //   accentClair / accentFonce : seulement les extrémités des dégradés et les
+    //                ombres des touches, jamais du texte (dans un thème clair,
+    //                « Clair » peut être plus foncé que l'accent)
+    //   alerte       rouge : erreur, fermer, zone rouge des cadrans, enregistrement
     readonly property color accent: rgba(v("couleurs.accent", "#e8875a"))
     readonly property color accentClair: rgba(v("couleurs.accentClair", "#f6c27f"))
     readonly property color accentFonce: rgba(v("couleurs.accentFonce", "#d9603b"))
-    // Accent utilisé comme couleur de TEXTE : plus foncé dans les thèmes clairs pour
-    // rester lisible (contraste ≥ 4,5:1, WCAG AA). Par défaut : l'accent.
     readonly property color accentTexte: rgba(v("couleurs.accentTexte", v("couleurs.accent", "#e8875a")))
+    readonly property color alerte: rgba(v("couleurs.alerte", v("couleurs.danger", "#e05d5d")))
     readonly property color texte: rgba(v("couleurs.texte", "#f5f0eb"))
     readonly property color discret: rgba(v("couleurs.texte", "#f5f0eb"), v("transparence.discret", 0.64))
     readonly property color panneau: rgba(v("couleurs.panneau", "#1c1714"), eco ? v("transparence.panneauEco", 0.94) : v("transparence.panneau", 0.86))
@@ -77,8 +85,8 @@ Singleton {
     readonly property color carteChoisie: voile(v("transparence.carteChoisie", 0.13))
     readonly property color trait: voile(v("transparence.trait", 0.10))
     readonly property color bouton: voile(0.10)
-    readonly property color surAccent: "#1a1210"
-    readonly property color danger: rgba(v("couleurs.danger", "#e05d5d"))
+    readonly property color surAccent: rgba(v("couleurs.surAccent", "#1a1210"))
+    readonly property color danger: alerte         // ancien nom, gardé pour les thèmes perso
     readonly property color succes: rgba(v("couleurs.succes", "#8fbf8a"))
 
     // --- Matières rétro (thème Atelier) ------------------------------------------
@@ -98,7 +106,22 @@ Singleton {
     readonly property color encreAfficheur: rgba(v("retro.encreAfficheur", "#2e2000"))
     readonly property color cadran: rgba(v("retro.cadran", "#f6efd9"))
     readonly property color cadranBas: rgba(v("retro.cadranBas", "#efe6cc"))
-    readonly property color zoneRouge: rgba(v("retro.zoneRouge", "#e23d1e"))
+    readonly property color zoneRouge: alerte      // ancien nom, gardé pour les thèmes perso
+    // Touches et panneaux sombres de l'Atelier (bouton marche, tranche maître,
+    // barre d'édition) : leur relief, et le texte posé dessus
+    readonly property color toucheSombreHaut: rgba(v("retro.toucheSombreHaut", "#34332f"))
+    readonly property color toucheSombreBas: rgba(v("retro.toucheSombreBas", "#262522"))
+    readonly property color toucheSombreBord: rgba(v("retro.toucheSombreBord", "#1a1918"))
+    readonly property color toucheSombreOmbre: rgba(v("retro.toucheSombreOmbre", "#121110"))
+    readonly property color ledEteinteSombre: rgba(v("retro.ledEteinteSombre", "#4a4844"))
+    readonly property color surSombre: rgba(v("retro.surSombre", "#f2f0ea"))           // texte sur sombre
+    readonly property color paleSurSombre: rgba(v("retro.paleSurSombre", "#a9a49a"))   // texte secondaire sur sombre
+    // Cadrans (vumètres, météo, radio) : traits et inscriptions
+    readonly property color encreCadran: rgba(v("retro.encreCadran", "#3d3a34"))
+    readonly property color etiquetteCadran: rgba(v("retro.etiquetteCadran", "#6b5a3a"))
+    readonly property color paleCadran: rgba(v("retro.paleCadran", "#8a7a58"))
+    // Papier (module notes de l'Atelier)
+    readonly property color papier: rgba(v("retro.papier", "#fff6d6"))
     readonly property color ledVerte: rgba(v("retro.ledVerte", "#8fd16a"))
     readonly property color ledJaune: rgba(v("retro.ledJaune", "#f2b705"))
     readonly property color ecranLed: rgba(v("retro.ecranLed", "#1d1c19"))

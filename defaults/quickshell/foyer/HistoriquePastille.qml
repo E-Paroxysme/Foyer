@@ -140,6 +140,8 @@ Rectangle {
                     source: pastille.icone(carteNotif.modelData)
                     sourceSize.width: 32
                     sourceSize.height: 32
+                    // Icône introuvable : rien plutôt que le damier magenta de Qt
+                    opacity: status === Image.Error ? 0 : 1
                 }
                 ColumnLayout {
                     spacing: 2

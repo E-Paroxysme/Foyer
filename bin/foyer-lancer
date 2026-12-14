@@ -1,11 +1,17 @@
 #!/bin/sh
 # Géré par Foyer. Lance une application dans sa propre unité systemd, comme
 # « uwsm app » (mêmes options : -s b, -t service, -- commande…), mais par
-# uwsm-app quand son démon répond : uwsm app démarre Python à chaque lancement
-# (une à deux centaines de ms) ; uwsm-app passe par un démon déjà prêt.
-# Si uwsm-app manque ou que son démon ne répond pas, retour à « uwsm app » :
-# un lancement ne doit jamais échouer à cause de l'accélération.
-if command -v uwsm-app >/dev/null 2>&1 && [ "$(timeout 2 uwsm-app ping 2>/dev/null)" = pong ]; then
+# uwsm-app quand son démon est prêt : uwsm app démarre Python à chaque lancement
+# (une à deux centaines de ms) ; uwsm-app passe par un démon déjà lancé.
+#
+# Démon prêt = ses deux tubes existent. Surtout pas « uwsm-app ping » : hors
+# terminal, uwsm-app répond par une notification (« pong » à chaque lancement).
+# Sinon, retour à « uwsm app » : un lancement ne doit jamais échouer à cause de
+# l'accélération (uwsm-app attendrait le démon en le redémarrant).
+d="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if command -v uwsm-app >/dev/null 2>&1 && [ -p "$d/uwsm-app-daemon-in" ] && [ -p "$d/uwsm-app-daemon-out" ]; then
   exec uwsm-app "$@"
 fi
+# Démon pas encore lancé (début de session) : on le démarre pour les fois suivantes
+command -v uwsm-app >/dev/null 2>&1 && systemctl --user start --no-block wayland-wm-app-daemon.service 2>/dev/null
 exec uwsm app "$@"

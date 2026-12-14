@@ -38,7 +38,7 @@ Item {
             preferredRendererType: Theme.eco ? Shape.GeometryRenderer : Shape.CurveRenderer
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: Theme.zoneRouge
+                strokeColor: Theme.alerte
                 strokeWidth: 5
                 PathAngleArc {
                     centerX: vu.pivotX
@@ -62,7 +62,7 @@ Item {
                 y: vu.pivotY - vu.rayon
                 width: longue ? (vu.mini ? 1.3 : 1.6) : 1
                 height: longue ? (vu.mini ? 7 : 12) : (vu.mini ? 4 : 7)
-                color: index >= 16 ? Theme.zoneRouge : "#3d3a34"
+                color: index >= 16 ? Theme.alerte : Theme.encreCadran
                 transform: Rotation {
                     origin.x: grad.width / 2
                     origin.y: vu.rayon
@@ -79,7 +79,7 @@ Item {
                 x: vu.pivotX + r * Math.sin(a) - width / 2
                 y: vu.pivotY - r * Math.cos(a) - height / 2
                 text: modelData
-                color: modelData >= 80 ? "#c2321a" : "#3d3a34"
+                color: modelData >= 80 ? Theme.alerte : Theme.encreCadran
                 font.family: Theme.policeMono
                 font.pixelSize: vu.mini ? 7 : 8
             }
@@ -88,7 +88,7 @@ Item {
             y: vu.pivotY - vu.rayon * (vu.mini ? 0.5 : 0.52)
             x: (parent.width - width) / 2
             text: vu.nom
-            color: "#3d3a34"
+            color: Theme.encreCadran
             font.family: Theme.policeMono
             font.pixelSize: vu.mini ? 8 : 10
             font.weight: Font.DemiBold

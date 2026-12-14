@@ -30,7 +30,7 @@ Rectangle {
             }
             Text {
                 text: Langue.t("MODE ÉDITION")
-                color: Theme.retro ? "#f2f0ea" : Theme.texte
+                color: Theme.retro ? Theme.surSombre : Theme.texte
                 font.family: Theme.policeMono
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -71,7 +71,7 @@ Rectangle {
             spacing: 6
             Text {
                 text: Langue.t("POSITION")
-                color: Theme.retro ? "#a8a39a" : Theme.discret
+                color: Theme.retro ? Theme.paleSurSombre : Theme.discret
                 font.family: Theme.policeMono
                 font.pixelSize: 10
                 font.letterSpacing: 1.5
@@ -123,7 +123,7 @@ Rectangle {
             Layout.fillWidth: true
             text: Langue.t("Glisse un module : sur le côté d'un autre pour les mettre côte à côte (3 au plus), au-dessus ou en dessous pour le mettre seul sur sa ligne. Poignée en bas à droite : vers le bas petit / normal / grand, vers la droite plus large. ✕ le range dans le tiroir.")
             wrapMode: Text.WordWrap
-            color: Theme.retro ? "#c9c4ba" : Theme.discret
+            color: Theme.retro ? Theme.paleSurSombre : Theme.discret
             font.family: Theme.police
             font.pixelSize: 12
         }

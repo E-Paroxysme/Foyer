@@ -29,7 +29,7 @@ Item {
         readonly property string libelle: racine.court ? racine.libelleCourt : racine.libelleLong
         text: racine.majuscules ? libelle.toUpperCase() : libelle
         elide: Text.ElideRight
-        color: zone.containsMouse ? Theme.accentClair : Theme.discret
+        color: zone.containsMouse ? Theme.accentTexte : Theme.discret
         font.family: Theme.police
         font.pixelSize: racine.majuscules ? 12 : 14
         font.weight: Font.Medium

@@ -107,7 +107,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 34
             text: apercu.liste.length === 0 ? Langue.t("AUCUNE FENÊTRE OUVERTE") : apercu.liste.length + Langue.t(" FENÊTRE") + (apercu.liste.length > 1 ? "S" : "") + Langue.t("  ·  ENTRÉE POUR Y ALLER  ·  SUPPR POUR FERMER")
-            color: Theme.retro ? Theme.etiquette : "#c9c9cf"
+            color: Theme.retro ? Theme.etiquette : Theme.discret
             font.family: Theme.policeMono
             font.pixelSize: 11
             font.letterSpacing: 2
@@ -166,7 +166,7 @@ PanelWindow {
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
                             radius: 10
-                            color: zoneFermer.containsMouse ? "#e23d1e" : Theme.voile(0.08)
+                            color: zoneFermer.containsMouse ? Theme.alerte : Theme.voile(0.08)
                             Text {
                                 anchors.centerIn: parent
                                 text: "×"

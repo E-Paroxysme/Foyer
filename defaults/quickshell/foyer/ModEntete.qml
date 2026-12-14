@@ -73,7 +73,7 @@ ColumnLayout {
             Text {
                 Layout.alignment: Qt.AlignRight
                 text: Qt.locale(Langue.locale).toString(hub.maintenant, "ddd d MMM").replace(/\./g, "").toUpperCase()
-                color: zoneDateRetro.containsMouse ? Theme.accentClair : Theme.encre
+                color: zoneDateRetro.containsMouse ? Theme.accentTexte : Theme.encre
                 font.family: Theme.policeMono
                 font.pixelSize: 12
                 font.letterSpacing: 2
@@ -97,7 +97,7 @@ ColumnLayout {
                         width: 9
                         height: 12
                         radius: 2
-                        color: index < Math.ceil(parent.niveau * 5) ? (parent.niveau < 0.15 ? Theme.zoneRouge : Theme.encre) : Theme.ledEteinte
+                        color: index < Math.ceil(parent.niveau * 5) ? (parent.niveau < 0.15 ? Theme.alerte : Theme.encre) : Theme.ledEteinte
                     }
                 }
                 Text {

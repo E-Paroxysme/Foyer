@@ -85,7 +85,7 @@ Rectangle {
             visible: pastille.nonLues > 0
             anchors.verticalCenter: parent.verticalCenter
             text: pastille.nonLues
-            color: Theme.accentClair
+            color: Theme.accentTexte
             font.family: Theme.police
             font.pixelSize: 13
             font.weight: Font.Bold
@@ -118,7 +118,7 @@ Rectangle {
                 visible: pastille.enregistre
                 cliquable: true
                 libelle: Langue.t("Enregistrement ") + pastille.duree(pastille.secondesEnregistrement) + "  ■"
-                couleur: "#e5484d"
+                couleur: Theme.alerte
                 onClic: pastille.enregistrer(false)
             }
             // Projecteur en noir ou figé : bien visible sur ton écran, clic pour reprendre
@@ -195,7 +195,8 @@ Rectangle {
             source: pastille.icone(pastille.notifCourante)
             sourceSize.width: 28
             sourceSize.height: 28
-            visible: source != ""
+            // Icône introuvable : pas de damier magenta, pas de place perdue
+            visible: source != "" && status !== Image.Error
         }
         ColumnLayout {
             spacing: 0

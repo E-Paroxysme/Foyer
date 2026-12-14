@@ -1169,6 +1169,18 @@ PanelWindow {
             }
         }
 
+        // Le hub dépasse l'écran (beaucoup de résultats, d'emojis, de fenêtres) :
+        // fondu et flèche en bas, pour montrer qu'il y a une suite. À côté du
+        // Flickable, pas dedans (dedans, il suivrait le contenu qui défile).
+        IndiceSuite {
+            vue: defileur
+            anchors.left: defileur.left
+            anchors.right: defileur.right
+            anchors.bottom: defileur.bottom
+            anchors.bottomMargin: 6
+            visible: opacity > 0 && defileur.visible && hub.vue === "accueil"
+            z: 5
+        }
         // Vue d'accueil dans une zone qui défile si l'écran est trop petit
         // (portable 1366×768 avec beaucoup de fenêtres ouvertes).
         Flickable {
@@ -1371,7 +1383,9 @@ PanelWindow {
                         racine: hub
                         ModCalendrier {
                             cran: modCalendrier.cran
-                            hauteurFond: modCalendrier.hauteurCase
+                            // Fond à la hauteur de la case (modules côte à côte), moins le
+                            // retrait de l'édition : le contenu y descend déjà de ce retrait
+                            hauteurFond: modCalendrier.hauteurCase - modCalendrier.retrait
                             actif: hub.ouvert && modCalendrier.place
                             maintenant: hub.maintenant
                             onOuvrirVue: hub.ouvrirCalendrier()
@@ -1383,7 +1397,7 @@ PanelWindow {
                         racine: hub
                         ModMeteo {
                             cran: modMeteo.cran
-                            hauteurFond: modMeteo.hauteurCase
+                            hauteurFond: modMeteo.hauteurCase - modMeteo.retrait
                             donnees: hub.meteo
                             dessin: vueMeteo
                             onOuvrirVue: hub.ouvrirVue("meteo")
@@ -1395,7 +1409,7 @@ PanelWindow {
                         racine: hub
                         ModRadio {
                             cran: modRadio.cran
-                            hauteurFond: modRadio.hauteurCase
+                            hauteurFond: modRadio.hauteurCase - modRadio.retrait
                             onOuvrirVue: hub.ouvrirVue("radio")
                         }
                     }
@@ -1407,7 +1421,7 @@ PanelWindow {
                             objectName: "contenuRapides"
                             hub: soiMeme
                             cran: modRapides.cran
-                            hauteurFond: modRapides.hauteurCase
+                            hauteurFond: modRapides.hauteurCase - modRapides.retrait
                             actif: hub.ouvert && modRapides.place
                         }
                     }
@@ -1417,7 +1431,7 @@ PanelWindow {
                         racine: hub
                         ModDisque {
                             cran: modDisque.cran
-                            hauteurFond: modDisque.hauteurCase
+                            hauteurFond: modDisque.hauteurCase - modDisque.retrait
                             actif: hub.ouvert && modDisque.place
                         }
                     }
@@ -1428,7 +1442,7 @@ PanelWindow {
                         contenuVivant: false
                         ModNotes {
                             cran: modNotes.cran
-                            hauteurFond: modNotes.hauteurCase
+                            hauteurFond: modNotes.hauteurCase - modNotes.retrait
                             onFinEdition: recherche.forceActiveFocus()
                         }
                     }
@@ -1438,7 +1452,7 @@ PanelWindow {
                         racine: hub
                         ModMixeur {
                             cran: modMixeur.cran
-                            hauteurFond: modMixeur.hauteurCase
+                            hauteurFond: modMixeur.hauteurCase - modMixeur.retrait
                             actif: hub.ouvert && modMixeur.place
                             onOuvrirVue: hub.ouvrirVue("mixeur")
                         }
@@ -1525,7 +1539,7 @@ PanelWindow {
             id: eclair
             anchors.fill: parent
             radius: parent.radius
-            color: "#ffffff"
+            color: "#ffffff"           // couleur fixe : éclair de l'animation d'ouverture
             opacity: 0
             z: 10
         }

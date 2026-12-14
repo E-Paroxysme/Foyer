@@ -117,7 +117,7 @@ Item {
                     }
                     Text {
                         text: meteo.donnees ? meteo.libelle(meteo.donnees.actuel.code) + Langue.t(" · RESSENTI ") + Math.round(meteo.donnees.actuel.ressenti) + "°" : ""
-                        color: "#6b5a3a"
+                        color: Theme.etiquetteCadran
                         font.family: Theme.policeMono
                         font.pixelSize: 11
                         font.letterSpacing: 1.5
@@ -131,7 +131,7 @@ Item {
                         delegate: RowLayout {
                             required property var modelData
                             spacing: 10
-                            Text { text: modelData[0]; color: "#6b5a3a"; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5; Layout.preferredWidth: 40 }
+                            Text { text: modelData[0]; color: Theme.etiquetteCadran; font.family: Theme.policeMono; font.pixelSize: 10; font.letterSpacing: 1.5; Layout.preferredWidth: 40 }
                             Text { text: modelData[1]; color: Theme.encre; font.family: Theme.policeMono; font.pixelSize: 13; font.weight: Font.DemiBold }
                         }
                     }
@@ -239,7 +239,7 @@ Item {
         Text {
             visible: changerLieu.message !== ""
             text: changerLieu.message
-            color: Theme.danger
+            color: Theme.alerte
             font.family: Theme.police
             font.pixelSize: 12
         }

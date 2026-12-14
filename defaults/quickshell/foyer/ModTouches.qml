@@ -151,7 +151,7 @@ ColumnLayout {
                             Text {
                                 anchors.centerIn: parent
                                 text: (tuile.modelData.nom || "?").charAt(0).toUpperCase()
-                                color: Theme.accentClair
+                                color: Theme.accentTexte
                                 font.family: Theme.police
                                 font.pixelSize: 20
                                 font.weight: Font.Bold

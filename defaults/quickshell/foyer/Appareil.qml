@@ -29,7 +29,7 @@ Rectangle {
             }
             Text {
                 text: appareil.modele.connecte ? Langue.t("Connecté") + (appareil.modele.batterie >= 0 ? Langue.t(" · batterie ") + appareil.modele.batterie + " %" : "") : (appareil.modele.appaire ? Langue.t("Appairé") : Langue.t("Disponible"))
-                color: appareil.modele.connecte ? Theme.accentClair : Theme.discret
+                color: appareil.modele.connecte ? Theme.accentTexte : Theme.discret
                 font.family: Theme.police
                 font.pixelSize: 12
             }

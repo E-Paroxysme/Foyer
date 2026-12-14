@@ -197,7 +197,7 @@ Item {
                 width: parent.width - 12
                 horizontalAlignment: Text.AlignHCenter
                 text: Langue.t(m.infos.variantes[m.cran])
-                color: "#ffffff"
+                color: Theme.surAccent
                 font.family: Theme.policeMono
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -213,11 +213,11 @@ Item {
             width: 20
             height: 20
             radius: 10
-            color: zoneRetirer.containsMouse ? Theme.zoneRouge : Theme.toucheSombre
+            color: zoneRetirer.containsMouse ? Theme.alerte : Theme.toucheSombre
             Text {
                 anchors.centerIn: parent
                 text: "✕"
-                color: "#f2f0ea"
+                color: Theme.surSombre
                 font.pixelSize: 10
                 font.weight: Font.Bold
             }
@@ -245,7 +245,7 @@ Item {
                 width: 12
                 height: 12
                 preferredRendererType: Shape.CurveRenderer
-                readonly property color teinte: zoneTaille.pressed || zoneTaille.containsMouse || m.racine.redim === m.cle ? Theme.accent : (Theme.retro ? "#8a857c" : Theme.discret)
+                readonly property color teinte: zoneTaille.pressed || zoneTaille.containsMouse || m.racine.redim === m.cle ? Theme.accent : Theme.paleModule
                 ShapePath {
                     strokeColor: coin.teinte
                     strokeWidth: 1.6

@@ -180,115 +180,129 @@ Item {
             }
         }
 
-        ListView {
-            id: liste
+        // Liste et, par-dessus, l'indice « il y a une suite » (pas dans le ListView :
+        // il défilerait avec les lignes)
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: 6
-            boundsBehavior: Flickable.StopAtBounds
-            model: pp.actif ? pp.lignes : []
-            ScrollBar.vertical: ScrollBar { policy: liste.contentHeight > liste.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-            delegate: Rectangle {
-                id: ligne
-                required property var modelData
-                required property int index
-                readonly property bool choisie: index === pp.choix
-                width: liste.width - 8
-                implicitHeight: Math.max(46, texteLigne.implicitHeight + 22)
-                radius: Theme.retro ? 10 : Theme.arrondiLigne
-                color: choisie ? (Theme.retro ? Theme.creux : Theme.carteChoisie) : Theme.fondModule
-                border.width: 1
-                border.color: choisie ? Theme.accent : Theme.bordModule
+            ListView {
+                id: liste
+                anchors.fill: parent
+                clip: true
+                spacing: 6
+                boundsBehavior: Flickable.StopAtBounds
+                model: pp.actif ? pp.lignes : []
+                // Barre toujours visible quand la liste dépasse : on voit qu'il y a une suite
+                ScrollBar.vertical: ScrollBar { policy: liste.contentHeight > liste.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+                bottomMargin: 8
+                delegate: Rectangle {
+                    id: ligne
+                    required property var modelData
+                    required property int index
+                    readonly property bool choisie: index === pp.choix
+                    width: liste.width - 8
+                    implicitHeight: Math.max(46, texteLigne.implicitHeight + 22)
+                    radius: Theme.retro ? 10 : Theme.arrondiLigne
+                    color: choisie ? (Theme.retro ? Theme.creux : Theme.carteChoisie) : Theme.fondModule
+                    border.width: 1
+                    border.color: choisie ? Theme.accent : Theme.bordModule
 
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: pp.choix = ligne.index
-                    onClicked: pp.copier(ligne.modelData)
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: pp.choix = ligne.index
+                        onClicked: pp.copier(ligne.modelData)
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 6
+                        spacing: 10
+                        Text {
+                            // Repère : épinglé (punaise) ou image
+                            visible: ligne.modelData.genre === "epingle" || ligne.modelData.image
+                            text: ligne.modelData.genre === "epingle" ? "📌" : "🖼"
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            id: texteLigne
+                            Layout.fillWidth: true
+                            text: ligne.modelData.texte
+                            color: ligne.modelData.image ? Theme.paleModule : Theme.encreModule
+                            font.family: Theme.police
+                            font.pixelSize: 14
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+                        // Épingler / désépingler (Ctrl+E)
+                        Rectangle {
+                            Layout.preferredWidth: 44
+                            Layout.preferredHeight: 36
+                            radius: 8
+                            color: zoneEp.containsMouse ? Theme.fondCreux : "transparent"
+                            visible: !ligne.modelData.image
+                            Text {
+                                anchors.centerIn: parent
+                                text: ligne.modelData.genre === "epingle" ? Langue.t("Retirer") : Langue.t("Épingler")
+                                color: zoneEp.containsMouse ? Theme.accentTexte : Theme.paleModule
+                                font.family: Theme.policeEtiquette
+                                font.pixelSize: 11
+                            }
+                            MouseArea {
+                                id: zoneEp
+                                anchors.fill: parent
+                                anchors.margins: -2
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: pp.basculerEpingle(ligne.modelData)
+                            }
+                            Layout.minimumWidth: 64
+                        }
+                        // Supprimer (Suppr)
+                        Rectangle {
+                            Layout.preferredWidth: 36
+                            Layout.preferredHeight: 36
+                            radius: 8
+                            visible: ligne.modelData.genre !== "epingle"
+                            color: zoneSup.containsMouse ? Theme.fondCreux : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✕"
+                                color: zoneSup.containsMouse ? Theme.danger : Theme.paleModule
+                                font.pixelSize: 13
+                            }
+                            MouseArea {
+                                id: zoneSup
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: pp.supprimer(ligne.modelData)
+                            }
+                        }
+                    }
                 }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 6
-                    spacing: 10
-                    Text {
-                        // Repère : épinglé (punaise) ou image
-                        visible: ligne.modelData.genre === "epingle" || ligne.modelData.image
-                        text: ligne.modelData.genre === "epingle" ? "📌" : "🖼"
-                        font.pixelSize: 14
-                    }
-                    Text {
-                        id: texteLigne
-                        Layout.fillWidth: true
-                        text: ligne.modelData.texte
-                        color: ligne.modelData.image ? Theme.paleModule : Theme.encreModule
-                        font.family: Theme.police
-                        font.pixelSize: 14
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
-                    // Épingler / désépingler (Ctrl+E)
-                    Rectangle {
-                        Layout.preferredWidth: 44
-                        Layout.preferredHeight: 36
-                        radius: 8
-                        color: zoneEp.containsMouse ? Theme.fondCreux : "transparent"
-                        visible: !ligne.modelData.image
-                        Text {
-                            anchors.centerIn: parent
-                            text: ligne.modelData.genre === "epingle" ? Langue.t("Retirer") : Langue.t("Épingler")
-                            color: zoneEp.containsMouse ? Theme.accentTexte : Theme.paleModule
-                            font.family: Theme.policeEtiquette
-                            font.pixelSize: 11
-                        }
-                        MouseArea {
-                            id: zoneEp
-                            anchors.fill: parent
-                            anchors.margins: -2
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: pp.basculerEpingle(ligne.modelData)
-                        }
-                        Layout.minimumWidth: 64
-                    }
-                    // Supprimer (Suppr)
-                    Rectangle {
-                        Layout.preferredWidth: 36
-                        Layout.preferredHeight: 36
-                        radius: 8
-                        visible: ligne.modelData.genre !== "epingle"
-                        color: zoneSup.containsMouse ? Theme.fondCreux : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: "✕"
-                            color: zoneSup.containsMouse ? Theme.danger : Theme.paleModule
-                            font.pixelSize: 13
-                        }
-                        MouseArea {
-                            id: zoneSup
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: pp.supprimer(ligne.modelData)
-                        }
-                    }
+
+                Text {
+                    anchors.centerIn: parent
+                    width: parent.width - 40
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: pp.charge && pp.lignes.length === 0
+                    text: filtre.text ? Langue.t("Rien ne correspond.") : Langue.t("Rien de copié depuis l'ouverture de session. Ce que tu copies (Ctrl+C) apparaîtra ici.")
+                    color: Theme.paleModule
+                    font.family: Theme.police
+                    font.pixelSize: 14
+                    wrapMode: Text.Wrap
                 }
             }
-
-            Text {
-                anchors.centerIn: parent
-                width: parent.width - 40
-                horizontalAlignment: Text.AlignHCenter
-                visible: pp.charge && pp.lignes.length === 0
-                text: filtre.text ? Langue.t("Rien ne correspond.") : Langue.t("Rien de copié depuis l'ouverture de session. Ce que tu copies (Ctrl+C) apparaîtra ici.")
-                color: Theme.paleModule
-                font.family: Theme.police
-                font.pixelSize: 14
-                wrapMode: Text.Wrap
+            IndiceSuite {
+                vue: liste
+                anchors.left: liste.left
+                anchors.right: liste.right
+                anchors.rightMargin: 12
+                anchors.bottom: liste.bottom
             }
         }
 

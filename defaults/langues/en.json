@@ -919,5 +919,6 @@
  "Réseau de confiance": "Trusted network",
  "Les appareils de ce réseau peuvent joindre ce PC : enceintes Sonos, Chromecast, télés DLNA. À activer chez toi seulement, pas sur un réseau public ou d'établissement.": "Devices on this network can reach this PC: Sonos speakers, Chromecast, DLNA TVs. Turn on at home only, not on public or school/work networks.",
  "Réseaux de confiance (appareils du réseau local, sur les réseaux choisis)": "Trusted networks (local devices, on chosen networks only)",
- "Les applications apparaissent ici pendant qu'elles jouent du son, les enceintes Sonos du réseau à la suite. Les LED montrent le niveau réglé.": "Apps show up here while they play sound, followed by Sonos speakers on the network. The LEDs show the set level."
+ "Les applications apparaissent ici pendant qu'elles jouent du son, les enceintes Sonos du réseau à la suite. Les LED montrent le niveau réglé.": "Apps show up here while they play sound, followed by Sonos speakers on the network. The LEDs show the set level.",
+ "photo, nom, mot de passe, fond d'écran": "photo, name, password, wallpaper"
 }

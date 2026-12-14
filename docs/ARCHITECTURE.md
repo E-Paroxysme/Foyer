@@ -105,6 +105,13 @@ Chaque partie reçoit le hub par `hub: soiMeme` (ou `hub: contenuMod.hub` depuis
 une partie) : écrire `hub: hub` viserait la propriété de la partie elle-même.
 Même règle dans les réglages avec `reglages: soi`.
 
+**Couleurs : toujours un jeton de `Theme.qml`, par rôle.** `accent` (surfaces),
+`accentTexte` (texte ou lien orange), `surAccent` (texte posé sur l'accent),
+`alerte` (rouge), `surSombre` (texte sur touche sombre), etc. Aucune couleur
+`"#rrggbb"` dans un fichier QML : `tests/couleurs.py` le refuse (exceptions
+justifiées dans le test, ou ligne marquée `// couleur fixe : <raison>`). Sinon,
+changer de thème laisse des morceaux aux couleurs d'un autre.
+
 **Lire un état : toujours `Commande`.** Une lecture (sondes, météo, Wi-Fi,
 recherche…) passe par `Commande.qml`, jamais par un `Process` écrit à la main :
 délai maximal, pas de lecture en double, cadence seulement quand c'est utile

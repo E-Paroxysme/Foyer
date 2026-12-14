@@ -44,25 +44,27 @@ Item {
             e.racine.tuileCible = -1;
         }
     }
+    // ✕ de la touche : DANS la touche, et plus petit que celui du module (22 px),
+    // pour qu'on ne les confonde pas et qu'un clic ne range pas tout le module
     Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: -6
-        width: 20
-        height: 20
-        radius: 10
-        color: zoneX.containsMouse ? Theme.zoneRouge : Theme.toucheSombre
+        anchors.margins: 4
+        width: 18
+        height: 18
+        radius: 9
+        color: zoneX.containsMouse ? Theme.alerte : Theme.toucheSombre
         Text {
             anchors.centerIn: parent
             text: "✕"
-            color: "#f2f0ea"
+            color: Theme.surSombre
             font.pixelSize: 10
             font.weight: Font.Bold
         }
         MouseArea {
             id: zoneX
             anchors.fill: parent
-            anchors.margins: -8         // ~36 px : les touches sont serrées
+            anchors.margins: -5         // ~28 px, sans déborder sur la touche voisine
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: e.genre === "atelier" ? e.racine.retirerTouche(e.index) : e.racine.desepingler(e.index)

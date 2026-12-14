@@ -109,8 +109,8 @@ Item {
                         radius: 14
                         color: maitre ? Theme.toucheSombre : Theme.module
                         border.width: 1
-                        border.color: maitre ? "#1a1918" : Theme.moduleBord
-                        readonly property color encre: maitre ? "#f2f0ea" : Theme.encre
+                        border.color: maitre ? Theme.toucheSombreBord : Theme.moduleBord
+                        readonly property color encre: maitre ? Theme.surSombre : Theme.encre
 
                         Commande {
                             id: actionSonos

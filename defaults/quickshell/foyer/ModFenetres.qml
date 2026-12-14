@@ -123,7 +123,7 @@ ColumnLayout {
                         Text {
                             anchors.centerIn: parent
                             text: icoFen.modelData.bureau
-                            color: "#f2f0ea"
+                            color: Theme.surSombre
                             font.family: Theme.policeMono
                             font.pixelSize: 9
                         }
@@ -323,7 +323,7 @@ ColumnLayout {
                             visible: !Theme.retro
                             glyphe: "✕"
                             rond: true
-                            survol: "#5a2a24"
+                            survol: Qt.rgba(Theme.alerte.r, Theme.alerte.g, Theme.alerte.b, 0.35)
                             z: 2
                             onClic: ligne.fenetre.close()
                         }
@@ -336,7 +336,7 @@ ColumnLayout {
                             Text {
                                 anchors.centerIn: parent
                                 text: "✕"
-                                color: zoneFermer.containsMouse ? Theme.danger : Theme.paleModule
+                                color: zoneFermer.containsMouse ? Theme.alerte : Theme.paleModule
                                 font.pixelSize: 13
                             }
                             MouseArea {

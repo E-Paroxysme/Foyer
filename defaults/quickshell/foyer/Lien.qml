@@ -10,7 +10,7 @@ Text {
     property string texte
     signal clic
     text: texte
-    color: Theme.accent
+    color: Theme.accentTexte
     font.family: Theme.police
     font.pixelSize: 13
     font.weight: Font.Medium

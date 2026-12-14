@@ -32,9 +32,10 @@ base="$(jq -r '.base // "braise"' "$perso" 2>/dev/null || echo braise)"
 [[ -f "$D/themes/$base.json" ]] || { avertir "Thème « $base » inconnu : braise utilisé."; base=braise; }
 info "Thème : $base, avec tes réglages personnels"
 tmp="$(mktemp)"
-if ! jq -s '.[0] * .[1] * .[2]' "$D/foyer/theme.json" "$D/themes/$base.json" "$perso" >"$tmp" 2>/dev/null; then
+# « nom » : le thème choisi (le thème par défaut porte « braise »)
+if ! jq -s --arg nom "$base" '(.[0] * .[1] * .[2]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" "$perso" >"$tmp" 2>/dev/null; then
   avertir "Le fichier ~/.config/foyer/theme.json est illisible (virgule oubliée ?) : thème par défaut utilisé."
-  jq -s '.[0] * .[1]' "$D/foyer/theme.json" "$D/themes/$base.json" >"$tmp"
+  jq -s --arg nom "$base" '(.[0] * .[1]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" >"$tmp"
 fi
 deposer "$tmp" "$final"
 rm -f "$tmp"

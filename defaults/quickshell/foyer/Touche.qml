@@ -40,7 +40,7 @@ Item {
         : (mesure.advanceWidth * reduction + 0.2 * texte.length <= placeTexte ? 2
         : (mesure.advanceWidth + 0.2 * texte.length <= width - 16 ? 3 : 4))))
     readonly property bool appuyee: (zone.pressed && actif) || enfoncee
-    readonly property color encre: accent ? Theme.surAccent : (sombre ? "#f2f0ea" : Theme.encre)
+    readonly property color encre: accent ? Theme.surAccent : (sombre ? Theme.surSombre : Theme.encre)
     signal clic
     signal clicDroit
 
@@ -53,7 +53,7 @@ Item {
         anchors.fill: parent
         anchors.topMargin: 2
         radius: touche.arrondi
-        color: touche.sombre ? "#121110" : (touche.accent ? Theme.accentFonce : Theme.toucheOmbre)
+        color: touche.sombre ? Theme.toucheSombreOmbre : (touche.accent ? Theme.accentFonce : Theme.toucheOmbre)
         opacity: touche.appuyee ? 0 : 1
     }
     Rectangle {
@@ -63,10 +63,10 @@ Item {
         y: touche.appuyee ? 2 : 0
         radius: touche.arrondi
         border.width: touche.choisie ? 2 : 1
-        border.color: touche.choisie ? Theme.accent : (touche.sombre ? "#1a1918" : (touche.accent ? Theme.accentFonce : Theme.toucheBord))
+        border.color: touche.choisie ? Theme.accent : (touche.sombre ? Theme.toucheSombreBord : (touche.accent ? Theme.accentFonce : Theme.toucheBord))
         gradient: Gradient {
-            GradientStop { position: 0; color: touche.accent ? Qt.lighter(Theme.accent, 1.08) : (touche.sombre ? "#34332f" : Theme.toucheHaut) }
-            GradientStop { position: 1; color: touche.accent ? Theme.accent : (touche.sombre ? "#262522" : Theme.toucheBas) }
+            GradientStop { position: 0; color: touche.accent ? Qt.lighter(Theme.accent, 1.08) : (touche.sombre ? Theme.toucheSombreHaut : Theme.toucheHaut) }
+            GradientStop { position: 1; color: touche.accent ? Theme.accent : (touche.sombre ? Theme.toucheSombreBas : Theme.toucheBas) }
         }
         Behavior on y {
             NumberAnimation { duration: 60 }
@@ -79,7 +79,7 @@ Item {
             width: 6
             height: 6
             radius: 3
-            color: touche.allumee ? Theme.accent : (touche.sombre ? "#4a4844" : Theme.ledEteinte)
+            color: touche.allumee ? Theme.accent : (touche.sombre ? Theme.ledEteinteSombre : Theme.ledEteinte)
             Rectangle {
                 visible: touche.allumee
                 anchors.centerIn: parent
