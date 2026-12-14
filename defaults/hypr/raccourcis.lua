@@ -4,7 +4,9 @@
 -- Lancements : bin/foyer-lancer (uwsm-app si son démon répond, sinon uwsm app)
 local lancer = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-lancer"
 local terminal = lancer .. " -- foot"
-local hub = "qs -c foyer ipc call hub basculer"
+-- Raccourcis du hub : appel direct (raccourci global de Quickshell, shell.qml),
+-- sans lancer « qs ipc call » à chaque appui (~100 ms de gagnés).
+local function foyer(nom) return hl.dsp.global("foyer:" .. nom) end
 local lanceur = "uwsm app -- fuzzel" -- lanceur de secours, si le hub ne répond pas
 -- LibreWolf natif s'il est installé (petites configurations), sinon la version Flatpak
 local navigateur = lancer .. " -- sh -c 'command -v librewolf >/dev/null && exec librewolf || exec flatpak run io.gitlab.librewolf-community'"
@@ -12,14 +14,14 @@ local fichiers = lancer .. " -- nautilus"
 
 -- Super seul (au relâchement) : ouvre ou ferme le hub.
 -- Super + Espace : lanceur de secours (fuzzel), utile si le hub ne répond pas.
-hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(hub), { release = true })
+hl.bind("SUPER + SUPER_L", foyer("hub"), { release = true })
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(lanceur))
 
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fichiers))
 -- Modifier le hub (mode édition : glisser les modules, tailles, position)
-hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("qs -c foyer ipc call hub modifier"))
+hl.bind("SUPER + SHIFT + E", foyer("modifier"))
 hl.bind("SUPER + Q", hl.dsp.window.close())
 -- Fenêtre bloquée : Super + Ctrl + Q la ferme de force (comme « Forcer à quitter »)
 hl.bind("SUPER + CTRL + Q", hl.dsp.window.kill())
@@ -27,7 +29,7 @@ hl.bind("SUPER + CTRL + Q", hl.dsp.window.kill())
 hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -c foyer ipc call systeme securite"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs -c foyer ipc call systeme taches"))
 -- Super + W : toutes les fenêtres du bureau en vignettes
-hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c foyer ipc call systeme fenetres"))
+hl.bind("SUPER + W", foyer("fenetres"))
 hl.bind("SUPER + F", hl.dsp.window.float({ action = "toggle" }))
 -- Bureau entier : fenêtres en tuiles ou flottantes (bin/foyer-bureaux)
 hl.bind("SUPER + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-bureaux basculer --notifier"))
@@ -36,7 +38,7 @@ hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd("qs -c foyer ipc call hub pressePapier || (cliphist list | fuzzel --dmenu | cliphist decode | wl-copy)"))
 
 -- Super + P : choix d'affichage pour le vidéoprojecteur (rappuyer pour changer)
-hl.bind("SUPER + P", hl.dsp.exec_cmd("qs -c foyer ipc call pastille projection"))
+hl.bind("SUPER + P", foyer("projection"))
 -- Présentation : écran noir et image figée au projecteur, loupe (zoom autour du pointeur)
 hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd("qs -c foyer ipc call presentation noir"))
 hl.bind("SUPER + ALT + F", hl.dsp.exec_cmd("qs -c foyer ipc call presentation figer"))
@@ -51,8 +53,8 @@ hl.bind("SUPER + ALT + mouse_down", hl.dsp.exec_cmd("qs -c foyer ipc call presen
 hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("qs -c foyer ipc call pastille enregistrer"))
 hl.bind("SUPER + ALT + SHIFT + R", hl.dsp.exec_cmd("qs -c foyer ipc call pastille enregistrerZone"))
 -- Super + . : emojis et caractères spéciaux (ouvre le hub en mode « : »)
-hl.bind("SUPER + period", hl.dsp.exec_cmd("qs -c foyer ipc call hub caracteres"))
-hl.bind("SUPER + semicolon", hl.dsp.exec_cmd("qs -c foyer ipc call hub caracteres"))
+hl.bind("SUPER + period", foyer("caracteres"))
+hl.bind("SUPER + semicolon", foyer("caracteres"))
 
 -- Captures d'écran (dans le dossier Images)
 -- Impr. écran : zone à choisir (Échap = tout l'écran) ; Maj : tout l'écran ;

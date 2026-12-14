@@ -116,7 +116,42 @@ ShellRoot {
         }
     }
 
+    // --- Raccourcis directs ------------------------------------------------------
+    // Hyprland appelle ces raccourcis sans lancer de programme (hl.dsp.global,
+    // defaults/hypr/raccourcis.lua) : « qs ipc call » démarrait un qs complet à
+    // chaque appui, ~100 ms avant même que le hub ne commence à s'ouvrir.
+    // Les mêmes actions restent joignables par IPC (scripts, foyer-mesure).
+    component Raccourci: GlobalShortcut {
+        appid: "foyer"
+    }
+    Raccourci {
+        name: "hub"
+        description: "Ouvrir ou fermer le hub"
+        onPressed: ipcHub.basculer()
+    }
+    Raccourci {
+        name: "caracteres"
+        description: "Emojis et caractères"
+        onPressed: ipcHub.caracteres()
+    }
+    Raccourci {
+        name: "modifier"
+        description: "Modifier le hub"
+        onPressed: ipcHub.modifier()
+    }
+    Raccourci {
+        name: "fenetres"
+        description: "Vignettes des fenêtres"
+        onPressed: ipcSysteme.fenetres()
+    }
+    Raccourci {
+        name: "projection"
+        description: "Écrans : dupliquer, étendre…"
+        onPressed: ipcPastille.projection()
+    }
+
     IpcHandler {
+        id: ipcHub
         target: "hub"
 
         function basculer(): void {
@@ -180,6 +215,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: ipcSysteme
         target: "systeme"
 
         function securite(): void {
@@ -210,6 +246,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: ipcPastille
         target: "pastille"
 
         function luminosite(): void {

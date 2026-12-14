@@ -421,7 +421,26 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: ouvert ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // Travaux annexes (sondes CPU/GPU en Python, cava, liste des fenêtres) : lancés
+    // juste après les premières images, pour ne pas leur disputer le processeur
+    // pendant l'ouverture.
+    property bool ouvertPose: false
+    Timer {
+        id: pose
+        interval: 120
+        onTriggered: {
+            hub.ouvertPose = hub.ouvert;
+            if (hub.ouvert) {
+                try {
+                    Hyprland.refreshToplevels();
+                } catch (e) {}
+            }
+        }
+    }
     onOuvertChanged: {
+        ouvertPose = false;
+        if (ouvert)
+            pose.restart();
         if (!ouvert) {
             edition = false;
             ouvertureDouce.complete();  // pas de panneau à moitié transparent à la prochaine ouverture
@@ -441,9 +460,6 @@ PanelWindow {
             curseur = -1;
             segment = 0;
             recherche.forceActiveFocus();
-            try {
-                Hyprland.refreshToplevels();
-            } catch (e) {}
         }
     }
 
@@ -515,7 +531,7 @@ PanelWindow {
     Commande {
         nom: "sondes"
         flux: true
-        actif: hub.ouvert && hub.afficherInstruments
+        actif: hub.ouvertPose && hub.afficherInstruments
         commande: [hub.home + "/.local/share/foyer/bin/foyer-sondes"]
         onLigne: d => hub.sondes = d
     }
@@ -546,7 +562,7 @@ PanelWindow {
         nom: "égaliseur (cava)"
         flux: true
         format: "texte"
-        actif: hub.ouvert && hub.cavaDispo && hub.egaliseur && hub.afficherMusique && hub.lecteur !== null && hub.lecteur.isPlaying
+        actif: hub.ouvertPose && hub.cavaDispo && hub.egaliseur && hub.afficherMusique && hub.lecteur !== null && hub.lecteur.isPlaying
         commande: ["cava", "-p", hub.home + "/.local/state/foyer/genere/cava.conf"]
         onLigne: data => hub.barres = data.split(";").filter(x => x !== "").map(x => Math.min(1, parseInt(x) / 100))
         onActifChanged: if (!actif) hub.barres = []
@@ -1136,26 +1152,26 @@ PanelWindow {
         }
 
         // Ouverture « mise sous tension » (thème Atelier) : une ligne lumineuse
-        // s'étire, s'ouvre en hauteur, puis le contenu apparaît.
+        // s'étire et s'ouvre en hauteur. Environ 0,17 s, et le contenu apparaît
+        // dès le début (lisible vers 0,12 s) : l'effet ne retarde plus la lecture.
         SequentialAnimation {
             id: allumage
             ScriptAction {
                 script: {
-                    echelle.xScale = 0.3;
-                    echelle.yScale = 0.006;
-                    eclair.opacity = 0.95;
-                    panneau.apparition = 0;
+                    echelle.xScale = 0.4;
+                    echelle.yScale = 0.02;
+                    eclair.opacity = 0.9;
+                    panneau.apparition = 0.35;
                 }
             }
-            // Environ 0,3 s en tout : le contenu apparaît pendant l'ouverture.
-            NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 90; easing.type: Easing.OutCubic }
             ParallelAnimation {
-                NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 150; easing.type: Easing.OutBack; easing.overshoot: 0.6 }
-                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 200 }
+                NumberAnimation { target: echelle; property: "xScale"; to: 1; duration: 60; easing.type: Easing.OutCubic }
+                NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 120; easing.type: Easing.OutQuad }
                 SequentialAnimation {
-                    PauseAnimation { duration: 70 }
-                    NumberAnimation { target: panneau; property: "apparition"; to: 1; duration: 120 }
+                    PauseAnimation { duration: 40 }
+                    NumberAnimation { target: echelle; property: "yScale"; to: 1; duration: 130; easing.type: Easing.OutBack; easing.overshoot: 0.5 }
                 }
+                NumberAnimation { target: eclair; property: "opacity"; to: 0; duration: 170 }
             }
         }
         Behavior on height {
