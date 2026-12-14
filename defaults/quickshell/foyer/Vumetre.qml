@@ -84,9 +84,11 @@ Item {
                 font.pixelSize: vu.mini ? 7 : 8
             }
         }
+        // Nom (CPU, GPU) en bas à gauche : l'aiguille ne passe jamais là (elle
+        // part d'un pivot au milieu du bas). Au centre, elle le barrait.
         Text {
-            y: vu.pivotY - vu.rayon * (vu.mini ? 0.5 : 0.52)
-            x: (parent.width - width) / 2
+            x: vu.mini ? 8 : 12
+            y: parent.height - height - (vu.mini ? 4 : 7)
             text: vu.nom
             color: Theme.encreCadran
             font.family: Theme.policeMono

@@ -105,6 +105,16 @@ CadreModule {
                 width: grilleRapides.case_
                 height: mod.cran === 0 ? 40 : (mod.cran === 2 ? 58 : 44)
                 implicitHeight: height
+                // Petite taille : l'icône seule ne se devine pas toujours (le café de
+                // « rester éveillé ») ; son nom et son état au survol
+                readonly property string description: inter.modelData.nom + " · " + inter.modelData.etat
+                Accessible.role: Accessible.Button
+                Accessible.name: description
+                HoverHandler { id: survolInter }
+                InfoBulle {
+                    visible: mod.cran === 0 && survolInter.hovered
+                    text: inter.description
+                }
 
                 // Atelier : touche à LED (allumée = actif)
                 Touche {

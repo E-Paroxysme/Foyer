@@ -41,10 +41,17 @@ Rectangle {
             font.weight: Font.DemiBold
             Layout.fillWidth: true
         }
-        Pilule {
-            libelle: pastille.nePasDeranger ? Langue.t("Ne pas déranger : oui") : Langue.t("Ne pas déranger")
+        // Ne pas déranger : un réglage qui s'allume et s'éteint, donc un interrupteur
+        Text {
+            text: Langue.t("Ne pas déranger")
+            color: Theme.discret
+            font.family: Theme.police
+            font.pixelSize: 12
+        }
+        Interrupteur {
+            Layout.rightMargin: 8
             actif: pastille.nePasDeranger
-            onClic: pastille.nePasDeranger = !pastille.nePasDeranger
+            onBascule: v => pastille.nePasDeranger = v
         }
         Pilule {
             libelle: Langue.t("Tout effacer")
@@ -234,7 +241,7 @@ Rectangle {
                     }
                 }
                 Bouton {
-                    glyphe: "✕"
+                    icone: "fermer"
                     rond: true
                     Layout.alignment: Qt.AlignTop
                     onClic: carteNotif.modelData.dismiss()

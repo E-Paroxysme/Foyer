@@ -1,64 +1,65 @@
 // Géré par Foyer. Emojis et caractères spéciaux pour la recherche du hub
-// (taper « : » puis un mot, ou Super + ;). Chaque ligne : [caractère, mots-clés].
+// (taper « : » puis un mot, ou Super + ;). Chaque ligne : [caractère, mots-clés,
+// nom affiché]. Les mots-clés (sans accents) servent à la recherche seulement.
 // Les caractères (type "c") apparaissent aussi dans la recherche normale.
 .pragma library
 
 var caracteres = [
-    ["œ", "oe e dans l o oeuf coeur soeur"], ["Œ", "oe majuscule"], ["æ", "ae"], ["Æ", "ae majuscule"],
-    ["É", "e accent aigu majuscule e majuscule"], ["È", "e accent grave majuscule"], ["Ê", "e circonflexe majuscule"],
-    ["À", "a accent grave majuscule a majuscule"], ["Ç", "c cedille majuscule"], ["Ù", "u accent grave majuscule"],
-    ["Ô", "o circonflexe majuscule"], ["Î", "i circonflexe majuscule"], ["ë", "e trema"], ["ï", "i trema"], ["ÿ", "y trema"],
-    ["«", "guillemets ouvrant francais"], ["»", "guillemets fermant francais"], ["« »", "guillemets francais paire"],
-    ["“", "guillemets anglais ouvrant"], ["”", "guillemets anglais fermant"], ["’", "apostrophe typographique"],
-    ["–", "tiret demi cadratin"], ["—", "tiret cadratin long"], ["…", "points de suspension trois points"],
-    ["€", "euro monnaie"], ["£", "livre sterling"], ["$", "dollar"], ["°", "degre degres temperature"],
-    ["²", "carre exposant 2 au carre"], ["³", "cube exposant 3"], ["¹", "exposant 1"], ["⁻¹", "exposant moins un inverse"],
-    ["½", "demi un demi moitie"], ["¼", "quart"], ["¾", "trois quarts"], ["‰", "pour mille"],
-    ["×", "multiplie fois multiplication"], ["÷", "divise division"], ["±", "plus ou moins"], ["≠", "different"],
-    ["≈", "environ approximativement egal"], ["≤", "inferieur ou egal"], ["≥", "superieur ou egal"], ["∞", "infini"],
-    ["√", "racine carree"], ["π", "pi"], ["Ω", "omega ohm resistance"], ["µ", "micro mu"], ["Δ", "delta variation"],
-    ["α", "alpha"], ["β", "beta"], ["θ", "theta angle"], ["λ", "lambda longueur onde"], ["σ", "sigma"], ["Σ", "somme sigma majuscule"],
-    ["ω", "omega minuscule pulsation"], ["φ", "phi dephasage"], ["η", "eta rendement"], ["ρ", "rho masse volumique"], ["τ", "tau constante de temps"],
-    ["∫", "integrale"], ["∂", "derivee partielle"], ["∈", "appartient"], ["∀", "pour tout"], ["∃", "il existe"],
-    ["→", "fleche droite"], ["←", "fleche gauche"], ["↑", "fleche haut"], ["↓", "fleche bas"], ["⇒", "implique fleche double"],
-    ["⇔", "equivalent equivaut"], ["↔", "fleche double sens"], ["•", "puce point liste"], ["·", "point median inclusif"],
-    ["✓", "coche valide oui"], ["✗", "croix faux non"], ["©", "copyright"], ["®", "marque deposee"], ["™", "trademark"],
-    ["§", "paragraphe section"], ["¶", "pied de mouche"], ["†", "croix obel"], ["№", "numero"], ["⌀", "diametre"],
-    ["←→", "fleches"], ["‽", "interrobang"], ["¿", "point interrogation inverse espagnol"], ["¡", "point exclamation inverse"],
-    ["ñ", "n tilde espagnol"], ["ß", "eszett allemand"], ["ü", "u trema allemand"], ["ö", "o trema allemand"], ["ä", "a trema allemand"]
+    ["œ", "oe e dans l o oeuf coeur soeur", "o et e liés (œ)"], ["Œ", "oe majuscule", "O et E liés, majuscule"], ["æ", "ae", "a et e liés (æ)"], ["Æ", "ae majuscule", "A et E liés, majuscule"],
+    ["É", "e accent aigu majuscule e majuscule", "E accent aigu, majuscule"], ["È", "e accent grave majuscule", "E accent grave, majuscule"], ["Ê", "e circonflexe majuscule", "E accent circonflexe, majuscule"],
+    ["À", "a accent grave majuscule a majuscule", "A accent grave, majuscule"], ["Ç", "c cedille majuscule", "C cédille, majuscule"], ["Ù", "u accent grave majuscule", "U accent grave, majuscule"],
+    ["Ô", "o circonflexe majuscule", "O accent circonflexe, majuscule"], ["Î", "i circonflexe majuscule", "I accent circonflexe, majuscule"], ["ë", "e trema", "e tréma"], ["ï", "i trema", "i tréma"], ["ÿ", "y trema", "y tréma"],
+    ["«", "guillemets ouvrant francais", "Guillemet français ouvrant"], ["»", "guillemets fermant francais", "Guillemet français fermant"], ["« »", "guillemets francais paire", "Guillemets français (paire)"],
+    ["“", "guillemets anglais ouvrant", "Guillemet anglais ouvrant"], ["”", "guillemets anglais fermant", "Guillemet anglais fermant"], ["’", "apostrophe typographique", "Apostrophe typographique"],
+    ["–", "tiret demi cadratin", "Tiret demi-cadratin"], ["—", "tiret cadratin long", "Tiret cadratin"], ["…", "points de suspension trois points", "Points de suspension"],
+    ["€", "euro monnaie", "Euro"], ["£", "livre sterling", "Livre sterling"], ["$", "dollar", "Dollar"], ["°", "degre degres temperature", "Degré"],
+    ["²", "carre exposant 2 au carre", "Exposant 2 (au carré)"], ["³", "cube exposant 3", "Exposant 3 (au cube)"], ["¹", "exposant 1", "Exposant 1"], ["⁻¹", "exposant moins un inverse", "Exposant −1 (inverse)"],
+    ["½", "demi un demi moitie", "Un demi"], ["¼", "quart", "Un quart"], ["¾", "trois quarts", "Trois quarts"], ["‰", "pour mille", "Pour mille"],
+    ["×", "multiplie fois multiplication", "Multiplié par"], ["÷", "divise division", "Divisé par"], ["±", "plus ou moins", "Plus ou moins"], ["≠", "different", "Différent de"],
+    ["≈", "environ approximativement egal", "Environ égal à"], ["≤", "inferieur ou egal", "Inférieur ou égal à"], ["≥", "superieur ou egal", "Supérieur ou égal à"], ["∞", "infini", "Infini"],
+    ["√", "racine carree", "Racine carrée"], ["π", "pi", "Pi"], ["Ω", "omega ohm resistance", "Oméga majuscule (ohm)"], ["µ", "micro mu", "Mu (micro)"], ["Δ", "delta variation", "Delta majuscule (variation)"],
+    ["α", "alpha", "Alpha"], ["β", "beta", "Bêta"], ["θ", "theta angle", "Thêta"], ["λ", "lambda longueur onde", "Lambda"], ["σ", "sigma", "Sigma"], ["Σ", "somme sigma majuscule", "Sigma majuscule (somme)"],
+    ["ω", "omega minuscule pulsation", "Oméga (pulsation)"], ["φ", "phi dephasage", "Phi (déphasage)"], ["η", "eta rendement", "Êta (rendement)"], ["ρ", "rho masse volumique", "Rhô (masse volumique)"], ["τ", "tau constante de temps", "Tau (constante de temps)"],
+    ["∫", "integrale", "Intégrale"], ["∂", "derivee partielle", "Dérivée partielle"], ["∈", "appartient", "Appartient à"], ["∀", "pour tout", "Pour tout"], ["∃", "il existe", "Il existe"],
+    ["→", "fleche droite", "Flèche vers la droite"], ["←", "fleche gauche", "Flèche vers la gauche"], ["↑", "fleche haut", "Flèche vers le haut"], ["↓", "fleche bas", "Flèche vers le bas"], ["⇒", "implique fleche double", "Implique"],
+    ["⇔", "equivalent equivaut", "Équivaut à"], ["↔", "fleche double sens", "Flèche dans les deux sens"], ["•", "puce point liste", "Puce"], ["·", "point median inclusif", "Point médian"],
+    ["✓", "coche valide oui", "Coche"], ["✗", "croix faux non", "Croix"], ["©", "copyright", "Copyright"], ["®", "marque deposee", "Marque déposée"], ["™", "trademark", "Trademark"],
+    ["§", "paragraphe section", "Paragraphe"], ["¶", "pied de mouche", "Pied-de-mouche"], ["†", "croix obel", "Obèle (croix)"], ["№", "numero", "Numéro"], ["⌀", "diametre", "Diamètre"],
+    ["←→", "fleches", "Flèches gauche et droite"], ["‽", "interrobang", "Point exclarogatif"], ["¿", "point interrogation inverse espagnol", "Point d'interrogation inversé"], ["¡", "point exclamation inverse", "Point d'exclamation inversé"],
+    ["ñ", "n tilde espagnol", "n tilde"], ["ß", "eszett allemand", "Eszett (ß allemand)"], ["ü", "u trema allemand", "u tréma"], ["ö", "o trema allemand", "o tréma"], ["ä", "a trema allemand", "a tréma"]
 ];
 
 var emojis = [
-    ["😀", "sourire content heureux"], ["😂", "rire larmes mdr"], ["🤣", "mort de rire"], ["😊", "sourire timide gentil"],
-    ["😉", "clin d oeil"], ["😍", "amoureux coeur yeux"], ["😘", "bisou"], ["😎", "cool lunettes"], ["🤔", "reflexion hmm pense"],
-    ["😅", "gene sueur ouf"], ["😇", "ange sage"], ["🙂", "sourire leger"], ["🙃", "a l envers ironie"], ["😐", "neutre"],
-    ["😴", "dodo sommeil fatigue"], ["😢", "triste larme"], ["😭", "pleure"], ["😡", "colere enerve"], ["😱", "peur choc"],
-    ["🤯", "explosion tete choque"], ["🥳", "fete anniversaire"], ["🤩", "etoiles waouh"], ["😬", "grimace oups"], ["🙄", "yeux au ciel"],
-    ["🤓", "intello geek"], ["🤗", "calin"], ["🤐", "bouche cousue secret"], ["🥲", "sourire ému"], ["😷", "malade masque"],
-    ["👍", "pouce ok d accord oui"], ["👎", "pouce bas non"], ["👏", "bravo applaudir"], ["🙌", "hourra"], ["🙏", "merci svp priere"],
-    ["👋", "salut coucou bonjour main"], ["✌️", "paix victoire"], ["🤞", "croiser les doigts chance"], ["💪", "force muscle courage"],
-    ["👌", "parfait ok"], ["👉", "doigt droite"], ["👈", "doigt gauche"], ["☝️", "doigt haut attention"], ["✍️", "ecrire"],
-    ["❤️", "coeur amour rouge"], ["🧡", "coeur orange"], ["💛", "coeur jaune"], ["💚", "coeur vert"], ["💙", "coeur bleu"],
-    ["💜", "coeur violet"], ["🖤", "coeur noir"], ["💔", "coeur brise"], ["✨", "etincelles magie"], ["🔥", "feu top"],
-    ["⭐", "etoile"], ["🌟", "etoile brillante"], ["⚡", "eclair electricite"], ["💡", "idee ampoule"], ["🎉", "fete bravo confettis"],
-    ["🎂", "gateau anniversaire"], ["🎁", "cadeau"], ["🏆", "trophee victoire"], ["🥇", "medaille or premier"], ["🎯", "cible objectif"],
-    ["✅", "valide fait coche"], ["❌", "croix erreur non"], ["⚠️", "attention danger"], ["❓", "question"], ["❗", "exclamation important"],
-    ["💯", "cent parfait"], ["🆗", "ok"], ["🔴", "rond rouge"], ["🟢", "rond vert"], ["🔵", "rond bleu"], ["🟠", "rond orange"],
-    ["📚", "livres cours lecture"], ["📖", "livre ouvert"], ["📝", "note memo devoir"], ["✏️", "crayon"], ["🖊️", "stylo"],
-    ["📏", "regle mesure"], ["📐", "equerre geometrie"], ["🧮", "boulier calcul"], ["🔬", "microscope science"], ["🧪", "eprouvette chimie"],
-    ["🧲", "aimant"], ["⚙️", "engrenage reglage mecanique"], ["🔧", "cle outil"], ["🔩", "vis boulon"], ["🛠️", "outils"],
-    ["🤖", "robot"], ["💻", "ordinateur portable"], ["🖥️", "ecran ordinateur"], ["⌨️", "clavier"], ["🖱️", "souris"],
-    ["🔋", "batterie pile"], ["🔌", "prise electrique"], ["📡", "antenne satellite"], ["📱", "telephone portable"], ["☎️", "telephone fixe"],
-    ["📧", "courriel mail"], ["📅", "calendrier date"], ["📌", "punaise epingle"], ["📎", "trombone"], ["🔒", "cadenas securite"],
-    ["🔑", "cle mot de passe"], ["🗂️", "classeur dossier"], ["📁", "dossier"], ["📊", "graphique statistiques"], ["📈", "hausse courbe"],
-    ["📉", "baisse"], ["🧠", "cerveau"], ["🎓", "diplome etudiant"], ["🏫", "ecole college lycee"], ["🚌", "bus"],
-    ["🚗", "voiture"], ["🚲", "velo"], ["✈️", "avion voyage"], ["🚀", "fusee"], ["🏠", "maison"], ["☕", "cafe pause"],
-    ["🍕", "pizza"], ["🍫", "chocolat"], ["🍎", "pomme"], ["🥐", "croissant"], ["🧀", "fromage"], ["🍷", "vin"],
-    ["🍺", "biere"], ["🎵", "musique note"], ["🎮", "jeu manette"], ["🎲", "de jeu societe"], ["⚽", "foot ballon"],
-    ["☀️", "soleil beau"], ["🌧️", "pluie"], ["❄️", "neige flocon froid"], ["🌈", "arc en ciel"], ["🌙", "lune nuit"],
-    ["🌍", "terre monde planete"], ["🌱", "pousse plante ecologie"], ["🌳", "arbre"], ["🌸", "fleur"], ["🐱", "chat"],
-    ["🐶", "chien"], ["🐟", "poisson aquarium"], ["🐢", "tortue lent"], ["🦄", "licorne"], ["👀", "yeux regarder"],
-    ["⏰", "reveil heure"], ["⏳", "sablier attente"], ["🕐", "horloge"], ["🔔", "cloche notification"], ["📢", "annonce"]
+    ["😀", "sourire content heureux", "Visage souriant"], ["😂", "rire larmes mdr", "Rire aux larmes"], ["🤣", "mort de rire", "Mort de rire"], ["😊", "sourire timide gentil", "Sourire timide"],
+    ["😉", "clin d oeil", "Clin d'œil"], ["😍", "amoureux coeur yeux", "Yeux en cœur"], ["😘", "bisou", "Bisou"], ["😎", "cool lunettes", "Lunettes de soleil"], ["🤔", "reflexion hmm pense", "Réflexion"],
+    ["😅", "gene sueur ouf", "Sourire gêné, en sueur"], ["😇", "ange sage", "Ange"], ["🙂", "sourire leger", "Léger sourire"], ["🙃", "a l envers ironie", "Visage à l'envers"], ["😐", "neutre", "Visage neutre"],
+    ["😴", "dodo sommeil fatigue", "Endormi"], ["😢", "triste larme", "Triste, une larme"], ["😭", "pleure", "En pleurs"], ["😡", "colere enerve", "En colère"], ["😱", "peur choc", "Cri de peur"],
+    ["🤯", "explosion tete choque", "Tête qui explose"], ["🥳", "fete anniversaire", "Visage de fête"], ["🤩", "etoiles waouh", "Des étoiles plein les yeux"], ["😬", "grimace oups", "Grimace"], ["🙄", "yeux au ciel", "Yeux au ciel"],
+    ["🤓", "intello geek", "Intello"], ["🤗", "calin", "Câlin"], ["🤐", "bouche cousue secret", "Bouche cousue"], ["🥲", "sourire ému", "Sourire ému"], ["😷", "malade masque", "Masque médical"],
+    ["👍", "pouce ok d accord oui", "Pouce levé"], ["👎", "pouce bas non", "Pouce baissé"], ["👏", "bravo applaudir", "Applaudissements"], ["🙌", "hourra", "Mains levées"], ["🙏", "merci svp priere", "Mains jointes (merci)"],
+    ["👋", "salut coucou bonjour main", "Main qui salue"], ["✌️", "paix victoire", "Victoire"], ["🤞", "croiser les doigts chance", "Doigts croisés"], ["💪", "force muscle courage", "Biceps"],
+    ["👌", "parfait ok", "OK de la main"], ["👉", "doigt droite", "Doigt vers la droite"], ["👈", "doigt gauche", "Doigt vers la gauche"], ["☝️", "doigt haut attention", "Index levé"], ["✍️", "ecrire", "Main qui écrit"],
+    ["❤️", "coeur amour rouge", "Cœur rouge"], ["🧡", "coeur orange", "Cœur orange"], ["💛", "coeur jaune", "Cœur jaune"], ["💚", "coeur vert", "Cœur vert"], ["💙", "coeur bleu", "Cœur bleu"],
+    ["💜", "coeur violet", "Cœur violet"], ["🖤", "coeur noir", "Cœur noir"], ["💔", "coeur brise", "Cœur brisé"], ["✨", "etincelles magie", "Étincelles"], ["🔥", "feu top", "Feu"],
+    ["⭐", "etoile", "Étoile"], ["🌟", "etoile brillante", "Étoile brillante"], ["⚡", "eclair electricite", "Éclair"], ["💡", "idee ampoule", "Ampoule (idée)"], ["🎉", "fete bravo confettis", "Confettis"],
+    ["🎂", "gateau anniversaire", "Gâteau d'anniversaire"], ["🎁", "cadeau", "Cadeau"], ["🏆", "trophee victoire", "Trophée"], ["🥇", "medaille or premier", "Médaille d'or"], ["🎯", "cible objectif", "Cible"],
+    ["✅", "valide fait coche", "Coche verte"], ["❌", "croix erreur non", "Croix rouge"], ["⚠️", "attention danger", "Attention"], ["❓", "question", "Point d'interrogation"], ["❗", "exclamation important", "Point d'exclamation"],
+    ["💯", "cent parfait", "Cent sur cent"], ["🆗", "ok", "OK"], ["🔴", "rond rouge", "Rond rouge"], ["🟢", "rond vert", "Rond vert"], ["🔵", "rond bleu", "Rond bleu"], ["🟠", "rond orange", "Rond orange"],
+    ["📚", "livres cours lecture", "Livres"], ["📖", "livre ouvert", "Livre ouvert"], ["📝", "note memo devoir", "Mémo"], ["✏️", "crayon", "Crayon"], ["🖊️", "stylo", "Stylo"],
+    ["📏", "regle mesure", "Règle"], ["📐", "equerre geometrie", "Équerre"], ["🧮", "boulier calcul", "Boulier"], ["🔬", "microscope science", "Microscope"], ["🧪", "eprouvette chimie", "Éprouvette"],
+    ["🧲", "aimant", "Aimant"], ["⚙️", "engrenage reglage mecanique", "Engrenage"], ["🔧", "cle outil", "Clé à molette"], ["🔩", "vis boulon", "Vis et écrou"], ["🛠️", "outils", "Outils"],
+    ["🤖", "robot", "Robot"], ["💻", "ordinateur portable", "Ordinateur portable"], ["🖥️", "ecran ordinateur", "Écran d'ordinateur"], ["⌨️", "clavier", "Clavier"], ["🖱️", "souris", "Souris"],
+    ["🔋", "batterie pile", "Batterie"], ["🔌", "prise electrique", "Prise électrique"], ["📡", "antenne satellite", "Antenne satellite"], ["📱", "telephone portable", "Téléphone portable"], ["☎️", "telephone fixe", "Téléphone fixe"],
+    ["📧", "courriel mail", "Courriel"], ["📅", "calendrier date", "Calendrier"], ["📌", "punaise epingle", "Punaise"], ["📎", "trombone", "Trombone"], ["🔒", "cadenas securite", "Cadenas"],
+    ["🔑", "cle mot de passe", "Clé"], ["🗂️", "classeur dossier", "Intercalaires"], ["📁", "dossier", "Dossier"], ["📊", "graphique statistiques", "Graphique en barres"], ["📈", "hausse courbe", "Courbe en hausse"],
+    ["📉", "baisse", "Courbe en baisse"], ["🧠", "cerveau", "Cerveau"], ["🎓", "diplome etudiant", "Toque de diplômé"], ["🏫", "ecole college lycee", "École"], ["🚌", "bus", "Bus"],
+    ["🚗", "voiture", "Voiture"], ["🚲", "velo", "Vélo"], ["✈️", "avion voyage", "Avion"], ["🚀", "fusee", "Fusée"], ["🏠", "maison", "Maison"], ["☕", "cafe pause", "Café"],
+    ["🍕", "pizza", "Pizza"], ["🍫", "chocolat", "Chocolat"], ["🍎", "pomme", "Pomme"], ["🥐", "croissant", "Croissant"], ["🧀", "fromage", "Fromage"], ["🍷", "vin", "Verre de vin"],
+    ["🍺", "biere", "Bière"], ["🎵", "musique note", "Note de musique"], ["🎮", "jeu manette", "Manette de jeu"], ["🎲", "de jeu societe", "Dé"], ["⚽", "foot ballon", "Ballon de foot"],
+    ["☀️", "soleil beau", "Soleil"], ["🌧️", "pluie", "Pluie"], ["❄️", "neige flocon froid", "Flocon de neige"], ["🌈", "arc en ciel", "Arc-en-ciel"], ["🌙", "lune nuit", "Croissant de lune"],
+    ["🌍", "terre monde planete", "Planète Terre"], ["🌱", "pousse plante ecologie", "Jeune pousse"], ["🌳", "arbre", "Arbre"], ["🌸", "fleur", "Fleur de cerisier"], ["🐱", "chat", "Chat"],
+    ["🐶", "chien", "Chien"], ["🐟", "poisson aquarium", "Poisson"], ["🐢", "tortue lent", "Tortue"], ["🦄", "licorne", "Licorne"], ["👀", "yeux regarder", "Yeux"],
+    ["⏰", "reveil heure", "Réveil"], ["⏳", "sablier attente", "Sablier"], ["🕐", "horloge", "Horloge"], ["🔔", "cloche notification", "Cloche"], ["📢", "annonce", "Haut-parleur (annonce)"]
 ];
 
 // Recherche : mots qui commencent par la requête (déjà normalisée, sans accents).
@@ -66,13 +67,14 @@ function chercher(q, normaliser, avecEmojis, max) {
     var res = [];
     var mots = q.split(/\s+/).filter(function (m) { return m.length > 0; });
     function correspond(c) {
-        var n = normaliser(c[1]).split(" ");
+        // Mots-clés et nom affiché : « oeil » comme « œil », « envers » comme « l'envers »
+        var n = normaliser(c[1] + " " + (c[2] || "")).split(/[\s'’(),]+/);
         return mots.every(function (m) { return n.some(function (w) { return w.indexOf(m) === 0; }); });
     }
     var sources = avecEmojis ? [emojis, caracteres] : [caracteres];
     for (var s = 0; s < sources.length; s++)
         for (var i = 0; i < sources[s].length && res.length < max; i++)
             if (mots.length === 0 || correspond(sources[s][i]))
-                res.push({ car: sources[s][i][0], nom: sources[s][i][1].split(" ").slice(0, 3).join(" "), emoji: sources[s] === emojis });
+                res.push({ car: sources[s][i][0], nom: sources[s][i][2] || sources[s][i][1], emoji: sources[s] === emojis });
     return res;
 }

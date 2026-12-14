@@ -5,6 +5,7 @@ import QtQuick
 Rectangle {
     id: bouton
     property string glyphe
+    property string icone                 // icône au trait (Icone.qml, ex. « fermer ») plutôt qu'un caractère
     property string texte                 // bouton avec un mot (« Ajouter ») plutôt qu'un symbole
     property bool actif: true
     property bool rond: false
@@ -42,8 +43,16 @@ Rectangle {
         NumberAnimation { duration: 90 }
     }
 
+    Icone {
+        visible: bouton.icone !== "" && bouton.texte === ""
+        anchors.centerIn: parent
+        nom: bouton.icone
+        taille: 18
+        couleur: bouton.plein ? Theme.surAccent : (zone.containsMouse && bouton.actif ? Theme.accentTexte : Theme.texte)
+    }
     Text {
         id: libelle
+        visible: bouton.icone === "" || bouton.texte !== ""
         anchors.centerIn: parent
         text: bouton.texte || bouton.glyphe
         font.family: Theme.retro && bouton.texte ? Theme.policeMono : Theme.police

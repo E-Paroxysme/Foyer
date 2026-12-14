@@ -339,6 +339,15 @@ Item {
                 font.family: Theme.police
                 font.pixelSize: 12
             }
+            // Libellé de l'interrupteur : « Wi-Fi activé », « Bluetooth désactivé »
+            Text {
+                visible: reglages.page === "wifi" || reglages.page === "bluetooth"
+                readonly property bool allume: reglages.page === "wifi" ? reglages.wifi.actif : reglages.bt.actif
+                text: (reglages.page === "wifi" ? "Wi-Fi" : "Bluetooth") + " " + (allume ? Langue.t("activé") : Langue.t("désactivé"))
+                color: Theme.discret
+                font.family: Theme.police
+                font.pixelSize: 13
+            }
             Interrupteur {
                 visible: reglages.page === "wifi" || reglages.page === "bluetooth"
                 actif: reglages.page === "wifi" ? reglages.wifi.actif : reglages.bt.actif

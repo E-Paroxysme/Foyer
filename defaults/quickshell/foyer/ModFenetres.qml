@@ -321,7 +321,7 @@ ColumnLayout {
                         }
                         Bouton {
                             visible: !Theme.retro
-                            glyphe: "✕"
+                            icone: "fermer"
                             rond: true
                             survol: Qt.rgba(Theme.alerte.r, Theme.alerte.g, Theme.alerte.b, 0.35)
                             z: 2

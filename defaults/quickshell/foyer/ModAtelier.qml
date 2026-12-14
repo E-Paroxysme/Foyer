@@ -17,12 +17,12 @@ ColumnLayout {
         visible: !hub.enRecherche
         Layout.fillWidth: true
         readonly property real hauteur: [34, 40, 54][mod.cran]
-        colonnes: Math.max(2, Math.min(hub.touchesBas.length, Math.floor((width + 10) / ([46, 78, 92][mod.cran] + 10))))
-        nombre: hub.touchesBas.length
+        colonnes: Math.max(2, Math.min(hub.touchesBasVisibles.length, Math.floor((width + 10) / ([46, 78, 92][mod.cran] + 10))))
+        nombre: hub.touchesBasVisibles.length
         espaceH: Theme.retro ? 10 : 8
         espaceV: 8
         Repeater {
-            model: hub.touchesBas
+            model: hub.touchesBasVisibles
             delegate: Item {
                 id: toucheBas
                 required property var modelData

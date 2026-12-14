@@ -91,6 +91,11 @@ PanelWindow {
     property int tuileCible: -1
     readonly property string epingler: home + "/.local/share/foyer/bin/foyer-epingler"
     readonly property var touchesBas: disp.atelier.map(id => touchesAtelier.find(t => t.id === id)).filter(t => t)
+    // Affichées : sans la touche d'un module déjà à l'écran (touche MIXEUR et
+    // module mixeur juste en dessous : la touche ne sert à rien). En édition,
+    // toutes, pour pouvoir les ranger.
+    readonly property var touchesBasVisibles: edition ? touchesBas
+        : touchesBas.filter(t => !(disp.rangees || []).some(r => r.indexOf(t.id) >= 0))
     readonly property var touchesAjoutables: touchesAtelier.filter(t => disp.atelier.indexOf(t.id) < 0)
     // Deux fenêtres qui se chevauchent : bureau en fenêtres flottantes
     function ouvrirBulle(sorte, source, etat, module) {
