@@ -393,13 +393,34 @@ PanelWindow {
         return d ? Qt.formatDateTime(d, "HH:mm") : "";
     }
 
+    // Icône d'une notification, dans l'ordre : l'image jointe (pochette,
+    // photo), l'icône donnée par l'appli, celle de son entrée de bureau
+    // (« desktop-entry », que Firefox, Signal… envoient au lieu d'une icône),
+    // puis l'appli dont le nom correspond. IconesApps trouve aussi les icônes
+    // installées après le démarrage du hub. Rien : chaîne vide (initiale).
     function icone(n) {
         if (!n)
             return "";
+        const url = c => c.startsWith("/") ? "file://" + c : c;
         if (n.image)
-            return n.image.startsWith("/") ? "file://" + n.image : n.image;
-        if (n.appIcon)
-            return n.appIcon.startsWith("/") ? "file://" + n.appIcon : Quickshell.iconPath(n.appIcon, true);
+            return url(n.image);
+        if (n.appIcon) {
+            if (n.appIcon.startsWith("/") || n.appIcon.includes("://"))
+                return url(n.appIcon);
+            const c = IconesApps.chemin(n.appIcon);
+            if (c)
+                return c;
+        }
+        const entree = n.desktopEntry ? DesktopEntries.byId(n.desktopEntry) : null;
+        if (entree && entree.icon)
+            return IconesApps.chemin(entree.icon);
+        const nom = String(n.appName || "").toLowerCase();
+        if (nom) {
+            const app = DesktopEntries.applications.values.find(a => String(a.name).toLowerCase() === nom
+                || String(a.id).toLowerCase().replace(/\.desktop$/, "") === nom);
+            if (app && app.icon)
+                return IconesApps.chemin(app.icon);
+        }
         return "";
     }
 

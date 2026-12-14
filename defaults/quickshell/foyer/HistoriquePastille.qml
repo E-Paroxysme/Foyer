@@ -133,15 +133,34 @@ Rectangle {
                 y: 12
                 width: parent.width - 24
                 spacing: 12
-                Image {
+                // Icône de l'appli ; introuvable (ou pas d'icône) : son initiale,
+                // plutôt qu'un vide ou le damier magenta de Qt
+                Item {
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     Layout.alignment: Qt.AlignTop
-                    source: pastille.icone(carteNotif.modelData)
-                    sourceSize.width: 32
-                    sourceSize.height: 32
-                    // Icône introuvable : rien plutôt que le damier magenta de Qt
-                    opacity: status === Image.Error ? 0 : 1
+                    Image {
+                        id: imageNotif
+                        anchors.fill: parent
+                        source: pastille.icone(carteNotif.modelData)
+                        sourceSize.width: 32
+                        sourceSize.height: 32
+                        visible: status === Image.Ready
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !imageNotif.visible
+                        radius: 9
+                        color: Theme.carteChoisie
+                        Text {
+                            anchors.centerIn: parent
+                            text: String((carteNotif.modelData && (carteNotif.modelData.appName || carteNotif.modelData.summary)) || "?").charAt(0).toUpperCase()
+                            color: Theme.accentTexte
+                            font.family: Theme.police
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                        }
+                    }
                 }
                 ColumnLayout {
                     spacing: 2
