@@ -4,14 +4,10 @@
 -- Lancements : bin/foyer-lancer (uwsm-app si son démon répond, sinon uwsm app)
 local lancer = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-lancer"
 local terminal = lancer .. " -- foot"
--- Raccourcis du hub : « qs ipc call ». (Essai d'appel direct par raccourci global
--- de Quickshell : rien ne se passait sur la vraie machine, retiré en attendant
--- d'en trouver la cause.)
-local function foyer(nom)
-  local appels = { hub = "hub basculer", modifier = "hub modifier", caracteres = "hub caracteres",
-                   fenetres = "systeme fenetres", projection = "pastille projection" }
-  return hl.dsp.exec_cmd("qs -c foyer ipc call " .. appels[nom])
-end
+-- Raccourcis du hub : appel direct (raccourci global de Quickshell, shell.qml),
+-- sans lancer « qs ipc call » à chaque appui (~100 ms de gagnés). Pour Super
+-- (au relâchement), Hyprland n'envoie que « relâché » : le hub écoute les deux.
+local function foyer(nom) return hl.dsp.global("foyer:" .. nom) end
 local lanceur = "uwsm app -- fuzzel" -- lanceur de secours, si le hub ne répond pas
 -- LibreWolf natif s'il est installé (petites configurations), sinon la version Flatpak
 local navigateur = lancer .. " -- sh -c 'command -v librewolf >/dev/null && exec librewolf || exec flatpak run io.gitlab.librewolf-community'"
