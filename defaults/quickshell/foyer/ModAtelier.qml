@@ -58,7 +58,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             trace: toucheBas.modelData.trace
                             taille: mod.cran === 2 ? 18 : 15
-                            couleur: Theme.accentClair
+                            couleur: Theme.accentTexte
                         }
                         Text {
                             visible: mod.cran > 0

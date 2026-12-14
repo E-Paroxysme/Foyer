@@ -15,6 +15,15 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 BIN = RACINE / "bin"
 
+# Les scripts testés envoient des notifications (fin de tâche, mémoire pleine…) :
+# pendant les tests, notify-send ne fait rien, pour ne pas en couvrir le bureau
+# de qui lance les tests sur sa machine.
+MUETS = Path(tempfile.mkdtemp(prefix="foyer-tests-muets-"))
+for _outil in ("notify-send",):
+    (MUETS / _outil).write_text("#!/bin/sh\nexit 0\n")
+    (MUETS / _outil).chmod(0o755)
+os.environ["PATH"] = f"{MUETS}:{os.environ.get('PATH', '/usr/bin:/bin')}"
+
 
 def charger(nom):
     """Charge un script de bin/ comme un module (sans lancer main)."""
@@ -29,7 +38,7 @@ class DossierPerso(unittest.TestCase):
         self.home = Path(self.tmp.name)
         (self.home / ".config/foyer").mkdir(parents=True)
         self.env = dict(os.environ, HOME=str(self.home), XDG_STATE_HOME=str(self.home / ".local/state"),
-                        XDG_CONFIG_HOME=str(self.home / ".config"), PATH="/usr/bin:/bin")
+                        XDG_CONFIG_HOME=str(self.home / ".config"), PATH=f"{MUETS}:/usr/bin:/bin")
 
     def tearDown(self):
         self.tmp.cleanup()

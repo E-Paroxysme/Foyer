@@ -83,7 +83,7 @@ ColumnLayout {
                         implicitHeight: 34
                         radius: 11
                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                        Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentClair }
+                        Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentTexte }
                     }
                     Item { Layout.fillHeight: true }
                     Text {

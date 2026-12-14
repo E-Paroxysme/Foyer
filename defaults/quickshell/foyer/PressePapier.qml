@@ -270,7 +270,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: "✕"
-                                color: zoneSup.containsMouse ? Theme.danger : Theme.paleModule
+                                color: zoneSup.containsMouse ? Theme.alerte : Theme.paleModule
                                 font.pixelSize: 13
                             }
                             MouseArea {

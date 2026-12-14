@@ -111,7 +111,7 @@ Rectangle {
             Temoin {
                 visible: pastille.videos.length > 0 && !pastille.enregistre
                 libelle: Langue.t("Caméra / écran")
-                couleur: Theme.accentClair
+                couleur: Theme.accentTexte
                 applis: pastille.nomsApplis(pastille.videos)
             }
             Temoin {

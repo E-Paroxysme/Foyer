@@ -49,16 +49,19 @@ Item {
     Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 4
-        width: 18
-        height: 18
-        radius: 9
+        // Petites touches (icône seule) : ✕ plus petit, collé au coin, pour ne
+        // pas couvrir l'icône
+        readonly property bool petit: e.height < 44
+        anchors.margins: petit ? 2 : 4
+        width: petit ? 14 : 18
+        height: width
+        radius: width / 2
         color: zoneX.containsMouse ? Theme.alerte : Theme.toucheSombre
         Text {
             anchors.centerIn: parent
             text: "✕"
             color: Theme.surSombre
-            font.pixelSize: 10
+            font.pixelSize: parent.petit ? 8 : 10
             font.weight: Font.Bold
         }
         MouseArea {

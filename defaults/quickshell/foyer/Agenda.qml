@@ -535,7 +535,7 @@ Item {
                                     visible: carte.modelData.visio
                                     nom: "visio"
                                     taille: 16
-                                    couleur: Theme.accentClair
+                                    couleur: Theme.accentTexte
                                 }
                                 Icone {
                                     visible: carte.modelData.note.length > 0

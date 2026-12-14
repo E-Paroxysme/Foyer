@@ -93,7 +93,7 @@ Item {
                                 visible: !!res.modelData.trace
                                 trace: res.modelData.trace || ""
                                 taille: 22
-                                couleur: Theme.accentClair
+                                couleur: Theme.accentTexte
                             }
                             Image {
                                 anchors.fill: parent
