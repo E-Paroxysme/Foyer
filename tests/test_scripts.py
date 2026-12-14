@@ -311,6 +311,20 @@ class Sonos(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
 
 
+class Memoire(unittest.TestCase):
+    """foyer-memoire : la lecture du journal est acceptée par journalctl
+    (« -u » suivi de « + » est refusé et arrêtait la surveillance)."""
+    def test_filtre_journal(self):
+        import re as _re
+        code = (BIN / "foyer-memoire").read_text()
+        appel = _re.search(r'Popen\(\[("journalctl".*?)\]', code, _re.S).group(1)
+        args = _re.findall(r'"([^"]*)"', appel)
+        self.assertIn("+", args)
+        i = args.index("+")
+        self.assertNotEqual(args[i - 2], "-u")
+        self.assertTrue("=" in args[i - 1] and "=" in args[i + 1])
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):

@@ -71,7 +71,10 @@ def main():
     uid = str(os.getuid())
     niveau = ""
     # earlyoom (service système) et le noyau : lisibles par le groupe wheel
-    p = subprocess.Popen(["journalctl", "-f", "-n0", "-o", "cat", "-u", "earlyoom.service", "+", "_TRANSPORT=kernel"],
+    # Correspondances écrites en entier : « -u » ne se combine pas avec « + »
+    # (journalctl refuse : "+" can only be used between terms).
+    p = subprocess.Popen(["journalctl", "-f", "-n0", "-o", "cat",
+                          "_SYSTEMD_UNIT=earlyoom.service", "+", "_TRANSPORT=kernel"],
                          stdout=subprocess.PIPE, text=True, errors="ignore")
     for ligne in p.stdout:
         m = NIVEAU.search(ligne)
@@ -86,6 +89,8 @@ def main():
         m = NOYAU.search(ligne)
         if m:
             prevenir(m.group(2), "", int(m.group(3)) // 1024, "")
+    # journalctl s'est arrêté : échec, pour que systemd relance la surveillance
+    sys.exit(p.wait() or 1)
 
 
 if __name__ == "__main__":
