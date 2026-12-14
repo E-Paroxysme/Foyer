@@ -175,10 +175,11 @@ fi
 # Dans la session graphique : (re)lance le hub et le fond d'écran pour appliquer
 # la nouvelle version tout de suite, sans attendre la prochaine connexion.
 if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-  pkill -x qs 2>/dev/null || true
   # La pastille remplace mako pour les notifications (mako reste en secours).
   pkill -x mako 2>/dev/null || true
-  (setsid env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS uwsm app -s b -- "$FOYER_DIR/bin/foyer-hub" >/dev/null 2>&1 &) || true
+  # Comme « foyer hub » : par son service (relancé s'il plante). Le relancer à la
+  # main laissait le service arrêté, et le hub sans relance automatique.
+  env -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer" hub >/dev/null 2>&1 || true
   pkill -x swaybg 2>/dev/null || true
   (setsid env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS uwsm app -s b -- swaybg -m fill -i "$FOYER_CONFIG/foyer/fond.jpg" >/dev/null 2>&1 &) || true
   # hypridle ne relit pas sa config tout seul.
