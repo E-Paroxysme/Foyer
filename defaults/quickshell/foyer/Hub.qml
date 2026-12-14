@@ -1092,8 +1092,12 @@ PanelWindow {
             : (hub.position === "store" ? Math.min(hub.width * 0.84, 1600)
             : (hub.position === "large" ? Math.min(hub.width * 0.76, 1440) : largeurHabituelle)))
         x: hub.position === "gauche" ? 16 : (hub.position === "droite" ? hub.width - width - 16 : (hub.width - width) / 2)
+        // Changement de position ou de vue, hub déjà ouvert : la largeur glisse.
+        // Pas pendant l'ouverture (ouvertPose : 120 ms après) : la fenêtre du hub
+        // est recréée à chaque ouverture, sa largeur part de presque rien, et le
+        // panneau s'élargissait sous les yeux.
         Behavior on width {
-            enabled: hub.ouvert
+            enabled: hub.ouvertPose
             NumberAnimation { duration: Theme.duree * 0.6; easing.type: Easing.OutCubic }
         }
         // Vues compactes (mixeur, radio, calculatrice, météo) : le panneau prend
