@@ -926,5 +926,17 @@
  "CHERCHER…": "SEARCH…",
  "emojis": "emojis",
  "↵ copier   ·   Ctrl+E épingler   ·   Suppr retirer   ·   l'historique s'efface à chaque session": "↵ copy   ·   Ctrl+E pin   ·   Del remove   ·   history is cleared every session",
- "Gardé sur le disque, même après redémarrage : n'épingle pas de mot de passe.": "Kept on disk, even after a restart: don't pin passwords."
+ "Gardé sur le disque, même après redémarrage : n'épingle pas de mot de passe.": "Kept on disk, even after a restart: don't pin passwords.",
+ "Le disque système n'est pas chiffré : le TRIM marche déjà sans réglage.": "The system disk isn't encrypted: TRIM already works.",
+ "TRIM actif à travers le chiffrement.": "TRIM active through encryption.",
+ "TRIM bloqué par le chiffrement.": "TRIM blocked by encryption.",
+ "Autorisation du TRIM dans l'en-tête du disque chiffré (mot de passe puis phrase du disque).": "Allowing TRIM in the encrypted disk header (password, then disk passphrase).",
+ "Non appliqué : rien n'a changé.": "Not applied: nothing changed.",
+ "Premier passage du TRIM (quelques secondes à quelques minutes)…": "First TRIM pass (a few seconds to a few minutes)…",
+ "TRIM actif. Il repassera chaque semaine (fstrim.timer).": "TRIM active. It runs again every week (fstrim.timer).",
+ "Retrait de l'autorisation du TRIM (mot de passe puis phrase du disque).": "Removing the TRIM permission (password, then disk passphrase).",
+ "TRIM bloqué à nouveau.": "TRIM blocked again.",
+ "Entretien du SSD (TRIM)": "SSD upkeep (TRIM)",
+ "Entretien du SSD": "SSD upkeep",
+ "Garde le SSD rapide et limite son usure. Aucune perte de données ni de vitesse. Contrepartie : disque en main, on voit quelles zones sont vides, pas leur contenu. Demande la phrase du disque.": "Keeps the SSD fast and limits wear. No data or speed loss. Trade-off: with the disk in hand, one can see which areas are empty, not their content. Asks for the disk passphrase."
 }

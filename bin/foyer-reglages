@@ -175,6 +175,7 @@ def cmd_etat(_a):
         "theme": {"base": perso.get("base", "braise"), "perso": perso, "liste": themes,
                   "eco": (FOYER / "profil-graphique").exists() and (FOYER / "profil-graphique").read_text().strip() == "eco"},
         "energie": profil,
+        "trim": etat_trim(),
         "disque": {"utilise": du.used, "total": du.total},
         "pc": {"modele": infos["modele"] or infos["produit"], "fabricant": infos["fabricant"], "processeur": cpu, "memoire": memoire,
                "noyau": os.uname().release},
@@ -789,6 +790,19 @@ def cmd_session(_a):
 
 
 # --- Énergie : capot et limite de charge (demandent le mot de passe) ----------------------
+def etat_trim():
+    """TRIM du SSD à travers le chiffrement : disque chiffré ? autorisé ?"""
+    src = sortie(["findmnt", "-no", "SOURCE", "/"]).strip().split("[")[0]
+    if not src.startswith("/dev/mapper/") or sortie(["lsblk", "-no", "TYPE", src]).strip().split("\n")[0] != "crypt":
+        return {"chiffre": False, "actif": True}
+    dm = os.path.basename(os.path.realpath(src))
+    try:
+        actif = int(Path(f"/sys/block/{dm}/queue/discard_max_bytes").read_text().strip() or 0) > 0
+    except (OSError, ValueError):
+        actif = False
+    return {"chiffre": True, "actif": actif}
+
+
 def batterie_seuil():
     for b in sorted(Path("/sys/class/power_supply").glob("BAT*")):
         f = b / "charge_control_end_threshold"

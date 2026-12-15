@@ -28,7 +28,11 @@ if ! sudo snapper list-configs 2>/dev/null | grep -q '^root'; then
 fi
 
 info "Limite : 5 instantanés de mises à jour conservés"
-sudo snapper -c root set-config NUMBER_LIMIT=5 NUMBER_LIMIT_IMPORTANT=5 TIMELINE_CREATE=no
+sudo snapper -c root set-config NUMBER_CLEANUP=yes NUMBER_LIMIT=5 NUMBER_LIMIT_IMPORTANT=5 TIMELINE_CREATE=no
+# La limite n'est appliquée que par le nettoyage de snapper (chaque jour) :
+# sans lui, les paires avant/après de chaque mise à jour s'accumulent.
+activer_service snapper-cleanup.timer
+sudo systemctl start snapper-cleanup.service 2>/dev/null || true
 # Les Réglages du hub listent les instantanés, en créent, et permettent de
 # parcourir leurs fichiers : accès donné à l'utilisateur.
 sudo snapper -c root set-config ALLOW_USERS="${USER:-$(id -un)}" SYNC_ACL=yes || avertir "Accès utilisateur aux instantanés non réglé."

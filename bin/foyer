@@ -24,6 +24,7 @@
 #   foyer langue fr|en       langue de l'interface (français ou anglais)
 #   foyer hub                redémarre le hub (s'il est figé ou après un réglage)
 #   foyer recompiler         recompile les logiciels AUR cassés par une mise à jour
+#   foyer trim oui|non|etat  TRIM du SSD à travers le chiffrement du disque (entretien du SSD)
 set -euo pipefail
 # Marqueurs internes de relance. Ils valent le numéro du processus qui les a posés :
 # une valeur héritée d'un autre programme (terminal ouvert depuis le hub, etc.) ne
@@ -424,6 +425,7 @@ Foyer's main command.
   foyer langue fr|en       interface language (French or English)
   foyer hub                restart the hub (if frozen or after a change)
   foyer recompiler         rebuild AUR software broken by an update
+  foyer trim oui|non|etat  SSD TRIM through disk encryption (SSD upkeep)
 AIDE
 }
 cmd="${1:-aide}"
@@ -589,6 +591,38 @@ case "$cmd" in
     fi
     succes "$(t "Hub redémarré.")"
     ;;
+  trim)
+    # TRIM : le SSD apprend quels blocs sont libres (fstrim, chaque semaine), ce
+    # qui garde ses écritures rapides et limite son usure. Le chiffrement LUKS le
+    # bloque par défaut. Ici, l'autorisation est inscrite dans l'en-tête du disque
+    # (LUKS2, « --persistent ») : rien à changer au démarrage ni à GRUB.
+    # Contrepartie : on peut voir, disque en main, quelles zones sont vides (pas
+    # leur contenu). Aucune perte de données ni de vitesse (pas de TRIM à chaque
+    # écriture : seulement le passage hebdomadaire de fstrim).
+    source_racine="$(findmnt -no SOURCE / | sed 's/\[.*//')"
+    nom="${source_racine#/dev/mapper/}"
+    if [[ "$source_racine" != /dev/mapper/* || "$(lsblk -no TYPE "$source_racine" 2>/dev/null | head -1)" != crypt ]]; then
+      info "$(t "Le disque système n'est pas chiffré : le TRIM marche déjà sans réglage.")"
+      exit 0
+    fi
+    dm="$(basename "$(readlink -f "$source_racine")")"
+    actif() { [[ "$(cat "/sys/block/$dm/queue/discard_max_bytes" 2>/dev/null || echo 0)" != 0 ]]; }
+    case "${2:-etat}" in
+      etat)
+        if actif; then succes "$(t "TRIM actif à travers le chiffrement.")"; else info "$(t "TRIM bloqué par le chiffrement.")"; fi ;;
+      oui)
+        info "$(t "Autorisation du TRIM dans l'en-tête du disque chiffré (mot de passe puis phrase du disque).")"
+        sudo cryptsetup refresh --allow-discards --persistent "$nom" || erreur "$(t "Non appliqué : rien n'a changé.")"
+        info "$(t "Premier passage du TRIM (quelques secondes à quelques minutes)…")"
+        sudo fstrim -v / || true
+        succes "$(t "TRIM actif. Il repassera chaque semaine (fstrim.timer).")" ;;
+      non)
+        info "$(t "Retrait de l'autorisation du TRIM (mot de passe puis phrase du disque).")"
+        sudo cryptsetup refresh --persistent "$nom" || erreur "$(t "Non appliqué : rien n'a changé.")"
+        succes "$(t "TRIM bloqué à nouveau.")" ;;
+      *) erreur "foyer trim oui|non|etat" ;;
+    esac
+    ;;
   recompiler)
     command -v checkrebuild >/dev/null || pacman_installer rebuild-detector
     etrangers="$(aur_a_recompiler)"
@@ -618,11 +652,11 @@ case "$cmd" in
     exec python3 "$FOYER_DIR/bin/foyer-mesure" "$@"
     ;;
   aide|-h|--help|help)
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     ;;
   *)
     printf '%s « %s »\n\n' "$(t "Commande inconnue :")" "$cmd" >&2
-    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
+    if [[ "$(langue_foyer)" == en ]]; then aide_en; else sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; fi
     exit 1
     ;;
 esac

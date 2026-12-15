@@ -208,6 +208,21 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
     }
+    // Entretien du SSD : TRIM à travers le chiffrement (seulement si le disque
+    // système est chiffré ; sinon il marche déjà). Dans un terminal : il faut
+    // la phrase du disque.
+    Carte {
+        id: carteTrim
+        Layout.fillWidth: true
+        readonly property var trim: reglages.etat.trim || ({ chiffre: false })
+        visible: trim.chiffre === true
+        LigneInter {
+            titre: Langue.t("Entretien du SSD (TRIM)")
+            aide: Langue.t("Garde le SSD rapide et limite son usure. Aucune perte de données ni de vitesse. Contrepartie : disque en main, on voit quelles zones sont vides, pas leur contenu. Demande la phrase du disque.")
+            actif: carteTrim.trim.actif === true
+            onBascule: v => reglages.terminalGarde(Langue.t("Entretien du SSD"), ["foyer", "trim", v ? "oui" : "non"])
+        }
+    }
     // Entretien : commandes de diagnostic, dans un terminal qui reste ouvert
     Etiquette { texte: Langue.t("Entretien"); Layout.topMargin: 6 }
     Carte {

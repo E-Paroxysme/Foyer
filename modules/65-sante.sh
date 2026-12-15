@@ -88,6 +88,33 @@ else
 fi
 
 # --------------------------------- Mémoire -----------------------------------
+# Swap compressé en RAM (zram) : une marge avant que la mémoire soit pleine,
+# sans écrire sur le SSD. zram-generator est installé (paquets/base.txt) mais
+# ne fait rien sans ce fichier. Moitié de la RAM au plus, 8 Go au plus.
+# swappiness élevée : avec zram, envoyer tôt en swap compressé est rentable
+# (réglage recommandé par le wiki Arch pour zram).
+info "Swap compressé en RAM (zram)"
+if ecrire_systeme /etc/systemd/zram-generator.conf <<'CONF'
+# Géré par Foyer (modules/65-sante.sh)
+[zram0]
+zram-size = min(ram / 2, 8192)
+compression-algorithm = zstd
+CONF
+then
+  sudo systemctl daemon-reload 2>/dev/null || true
+  sudo systemctl start systemd-zram-setup@zram0.service 2>/dev/null || true
+fi
+if ecrire_systeme /etc/sysctl.d/99-foyer-zram.conf <<'CONF'
+# Géré par Foyer (modules/65-sante.sh) : réglages pour un swap en zram
+vm.swappiness = 180
+vm.watermark_boost_factor = 0
+vm.watermark_scale_factor = 125
+vm.page-cluster = 0
+CONF
+then
+  sudo sysctl -q --system 2>/dev/null || true
+fi
+
 info "Mémoire pleine : earlyoom ferme un programme avant que tout ne se fige"
 pacman -Q earlyoom >/dev/null 2>&1 || pacman_installer earlyoom
 # Jamais le bureau lui-même (compositeur, hub, son, session) ; d'abord les onglets.

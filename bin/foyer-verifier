@@ -127,12 +127,17 @@ section "Santé et sécurité"
 service NetworkManager.service "réseau"
 service ufw.service "pare-feu"
 service earlyoom.service "mémoire pleine (earlyoom)"
+if swapon --show=NAME --noheadings 2>/dev/null | grep -q zram; then
+  bon "swap compressé en RAM (zram : $(swapon --show=SIZE --noheadings 2>/dev/null | head -1 | tr -d ' '))"
+else
+  note "pas de swap compressé (zram) : actif au prochain démarrage après foyer update"
+fi
 service foyer-memoire.service "avertissement mémoire pleine" --user
 service foyer-hub.service "hub (relancé s'il plante)" --user
 if sudo -n smartctl --scan 2>/dev/null | grep -q '^/dev'; then service smartd.service "surveillance des disques"; else note "disques sans SMART (machine virtuelle ?)"; fi
 service fwupd-refresh.timer "micrologiciels (vérification)" "" facultatif
 service reflector.timer "miroirs (chaque semaine)"
-service snapper-timeline.timer "instantanés" "" facultatif
+service snapper-cleanup.timer "instantanés : nettoyage (5 gardés)" "" facultatif
 id -nG | grep -Eqw 'wheel|adm|systemd-journal' && bon "journal lisible (pour les avertissements)" || mauvais "journal du système illisible" "se reconnecter après foyer update"
 getent hosts archlinux.org >/dev/null && bon "résolution DNS" || mauvais "pas de résolution DNS" "Réglages › Confidentialité › DNS : Réseau"
 libre=$(df -BG --output=avail / | tail -1 | tr -dc 0-9); ((libre >= 10)) && bon "disque : ${libre} Go libres" || mauvais "disque presque plein : ${libre} Go" "foyer secours › 1, ou paccache -rk1"

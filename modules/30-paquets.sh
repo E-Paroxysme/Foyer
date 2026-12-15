@@ -69,3 +69,21 @@ if command -v paccache >/dev/null; then
   sudo paccache -qrk1 || true
   sudo paccache -qruk0 || true
 fi
+# Cache de yay (sources et paquets compilés de l'AUR, plusieurs Go à la longue) :
+# dossiers des paquets désinstallés retirés ; pour les autres, on ne garde que
+# le dernier paquet compilé, sans les sources ni le dossier de compilation.
+cache_yay="${XDG_CACHE_HOME:-$HOME/.cache}/yay"
+if [[ -d "$cache_yay" ]]; then
+  for d in "$cache_yay"/*/; do
+    [[ -d "$d" ]] || continue
+    nom="$(basename "$d")"
+    # (un paquet « de base » à plusieurs paquets peut avoir un autre nom : on
+    # perd au pire un cache, jamais un logiciel installé)
+    if ! pacman -Qq "$nom" >/dev/null 2>&1; then
+      rm -rf -- "$d"
+      continue
+    fi
+    rm -rf -- "$d/src" "$d/pkg"
+    ls -1t "$d"/*.pkg.tar.* 2>/dev/null | tail -n +2 | xargs -r rm -f --
+  done
+fi
