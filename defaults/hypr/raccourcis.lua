@@ -20,8 +20,9 @@ hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(lanceur))
 -- Dictée (Handy, s'il est installé) : démarre / arrête l'écoute. Sous Wayland,
 -- Handy ne peut pas capter lui-même un raccourci global : c'est Hyprland qui
 -- le lui signale (SIGUSR2 = basculer ; ne termine pas l'appli). Sans Handy,
--- la touche ne fait rien.
-hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd("pkill -USR2 -n handy"))
+-- la touche ne fait rien. Ctrl+Espace est alors pris partout (plus
+-- d'autocomplétion par Ctrl+Espace dans les éditeurs).
+hl.bind("CTRL + SPACE", hl.dsp.exec_cmd("pkill -USR2 -n handy"))
 
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
