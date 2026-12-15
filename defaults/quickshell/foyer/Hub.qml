@@ -421,9 +421,11 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: ouvert ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Travaux annexes (sondes CPU/GPU en Python, cava, liste des fenêtres) : lancés
-    // juste après les premières images, pour ne pas leur disputer le processeur
-    // pendant l'ouverture.
+    // Travaux annexes (sondes CPU/GPU en Python, cava, liste des fenêtres, et les
+    // lectures des modules : réglages rapides en Python, disques, agenda,
+    // mixeur) : lancés juste après les premières images, pour ne pas leur
+    // disputer le processeur pendant l'ouverture. Les modules montrent d'abord
+    // leur dernier état connu.
     property bool ouvertPose: false
     Timer {
         id: pose
@@ -1411,7 +1413,7 @@ PanelWindow {
                             // Fond à la hauteur de la case (modules côte à côte), moins le
                             // retrait de l'édition : le contenu y descend déjà de ce retrait
                             hauteurFond: modCalendrier.hauteurCase - modCalendrier.retrait
-                            actif: hub.ouvert && modCalendrier.place
+                            actif: hub.ouvertPose && modCalendrier.place
                             maintenant: hub.maintenant
                             onOuvrirVue: hub.ouvrirCalendrier()
                         }
@@ -1447,7 +1449,7 @@ PanelWindow {
                             hub: soiMeme
                             cran: modRapides.cran
                             hauteurFond: modRapides.hauteurCase - modRapides.retrait
-                            actif: hub.ouvert && modRapides.place
+                            actif: hub.ouvertPose && modRapides.place
                         }
                     }
                     ModuleHub {
@@ -1457,7 +1459,7 @@ PanelWindow {
                         ModDisque {
                             cran: modDisque.cran
                             hauteurFond: modDisque.hauteurCase - modDisque.retrait
-                            actif: hub.ouvert && modDisque.place
+                            actif: hub.ouvertPose && modDisque.place
                         }
                     }
                     ModuleHub {
@@ -1478,7 +1480,7 @@ PanelWindow {
                         ModMixeur {
                             cran: modMixeur.cran
                             hauteurFond: modMixeur.hauteurCase - modMixeur.retrait
-                            actif: hub.ouvert && modMixeur.place
+                            actif: hub.ouvertPose && modMixeur.place
                             onOuvrirVue: hub.ouvrirVue("mixeur")
                         }
                     }
