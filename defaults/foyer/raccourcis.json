@@ -6,7 +6,7 @@
    "raccourcis": [
     {"touches": "Super", "action": "Ouvrir ou fermer le hub", "bind": "SUPER + SUPER_L"},
     {"touches": "Super + Espace", "action": "Lanceur de secours (si le hub ne répond pas)", "bind": "SUPER + SPACE"},
-    {"touches": "Ctrl + Espace", "action": "Dictée : démarrer / arrêter (Handy)", "bind": "CTRL + SPACE"},
+    {"touches": "Ctrl + Espace", "action": "Dictée : maintenir pour parler (Handy)", "bind": "CTRL + SPACE"},
     {"touches": "Super + Entrée", "action": "Terminal", "bind": "SUPER + RETURN"},
     {"touches": "Super + ²", "action": "Terminal déroulant", "bind": "SUPER + code:49"},
     {"touches": "Super + B", "action": "Navigateur", "bind": "SUPER + B"},

@@ -17,12 +17,28 @@ local fichiers = lancer .. " -- nautilus"
 -- Super + Espace : lanceur de secours (fuzzel), utile si le hub ne répond pas.
 hl.bind("SUPER + SUPER_L", foyer("hub"), { release = true })
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(lanceur))
--- Dictée (Handy, s'il est installé) : démarre / arrête l'écoute. Sous Wayland,
--- Handy ne peut pas capter lui-même un raccourci global : c'est Hyprland qui
--- le lui signale (SIGUSR2 = basculer ; ne termine pas l'appli). Sans Handy,
--- la touche ne fait rien. Ctrl+Espace est alors pris partout (plus
--- d'autocomplétion par Ctrl+Espace dans les éditeurs).
-hl.bind("CTRL + SPACE", hl.dsp.exec_cmd("pkill -USR2 -n handy"))
+-- Dictée (Handy, s'il est installé) : maintenir Ctrl+Espace pour parler, le
+-- texte part au relâchement. Sous Wayland, Handy ne capte pas lui-même de
+-- raccourci global : Hyprland lui envoie SIGUSR2 (« basculer l'écoute », ne
+-- termine pas l'appli), à l'appui puis au relâchement. Sans Handy, rien.
+-- Ctrl+Espace est pris partout (plus d'autocomplétion Ctrl+Espace).
+local basculerDictee = hl.dsp.exec_cmd("pkill -USR2 -n handy")
+local dicteeEnCours = false
+hl.bind("CTRL + SPACE", function()
+  if not dicteeEnCours then
+    dicteeEnCours = true
+    hl.dispatch(basculerDictee)
+  end
+end)
+-- Relâchement d'Espace, même si Ctrl a été lâché avant (ignore_mods). Laissé
+-- passer à l'appli (non_consuming), et sans effet hors dictée : une variable
+-- Lua, aucun programme lancé à chaque espace tapée.
+hl.bind("SPACE", function()
+  if dicteeEnCours then
+    dicteeEnCours = false
+    hl.dispatch(basculerDictee)
+  end
+end, { release = true, ignore_mods = true, non_consuming = true })
 
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
