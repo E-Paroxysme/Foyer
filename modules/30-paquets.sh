@@ -84,6 +84,12 @@ if [[ -d "$cache_yay" ]]; then
       continue
     fi
     rm -rf -- "$d/src" "$d/pkg"
-    ls -1t "$d"/*.pkg.tar.* 2>/dev/null | tail -n +2 | xargs -r rm -f --
+    # Paquets compilés, du plus récent au plus ancien : on garde le premier.
+    # (Pas de « ls | tail | xargs » : sans paquet compilé, ls échoue et, avec
+    # pipefail, tout le module s'arrêtait.)
+    paquets=()
+    while IFS= read -r -d '' f; do paquets+=("$f"); done < <(find "$d" -maxdepth 1 -name '*.pkg.tar.*' -printf '%T@ %p\0' 2>/dev/null | sort -zrn | cut -zd' ' -f2-)
+    if (( ${#paquets[@]} > 1 )); then rm -f -- "${paquets[@]:1}"; fi
   done
 fi
+true
