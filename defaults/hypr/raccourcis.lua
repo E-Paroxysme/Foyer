@@ -30,15 +30,20 @@ hl.bind("CTRL + SPACE", function()
     hl.dispatch(basculerDictee)
   end
 end)
--- Relâchement d'Espace, même si Ctrl a été lâché avant (ignore_mods). Laissé
--- passer à l'appli (non_consuming), et sans effet hors dictée : une variable
--- Lua, aucun programme lancé à chaque espace tapée.
-hl.bind("SPACE", function()
+-- Fin de la dictée au relâchement, quel que soit l'ordre des doigts :
+--  - Espace lâché avant Ctrl : relâchement de « CTRL + SPACE » ;
+--  - Ctrl lâché avant Espace : relâchement d'Espace seul (ignore_mods).
+-- Les deux appellent la même fonction, qui ne bascule qu'une fois. Le
+-- relâchement d'Espace est laissé à l'appli (non_consuming) et ne fait rien hors
+-- dictée : une variable Lua, aucun programme lancé à chaque espace tapée.
+local function finDictee()
   if dicteeEnCours then
     dicteeEnCours = false
     hl.dispatch(basculerDictee)
   end
-end, { release = true, ignore_mods = true, non_consuming = true })
+end
+hl.bind("CTRL + SPACE", finDictee, { release = true, non_consuming = true })
+hl.bind("SPACE", finDictee, { release = true, ignore_mods = true, non_consuming = true })
 
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
