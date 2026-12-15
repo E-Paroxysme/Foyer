@@ -17,6 +17,11 @@ local fichiers = lancer .. " -- nautilus"
 -- Super + Espace : lanceur de secours (fuzzel), utile si le hub ne répond pas.
 hl.bind("SUPER + SUPER_L", foyer("hub"), { release = true })
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(lanceur))
+-- Dictée (Handy, s'il est installé) : démarre / arrête l'écoute. Sous Wayland,
+-- Handy ne peut pas capter lui-même un raccourci global : c'est Hyprland qui
+-- le lui signale (SIGUSR2 = basculer ; ne termine pas l'appli). Sans Handy,
+-- la touche ne fait rien.
+hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd("pkill -USR2 -n handy"))
 
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(navigateur))
