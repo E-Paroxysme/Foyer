@@ -44,6 +44,7 @@
    "raccourcis": [
     {"touches": "Impr. écran", "action": "Capture d'une zone (Maj : tout l'écran)", "bind": "Print"},
     {"touches": "Super + Maj + S", "action": "Capture d'une zone", "bind": "SUPER + SHIFT + S"},
+    {"touches": "Super + Maj + T", "action": "Copier le texte d'une zone", "bind": "SUPER + SHIFT + T"},
     {"touches": "Super + Alt + R", "action": "Enregistrer l'écran (Maj : une zone)", "bind": "SUPER + ALT + R"},
     {"touches": "Super + P", "action": "Vidéoprojecteur", "bind": "SUPER + P"},
     {"touches": "Super + Alt + B / F", "action": "Projecteur : écran noir / image figée", "bind": "SUPER + ALT + B"},

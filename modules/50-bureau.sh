@@ -180,8 +180,7 @@ if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
   # Comme « foyer hub » : par son service (relancé s'il plante). Le relancer à la
   # main laissait le service arrêté, et le hub sans relance automatique.
   env -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer" hub >/dev/null 2>&1 || true
-  pkill -x swaybg 2>/dev/null || true
-  (setsid env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS uwsm app -s b -- swaybg -m fill -i "$FOYER_CONFIG/foyer/fond.jpg" >/dev/null 2>&1 &) || true
+  env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer-afficher-fond" "$FOYER_CONFIG/foyer/fond.jpg" || true
   # hypridle ne relit pas sa config tout seul.
   pkill -x hypridle 2>/dev/null || true
   (setsid env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS uwsm app -s b -t service -- hypridle >/dev/null 2>&1 &) || true

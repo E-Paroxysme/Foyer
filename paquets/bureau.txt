@@ -5,7 +5,8 @@ xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 hyprlock
 hypridle
-swaybg                   # fond d'écran
+awww                     # fond d'écran, changement en fondu (successeur de swww)
+swaybg                   # fond d'écran : repli si awww ne répond pas
 hyprpicker
 hyprsunset
 hyprpolkitagent
@@ -17,6 +18,9 @@ wtype
 cliphist
 grim
 slurp
+tesseract                # texte d'une zone de l'écran (Super + Maj + T), en local
+tesseract-data-fra
+tesseract-data-eng
 brightnessctl
 playerctl
 libnotify

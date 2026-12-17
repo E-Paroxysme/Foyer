@@ -184,8 +184,7 @@ generer_fond() {
     mv -f "$fond.tmp.jpg" "$fond"
     echo "$empreinte" >"$repere"
     if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-      pkill -x swaybg 2>/dev/null || true
-      (setsid env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS uwsm app -s b -- swaybg -m fill -i "$fond" >/dev/null 2>&1 &) || true
+      env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer-afficher-fond" "$fond" || true
     fi
   else
     rm -f "$fond.tmp.jpg"

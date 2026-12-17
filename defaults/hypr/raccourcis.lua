@@ -91,6 +91,7 @@ local capture = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-capture"
 hl.bind("Print", hl.dsp.exec_cmd(capture))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(capture .. " ecran"))
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(capture))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(capture .. " texte"))
 
 -- Déplacement entre fenêtres
 hl.bind("SUPER + left", hl.dsp.focus({ direction = "left" }))

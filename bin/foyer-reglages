@@ -468,26 +468,45 @@ def cmd_fond(a):
     code = lancer([m, a.args[0] + "[0]", "-auto-orient", "-quality", "92", str(cible)]) if m else 1
     if code != 0:
         shutil.copyfile(a.args[0], cible)
-    lancer(["pkill", "-x", "swaybg"])
-    fond(["uwsm", "app", "-s", "b", "--", "swaybg", "-m", "fill", "-i", str(cible)])
+    lancer([str(FOYER_DIR / "bin/foyer-afficher-fond"), str(cible)])
     theme_en_fond()
 
 
 def cmd_images(_a):
-    dossiers = [HOME / "Images", HOME / "Pictures", HOME / "Bureau", HOME / "Desktop", HOME / "Téléchargements",
-                HOME / "Downloads", FOYER_DIR / "defaults/fonds", Path("/usr/share/backgrounds")]
-    trouves = []
-    for d in dossiers:
-        if not d.is_dir():
-            continue
-        for f in sorted(d.rglob("*"), key=lambda p: -p.stat().st_mtime if p.exists() else 0):
-            if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") and f.is_file():
-                trouves.append(str(f))
-                if len(trouves) >= 24:
-                    break
-        if len(trouves) >= 24:
-            break
-    print(json.dumps(trouves, ensure_ascii=False))
+    """Fonds proposés : ceux de Foyer d'abord (toujours visibles), puis les images
+    récentes de l'utilisateur (36 au plus), puis celles du système (12 au plus).
+    Parcours limité (2 niveaux de dossiers, 3000 fichiers vus) : une grosse
+    photothèque ne ralentit pas l'ouverture."""
+    exts = (".jpg", ".jpeg", ".png", ".webp")
+
+    def images(dossier, maxi, profondeur=2, budget=3000):
+        trouves, vus, pile = [], 0, [(dossier, 0)]
+        while pile and vus < budget:
+            d, niv = pile.pop()
+            try:
+                entrees = list(os.scandir(d))
+            except OSError:
+                continue
+            for e in entrees:
+                vus += 1
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        if niv < profondeur and not e.name.startswith("."):
+                            pile.append((e.path, niv + 1))
+                    elif e.name.lower().endswith(exts):
+                        trouves.append((e.stat().st_mtime, e.path))
+                except OSError:
+                    pass
+        return [p for _m, p in sorted(trouves, reverse=True)[:maxi]]
+
+    res = images(FOYER_DIR / "defaults/fonds", 24, profondeur=0)
+    perso = []
+    for d in (HOME / "Images", HOME / "Pictures", HOME / "Bureau", HOME / "Desktop", HOME / "Téléchargements", HOME / "Downloads"):
+        if d.is_dir():
+            perso += images(d, 36)
+    res += [p for p in perso if p not in res][:36]
+    res += images(Path("/usr/share/backgrounds"), 12)
+    print(json.dumps(res, ensure_ascii=False))
 
 
 # --- Thème -------------------------------------------------------------------------

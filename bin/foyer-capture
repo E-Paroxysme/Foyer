@@ -2,8 +2,30 @@
 # Géré par Foyer. Capture d'écran :
 #   foyer-capture            zone à choisir à la souris (Échap : tout l'écran)
 #   foyer-capture ecran      tout l'écran
+#   foyer-capture texte      texte d'une zone (reconnaissance locale, tesseract)
 # L'image va dans Images/Captures et dans le presse-papier (Ctrl+V pour la
 # coller), avec une notification et un petit son si les sons sont activés.
+if [ "${1:-}" = texte ]; then
+  # Texte d'une zone : rien n'est enregistré sur le disque, rien ne sort de la
+  # machine. Français + anglais si les deux langues sont installées.
+  command -v tesseract >/dev/null 2>&1 || {
+    notify-send -a Capture "Texte d'une zone" "Reconnaissance de texte absente : installez tesseract et tesseract-data-fra"; exit 1; }
+  zone="$(slurp -d -b '#1c1c1a55' -c '#ff5a1fff' -s '#ff5a1f22' -w 2 2>/dev/null)" || exit 0
+  [ -n "$zone" ] || exit 0
+  langues="$(tesseract --list-langs 2>/dev/null | grep -xE 'fra|eng' | paste -sd+)"
+  # Agrandie 2× (petits caractères d'écran mieux reconnus), mise en page « bloc » (6).
+  texte="$(grim -g "$zone" -s 2 -t png - | tesseract - - ${langues:+-l "$langues"} --psm 6 2>/dev/null \
+    | sed -e 's/[[:space:]]*$//' | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
+  if [ -z "$texte" ]; then
+    notify-send -a Capture "Texte d'une zone" "Aucun texte reconnu"
+    exit 0
+  fi
+  printf '%s' "$texte" | wl-copy
+  apercu="$(printf '%s' "$texte" | head -c 160)"
+  notify-send -a Capture "Texte copié" "$apercu"
+  exit 0
+fi
+
 dossier="$(xdg-user-dir PICTURES 2>/dev/null)"
 [ -n "$dossier" ] && [ "$dossier" != "$HOME" ] || dossier="$HOME/Images"
 dossier="$dossier/Captures"

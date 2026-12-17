@@ -109,6 +109,7 @@ Foyer installs itself at first login.
 | Super + key below Esc | Drop-down terminal |
 | Super + 1, 2, 3… | Go to desktop 1, 2, 3… (number row, whatever the layout) |
 | Print / Super + Shift + S | Screenshot of the screen / of an area |
+| Super + Shift + T | Copy the text of an area (local recognition) |
 | Alt + Tab / Super + Tab | Next window / next desktop |
 | Super + P | Projector: laptop screen, mirror, extend, projector only |
 | Super + Alt + R (+ Shift) | Record the screen (an area) ; same shortcut to stop |

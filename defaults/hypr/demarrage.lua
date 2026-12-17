@@ -1,7 +1,7 @@
 -- Géré par Foyer. Programmes lancés à l'ouverture de session.
 hl.on("hyprland.start", function()
 	-- Fond d'écran (remplaçable : ~/.config/foyer/fond.jpg)
-	hl.exec_cmd("uwsm app -s b -- swaybg -m fill -i " .. os.getenv("HOME") .. "/.config/foyer/fond.jpg")
+	hl.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-afficher-fond --sans-transition")
 	-- Extensions Hyprland (barres de titre) : chargées si elles sont compilées pour cette version
 	-- (après une mise à jour d'Hyprland, foyer-barres propose de les recompiler)
 	hl.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-barres")
