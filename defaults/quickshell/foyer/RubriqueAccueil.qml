@@ -36,7 +36,7 @@ ColumnLayout {
                     font.weight: Font.DemiBold
                 }
                 Text {
-                    text: (zoneCompte.utilisateur ? zoneCompte.utilisateur + " · " : "") + Langue.t("photo, nom, mot de passe, fond d'écran")
+                    text: (zoneCompte.utilisateur ? zoneCompte.utilisateur + " · " : "") + Langue.t("photo, nom, mot de passe")
                     color: Theme.discret
                     font.family: Theme.police
                     font.pixelSize: 13

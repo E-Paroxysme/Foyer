@@ -753,7 +753,6 @@
  "stations": "stations",
  "systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer": "system update version disk storage about printer time date snapshot snapshots btrfs backup snapper restore",
  "terminal deroulant console quake commande shell": "drop-down terminal console quake command shell",
- "theme couleur couleurs accent transparence arrondi apparence": "theme color colors accent transparency rounding appearance",
  "touches": "keys",
  "tous les modules sont dans le hub": "all modules are in the hub",
  "toute la journée": "all day",
@@ -921,7 +920,6 @@
  "Les appareils de ce réseau peuvent joindre ce PC : enceintes Sonos, Chromecast, télés DLNA. À activer chez toi seulement, pas sur un réseau public ou d'établissement.": "Devices on this network can reach this PC: Sonos speakers, Chromecast, DLNA TVs. Turn on at home only, not on public or school/work networks.",
  "Réseaux de confiance (appareils du réseau local, sur les réseaux choisis)": "Trusted networks (local devices, on chosen networks only)",
  "Les applications apparaissent ici pendant qu'elles jouent du son, les enceintes Sonos du réseau à la suite. Les LED montrent le niveau réglé.": "Apps show up here while they play sound, followed by Sonos speakers on the network. The LEDs show the set level.",
- "photo, nom, mot de passe, fond d'écran": "photo, name, password, wallpaper",
  "activé": "on",
  "désactivé": "off",
  "CHERCHER…": "SEARCH…",
@@ -948,8 +946,6 @@
  "Sans limite": "No limit",
  "Silence jusqu'à ": "Silent until ",
  "Silence sans limite": "Silent, no limit",
- "Choisis d'abord ton propre fond d'écran (Compte › Fond d'écran)": "Pick your own wallpaper first (Account › Wallpaper)",
- "Couleurs": "Colours",
  "Dossier Fonds": "Wallpapers folder",
  "Du fond d'écran": "From the wallpaper",
  "Du thème": "From the theme",
@@ -961,5 +957,11 @@
  "Style": "Style",
  "Teinte tirée du fond d'écran, contrastes vérifiés": "Hue taken from the wallpaper, contrast checked",
  "Tes images du dossier Images › Fonds passent en premier.": "Your images in Pictures › Wallpapers come first.",
- "Changer de fond d'écran": "Change wallpaper"
+ "Changer de fond d'écran": "Change wallpaper",
+ "Aux couleurs du thème": "Theme colours",
+ "Avec ton propre fond d'écran (bouton Changer)": "With your own wallpaper (Change button)",
+ "Carrousel : Super + Ctrl + Espace": "Carousel: Super + Ctrl + Space",
+ "Couleurs du bureau": "Desktop colours",
+ "photo, nom, mot de passe": "photo, name, password",
+ "theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper": "theme color colors accent transparency rounding appearance wallpaper background image"
 }

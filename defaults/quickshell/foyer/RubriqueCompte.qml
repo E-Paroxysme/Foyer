@@ -73,15 +73,5 @@ RowLayout {
             valeur: Langue.code
             onChoisi: v => reglages.agir(["langue", v], () => {}, Langue.t("Changement refusé."))
         }
-        Ligne {
-            titre: Langue.t("Fond d'écran")
-            bouton: Langue.t("Changer")
-            onAction: { reglages.choixImage = "fond"; reglages.lireImages(); }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
-            Bouton { texte: Langue.t("Fond aux couleurs du thème"); onClic: reglages.agir(["fond", "theme"]) }
-        }
     }
 }

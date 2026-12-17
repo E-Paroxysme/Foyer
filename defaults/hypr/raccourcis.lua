@@ -131,14 +131,29 @@ hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 -- on revient à la première). Les fenêtres réduites ne font pas partie du tour.
 -- Super + Tab : bureau suivant parmi ceux qui existent, en boucle aussi.
 -- Une seule fenêtre (ou aucune) sur le bureau : Alt + Tab passe au bureau suivant.
+-- Écrit pour résister à un changement de l'API Lua d'Hyprland : si le nombre de
+-- fenêtres n'est pas lisible, on fait comme s'il y en avait plusieurs. Une
+-- erreur dans un raccourci Lua est silencieuse (le raccourci ne fait plus
+-- rien) : on la note dans le journal (journalctl -t foyer).
+local function fenetresDuBureau()
+	local ok, bureau = pcall(hl.get_active_workspace)
+	if not ok or type(bureau) ~= "table" then return 2 end
+	local n = bureau.windows
+	if type(n) == "table" then n = #n end
+	return type(n) == "number" and n or 2
+end
 hl.bind("ALT + TAB", function()
-	local bureau = hl.get_active_workspace()
-	if bureau and bureau.windows <= 1 then
-		hl.dispatch(hl.dsp.focus({ workspace = "e+1" }))
+	if fenetresDuBureau() <= 1 then
+		pcall(function() hl.dispatch(hl.dsp.focus({ workspace = "e+1" })) end)
 		return
 	end
-	hl.dispatch(hl.dsp.window.cycle_next())
-	hl.dispatch(hl.dsp.window.bring_to_top())
+	local ok, err = pcall(function()
+		hl.dispatch(hl.dsp.window.cycle_next())
+		hl.dispatch(hl.dsp.window.bring_to_top())
+	end)
+	if not ok then
+		hl.exec_cmd("logger -t foyer " .. string.format("%q", "Alt+Tab : " .. tostring(err)))
+	end
 end)
 hl.bind("SUPER + TAB", hl.dsp.focus({ workspace = "e+1" }))
 -- Emmener la fenêtre sur le bureau d'à côté

@@ -19,6 +19,88 @@ ColumnLayout {
     readonly property bool fondAuto: reglages.etat.theme ? reglages.etat.theme.fondAuto === true : true
     readonly property string styleFond: reglages.etat.theme ? (reglages.etat.theme.couleursFond || "non") : "non"
     readonly property bool depuisFond: !fondAuto && styleFond !== "non"
+    // Fond d'écran : l'image, son choix, et les couleurs qu'on en tire.
+    Carte {
+        Layout.fillWidth: true
+        Etiquette { texte: Langue.t("Fond d'écran") }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+            Rectangle {
+                id: apercuFond
+                implicitWidth: 176
+                implicitHeight: 99
+                radius: 4
+                color: Theme.carte
+                border.width: 1
+                border.color: Theme.trait
+                // Relu à chaque mise à jour de l'état (nouveau fond appliqué).
+                property int tour: 0
+                Connections {
+                    target: reglages
+                    function onEtatChanged() { apercuFond.tour++; }
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: "file://" + Quickshell.env("HOME") + "/.config/foyer/fond.jpg?" + apercuFond.tour
+                    cache: false
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 352
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Bouton {
+                        texte: Langue.t("Changer…")
+                        plein: true
+                        onClic: { reglages.choixImage = "fond"; reglages.lireImages(); }
+                    }
+                    Bouton {
+                        texte: Langue.t("Ouvrir le dossier")
+                        onClic: Quickshell.execDetached([reglages.outil, "dossier-fonds"])
+                    }
+                    Bouton {
+                        visible: !colTheme.fondAuto
+                        texte: Langue.t("Aux couleurs du thème")
+                        onClic: reglages.agir(["fond", "theme"], () => reglages.lireEtat())
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: Langue.t("Carrousel : Super + Ctrl + Espace")
+                    color: Theme.discret
+                    font.family: Theme.police
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+            }
+        }
+        // Couleurs du fond d'écran : la teinte vient de l'image, les clartés du
+        // rôle de chaque couleur (contraste vérifié, bin/foyer-palette).
+        LigneSegments {
+            titre: Langue.t("Couleurs du bureau")
+            aide: colTheme.fondAuto ? Langue.t("Avec ton propre fond d'écran (bouton Changer)")
+                                    : (colTheme.depuisFond ? Langue.t("Teinte tirée du fond d'écran, contrastes vérifiés") : "")
+            choix: colTheme.fondAuto ? [{ nom: Langue.t("Du thème"), valeur: "non" }]
+                                     : [{ nom: Langue.t("Du thème"), valeur: "non" }, { nom: Langue.t("Du fond d'écran"), valeur: "fond" }]
+            valeur: colTheme.depuisFond ? "fond" : "non"
+            onChoisi: v => reglages.changerTheme(["couleursFond=" + (v === "fond" ? "fidele" : "null")])
+        }
+        LigneSegments {
+            visible: colTheme.depuisFond
+            titre: Langue.t("Style")
+            aide: Langue.t("Expressif teinte aussi les boutons, les cartes et l'afficheur")
+            choix: [{ nom: Langue.t("Sobre"), valeur: "sobre" }, { nom: Langue.t("Fidèle"), valeur: "fidele" }, { nom: Langue.t("Expressif"), valeur: "expressif" }]
+            valeur: colTheme.styleFond
+            onChoisi: v => reglages.changerTheme(["couleursFond=" + v])
+        }
+    }
     Carte {
         Layout.fillWidth: true
         Etiquette { texte: Langue.t("Thème") }
@@ -62,26 +144,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
-        // Couleurs du fond d'écran : la teinte vient de l'image, les clartés du
-        // rôle de chaque couleur (contraste vérifié, bin/foyer-palette).
-        LigneSegments {
-            Layout.topMargin: 4
-            titre: Langue.t("Couleurs")
-            aide: colTheme.fondAuto ? Langue.t("Choisis d'abord ton propre fond d'écran (Compte › Fond d'écran)")
-                                    : (colTheme.depuisFond ? Langue.t("Teinte tirée du fond d'écran, contrastes vérifiés") : "")
-            choix: colTheme.fondAuto ? [{ nom: Langue.t("Du thème"), valeur: "non" }]
-                                     : [{ nom: Langue.t("Du thème"), valeur: "non" }, { nom: Langue.t("Du fond d'écran"), valeur: "fond" }]
-            valeur: colTheme.depuisFond ? "fond" : "non"
-            onChoisi: v => reglages.changerTheme(["couleursFond=" + (v === "fond" ? "fidele" : "null")])
-        }
-        LigneSegments {
-            visible: colTheme.depuisFond
-            titre: Langue.t("Style")
-            aide: Langue.t("Expressif teinte aussi les boutons, les cartes et l'afficheur")
-            choix: [{ nom: Langue.t("Sobre"), valeur: "sobre" }, { nom: Langue.t("Fidèle"), valeur: "fidele" }, { nom: Langue.t("Expressif"), valeur: "expressif" }]
-            valeur: colTheme.styleFond
-            onChoisi: v => reglages.changerTheme(["couleursFond=" + v])
         }
         Etiquette { visible: !colTheme.depuisFond; texte: Langue.t("Couleur d'accent"); Layout.topMargin: 4 }
         Row {
