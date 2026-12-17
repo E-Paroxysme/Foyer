@@ -5,6 +5,7 @@
 // fonctionnent quand même. Le hub retombe alors sur sa version de secours, et
 // les notifications sur mako.
 import QtQuick
+import QtQml
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -129,6 +130,34 @@ ShellRoot {
                 return;
             const adresse = morceaux[0].startsWith("0x") ? morceaux[0] : "0x" + morceaux[0];
             Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.move({ workspace = \"special:reduites\", follow = false, window = \"address:" + adresse + "\" })"]);
+        }
+    }
+
+    // --- Éléments de l'ambiance active (foyer-ambiance) ---------------------------
+    // Fichiers .qml apportés par l'ambiance (barre en haut, widgets…), copiés à
+    // côté des types de Foyer. Chacun est chargé à part : s'il contient une
+    // erreur, elle est notée (journal de qs) et le reste du bureau continue.
+    property var elementsAmbiance: []
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/foyer/ambiance/actif.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                racine.elementsAmbiance = JSON.parse(text()).elements || [];
+            } catch (e) {
+                racine.elementsAmbiance = [];
+            }
+        }
+        onLoadFailed: racine.elementsAmbiance = []
+    }
+    Instantiator {
+        model: racine.elementsAmbiance
+        delegate: LazyLoader {
+            required property string modelData
+            active: true
+            source: "file://" + modelData
         }
     }
 

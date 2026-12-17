@@ -10,6 +10,7 @@
 #   foyer agenda brancher    branche un agenda (CalDAV ou lien iCal) ; aussi : liste, retirer, synchroniser
 #   foyer theme liste        liste les thèmes disponibles
 #   foyer theme <nom>        choisit un thème (ex. : foyer theme ocean)
+#   foyer ambiance           liste les ambiances ; foyer ambiance appliquer <id>, enregistrer <nom>, installer <git>
 #   foyer theme              réapplique le thème (après avoir modifié ~/.config/foyer/theme.json)
 #   foyer connexion graphique|directe|console  écran de connexion Foyer, ouverture directe après la phrase du disque, ou console
 #   foyer demarrage anime|texte        écran de démarrage animé (Plymouth) ou démarrage en texte
@@ -494,6 +495,16 @@ case "$cmd" in
   agenda)
     shift
     exec "$FOYER_DIR/bin/foyer-agenda" "${@:-liste}"
+    ;;
+  ambiance)
+    # foyer ambiance [liste|appliquer <id>|enregistrer <nom>|installer <git>|autoriser <id>|supprimer <id>]
+    shift
+    if [[ -z "${1:-}" || "$1" == "liste" ]]; then
+      "$FOYER_DIR/bin/foyer-ambiance" liste | jq -r '.[] | "  \(if .active then "✔" else " " end) \(.id)\t\(.nom)\(if .code and (.autorisee | not) then "  (code non autorisé : foyer ambiance autoriser \(.id))" else "" end)"'
+      echo; echo "Choisir : foyer ambiance appliquer <id>"
+      exit 0
+    fi
+    exec "$FOYER_DIR/bin/foyer-ambiance" "$@"
     ;;
   theme)
     perso="$FOYER_CONFIG/foyer/theme.json"

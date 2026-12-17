@@ -674,7 +674,7 @@ PanelWindow {
             ["wifi", Langue.t("Mode avion"), Langue.t("avion mode avion")],
             ["entrees", Langue.t("Souris et clavier"), Langue.t("souris clavier pave tactile touchpad pointeur defilement disposition azerty qwerty bepo")],
             ["notifications", Langue.t("Notifications"), Langue.t("notifications ne pas deranger alertes")],
-            ["theme", Langue.t("Thème"), Langue.t("theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper")],
+            ["theme", Langue.t("Thème"), Langue.t("theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper ambiance ambiances barre")],
             ["accessibilite", Langue.t("Accessibilité"), Langue.t("accessibilite taille texte police grand animations contraste")],
             ["confidentialite", Langue.t("Confidentialité"), Langue.t("confidentialite vie privee fichiers recents corbeille presse-papier")],
             ["applications", Langue.t("Applications"), Langue.t("applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique")],

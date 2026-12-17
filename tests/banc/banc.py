@@ -54,6 +54,23 @@ for f in ('tuiles.json', 'disposition.json'):
 if os.environ.get('DISPOSITION'):
     shutil.copy(os.environ['DISPOSITION'], f'{H}/.config/foyer/disposition.json')
 
+# AMBIANCE=defaults/ambiances/<id> : ses éléments QML chargés comme sur le bureau
+# (copiés à côté des types de Foyer, liste dans l'état de l'ambiance active).
+os.makedirs(f'{H}/.local/state/foyer/ambiance', exist_ok=True)
+elements = []
+if os.environ.get('AMBIANCE'):
+    src = os.path.join(R, os.environ['AMBIANCE'], 'elements')
+    dst = os.path.join(B, 'conf', 'ambiance', 'banc')
+    os.makedirs(dst, exist_ok=True)
+    for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+        t = open(os.path.join(src, f)).read()
+        if f.endswith('.qml'):
+            t = re.sub(r'^\s*Wlr(Layershell|KeyboardFocus)?\.[^\n]*$', '', t, flags=re.M)
+        open(os.path.join(dst, f), 'w').write(t)
+        if f.endswith('.qml'):
+            elements.append(os.path.join(dst, f))
+json.dump({'id': 'banc', 'elements': elements, 'sons': []}, open(f'{H}/.local/state/foyer/ambiance/actif.json', 'w'))
+
 os.environ['QML_XHR_ALLOW_FILE_READ'] = '1'
 app = QGuiApplication([sys.argv[0], H] + os.environ.get('ECRAN', '1366x768').split('x'))
 eng = QQmlApplicationEngine()
@@ -180,6 +197,14 @@ for sc in scenarios:
             f = fenetre(fen or 'hub')
             QTest.keyClick(f, getattr(Qt.Key, 'Key_' + cle), m)
         plus_tard(t, appuyer); t += 250
+    elif sc == 'fenetres':
+        # Capture de toutes les fenêtres visibles (éléments d'ambiance…) : cap-fenetre-N.png
+        def toutes():
+            for n, w in enumerate(w for w in QGuiApplication.topLevelWindows() if w.isVisible()):
+                if hasattr(w, 'grabWindow'):
+                    w.grabWindow().save(os.path.join(B, f'cap-fenetre-{n}.png'))
+                    print('capture fenetre', n, w.width(), w.height(), w.metaObject().className(), [c.metaObject().className() for c in w.contentItem().childItems()][:6])
+        plus_tard(t, toutes); t += 200
     elif sc.startswith('attente:'):
         t += int(sc[8:])
     elif sc.startswith('vprop:'):

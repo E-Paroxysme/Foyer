@@ -170,7 +170,7 @@ def processus():
     caches = {"ps", "foyer-sondes", "python3", "sh", "bash", "systemd", "dbus-daemon", "dbus-broker", "(sd-pam)",
               "pipewire", "wireplumber", "pipewire-pulse", "uwsm", "Hyprland", "hyprland", "qs", "quickshell",
               "xdg-desktop-por", "xdg-document-po", "xdg-permission-", "gvfsd", "at-spi-bus-laun",
-              "at-spi2-registr", "hypridle", "swaybg", "awww-daemon", "udiskie", "cliphist", "wl-paste", "gpg-agent", "ssh-agent",
+              "at-spi2-registr", "hypridle", "swaybg", "awww-daemon", "mpvpaper", "udiskie", "cliphist", "wl-paste", "gpg-agent", "ssh-agent",
               "hyprsunset", "kdeconnectd", "gnome-keyring-d", "bwrap", "flatpak-session", "flatpak-portal"}
 
     def releve():

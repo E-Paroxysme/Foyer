@@ -460,20 +460,52 @@ def cmd_photo(a):
 FOND_THEME = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "foyer/fond-theme.jpg"
 
 
+VIDEOS = (".mp4", ".webm", ".mkv", ".mov")
+ANIMES = (".gif",) + VIDEOS
+VIGNETTES = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "foyer/vignettes"
+
+
+def oublier_anime():
+    for f in FOYER.glob("fond-anime.*"):
+        f.unlink(missing_ok=True)
+
+
+def premiere_image(source, cible):
+    """Image fixe d'un fond (première image d'un GIF, image d'une vidéo) : pour
+    l'écran de verrouillage, les couleurs du fond et les vignettes."""
+    if source.lower().endswith(VIDEOS):
+        if not shutil.which("ffmpeg"):
+            return False
+        for debut in ("1", "0"):     # vidéo de moins d'une seconde : la toute première image
+            if lancer(["ffmpeg", "-loglevel", "error", "-y", "-ss", debut, "-i", source,
+                       "-frames:v", "1", "-q:v", "3", str(cible)]) == 0 and Path(cible).exists():
+                return True
+        return False
+    m = magick()
+    return bool(m) and lancer([m, source + "[0]", "-auto-orient", "-quality", "92", str(cible)]) == 0
+
+
 def cmd_fond(a):
     cible = FOYER / "fond.jpg"
     if a.args and (a.args[0] == "theme" or Path(a.args[0]) == FOND_THEME):
         # Revenir au fond dessiné aux couleurs du thème
+        oublier_anime()
         (FOYER / "fond.auto").write_text("")
         theme_en_fond()
         return
+    source = a.args[0]
     (FOYER / "fond.auto").unlink(missing_ok=True)
-    (FOYER / "fond.source").write_text(a.args[0] + "\n")   # pour le carrousel
-    m = magick()
-    code = lancer([m, a.args[0] + "[0]", "-auto-orient", "-quality", "92", str(cible)]) if m else 1
-    if code != 0:
-        shutil.copyfile(a.args[0], cible)
-    lancer([str(FOYER_DIR / "bin/foyer-afficher-fond"), str(cible)])
+    (FOYER / "fond.source").write_text(source + "\n")   # pour le carrousel
+    oublier_anime()
+    if source.lower().endswith(ANIMES):
+        # Fond animé (GIF : awww ; vidéo : mpvpaper) : gardé tel quel à côté de
+        # son image fixe.
+        shutil.copyfile(source, FOYER / ("fond-anime" + Path(source).suffix.lower()))
+    if not premiere_image(source, cible):
+        if source.lower().endswith(VIDEOS):
+            sys.exit("Image d'une vidéo impossible à extraire (ffmpeg absent ?)")
+        shutil.copyfile(source, cible)
+    lancer([str(FOYER_DIR / "bin/foyer-afficher-fond")])
     theme_en_fond()
 
 
@@ -513,7 +545,7 @@ def cmd_images(_a):
     récentes de l'utilisateur (36 au plus), puis celles du système (12 au plus).
     Parcours limité (2 niveaux de dossiers, 3000 fichiers vus) : une grosse
     photothèque ne ralentit pas l'ouverture."""
-    exts = (".jpg", ".jpeg", ".png", ".webp")
+    exts = (".jpg", ".jpeg", ".png", ".webp") + ANIMES
 
     def images(dossier, maxi, profondeur=2, budget=3000):
         trouves, vus, pile = [], 0, [(dossier, 0)]
@@ -545,6 +577,14 @@ def cmd_images(_a):
             perso += images(d, 36)
     res += [p for p in perso if p not in res][:36]
     res += images(Path("/usr/share/backgrounds"), 12)
+    # Vignettes des vidéos (l'interface ne lit pas les vidéos) : une image par
+    # vidéo, faite une fois, dans le cache (nom : celui de la vidéo + .jpg).
+    for v in res:
+        if v.lower().endswith(VIDEOS):
+            vig = VIGNETTES / (Path(v).name + ".jpg")
+            if not vig.exists():
+                VIGNETTES.mkdir(parents=True, exist_ok=True)
+                premiere_image(v, vig)
     print(json.dumps(res, ensure_ascii=False))
 
 

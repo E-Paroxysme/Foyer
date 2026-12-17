@@ -231,6 +231,7 @@ generer_fond() {
   [[ -f "$repere" ]] || return 0
   [[ -f "$fond" && "$(cat "$repere")" == "$empreinte" ]] && return 0
   cp -f "$dessine" "$fond"
+  rm -f "$FOYER_CONFIG/foyer"/fond-anime.*
   echo "$empreinte" >"$repere"
   echo "$dessine" >"$FOYER_CONFIG/foyer/fond.source"
   if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then

@@ -454,7 +454,8 @@ Item {
                 rowSpacing: 10
                 columnSpacing: 10
                 Repeater {
-                    model: reglages.images
+                    // Photo du compte : pas de GIF ni de vidéo
+                    model: reglages.choixImage === "photo" ? reglages.images.filter(p => !Foyer.fondAnime(p)) : reglages.images
                     delegate: Rectangle {
                         id: vignette
                         required property var modelData
@@ -469,7 +470,7 @@ Item {
                         Image {
                             anchors.fill: parent
                             anchors.margins: 2
-                            source: "file://" + vignette.modelData
+                            source: Foyer.vignetteFond(vignette.modelData)
                             fillMode: Image.PreserveAspectCrop
                             sourceSize.width: 320
                             asynchronous: true

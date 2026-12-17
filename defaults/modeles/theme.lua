@@ -22,11 +22,11 @@ hl.config({
 	},
 })
 
--- Le hub et la pastille floutent ce qui est derrière eux (le profil économe coupe
+-- Le hub, la pastille (et la barre d'une ambiance) floutent ce qui est derrière eux (le profil économe coupe
 -- le flou partout). ignore_alpha : seules les parties presque opaques sont floutées.
 pcall(hl.layer_rule, {
 	name = "foyer-verre",
-	match = { namespace = "^foyer-(hub|pastille)$" },
+	match = { namespace = "^foyer-(hub|pastille|barre)$" },
 	blur = true,
 	ignore_alpha = 0.3,
 })

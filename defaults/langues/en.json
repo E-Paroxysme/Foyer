@@ -963,5 +963,10 @@
  "Carrousel : Super + Ctrl + Espace": "Carousel: Super + Ctrl + Space",
  "Couleurs du bureau": "Desktop colours",
  "photo, nom, mot de passe": "photo, name, password",
- "theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper": "theme color colors accent transparency rounding appearance wallpaper background image"
+ "Ambiance": "Ambience",
+ "Autoriser": "Allow",
+ "Cette ambiance apporte du code (éléments, effets) : il ne s'exécute qu'avec ton accord.": "This ambience brings code (elements, effects): it only runs with your approval.",
+ "Garder ce bureau": "Keep this desktop",
+ "Nom de l'ambiance": "Ambience name",
+ "theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper ambiance ambiances barre": "theme color colors accent transparency rounding appearance wallpaper background image ambience ambiences bar"
 }

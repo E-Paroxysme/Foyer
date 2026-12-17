@@ -1,0 +1,10 @@
+{
+  "nom": "Atelier",
+  "nom_en": "Workshop",
+  "description": "Rétro clair, façon appareil des années 70 : touches à LED, cassette, vumètres.",
+  "description_en": "Light retro, like a 70s device: LED keys, cassette, VU meters.",
+  "theme": {
+    "base": "atelier"
+  },
+  "fond": "theme"
+}

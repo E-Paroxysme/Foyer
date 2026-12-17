@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Ambiances : tout un bureau d'un coup (thème, fond, sons,
+# disposition du hub, éléments sur mesure, effets d'Hyprland).
+#
+#   foyer-ambiance liste                 JSON des ambiances (pour les Réglages)
+#   foyer-ambiance appliquer <id>        change d'ambiance
+#   foyer-ambiance enregistrer <nom>     garde le bureau actuel comme ambiance
+#   foyer-ambiance installer <git|dossier>  ajoute une ambiance partagée
+#   foyer-ambiance autoriser <id>        autorise le code d'une ambiance installée
+#   foyer-ambiance supprimer <id>        retire une ambiance à soi
+#
+# Une ambiance est un dossier (defaults/ambiances : celles de Foyer ;
+# ~/.config/foyer/ambiances : les tiennes et celles installées) :
+#   ambiance.json     nom, description, « theme » (comme ~/.config/foyer/theme.json),
+#                     « disposition » (comme disposition.json), « fond »
+#                     (« theme » : le fond dessiné aux couleurs du thème)
+#   fond.jpg|png|gif|mp4|webm   le fond d'écran (facultatif)
+#   apercu.png        l'image montrée dans les Réglages (facultatif)
+#   sons/*.wav        touche, ouverture, notification, capture, alerte (facultatif)
+#   elements/*.qml    éléments sur mesure (barre en haut, widgets…) chargés par
+#                     l'interface ; ils importent les types de Foyer par « import "../.." »
+#   hyprland.lua      effets et réglages d'Hyprland (animations, flou, marges…)
+#
+# Sécurité, comme les thèmes d'Omarchy : les éléments et hyprland.lua sont du
+# code. Celui des ambiances de Foyer et des tiennes s'exécute ; celui d'une
+# ambiance installée (fichier .origine) attend « autoriser ». Avant, elle
+# s'applique sans son code (thème, fond, sons, disposition seulement).
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+ETAT = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer"
+FOYER = CONFIG / "foyer"
+FOYER_DIR = Path(__file__).resolve().parent.parent
+SYSTEME = FOYER_DIR / "defaults/ambiances"
+PERSO = FOYER / "ambiances"
+ACTIVE = ETAT / "ambiance"                       # hyprland.lua, sons/, actif.json
+ELEMENTS = CONFIG / "quickshell/foyer/ambiance"  # éléments QML copiés (à côté des types de Foyer)
+REGLAGES = FOYER_DIR / "bin/foyer-reglages"
+FONDS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm", ".mkv", ".mov")
+
+
+def lire_json(f, defaut=None):
+    try:
+        return json.loads(Path(f).read_text())
+    except (OSError, ValueError):
+        return {} if defaut is None else defaut
+
+
+def ecrire_json(f, d):
+    f = Path(f)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(f.suffix + ".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+    tmp.replace(f)
+
+
+def ident(nom):
+    s = re.sub(r"[^a-z0-9]+", "-", nom.lower().translate(str.maketrans("àâäéèêëîïôöùûüç", "aaaeeeeiioouuuc"))).strip("-")
+    return s or "ambiance"
+
+
+def dossiers():
+    """id -> (dossier, origine) ; une ambiance à toi masque celle de Foyer du même nom."""
+    res = {}
+    for base, origine in ((SYSTEME, "foyer"), (PERSO, "perso")):
+        if base.is_dir():
+            for d in sorted(base.iterdir()):
+                if (d / "ambiance.json").is_file():
+                    o = "installee" if (d / ".origine").exists() else origine
+                    res[d.name] = (d, o)
+    return res
+
+
+def a_du_code(d):
+    return (d / "hyprland.lua").is_file() or any((d / "elements").glob("*.qml"))
+
+
+def code_permis(d, origine):
+    return origine != "installee" or (d / ".autorisee").exists()
+
+
+def fond_de(d, a):
+    if a.get("fond") == "theme":
+        return "theme"
+    if a.get("fond"):
+        f = d / a["fond"]
+        return str(f) if f.is_file() else None
+    for f in sorted(d.glob("fond.*")):
+        if f.suffix.lower() in FONDS:
+            return str(f)
+    return None
+
+
+def actuelle():
+    try:
+        return (FOYER / "ambiance").read_text().strip()
+    except OSError:
+        return ""
+
+
+def cmd_liste(_args):
+    act = actuelle()
+    try:
+        en = (FOYER / "langue").read_text().strip() == "en"
+    except OSError:
+        en = os.environ.get("LANG", "").startswith("en")
+    themes = {}
+    for f in (FOYER_DIR / "defaults/themes").glob("*.json"):
+        c = lire_json(f).get("couleurs", {})
+        themes[f.stem] = {"accent": c.get("accent", "#e8875a"), "panneau": c.get("panneau", "#1c1714")}
+    res = []
+    for i, (d, origine) in dossiers().items():
+        a = lire_json(d / "ambiance.json")
+        t = a.get("theme", {})
+        base = themes.get(t.get("base", "braise"), themes.get("braise", {}))
+        apercu = d / "apercu.png"
+        fond = fond_de(d, a)
+        if not apercu.exists() and fond and fond != "theme" and not fond.lower().endswith((".mp4", ".webm", ".mkv", ".mov")):
+            apercu = Path(fond)
+        res.append({
+            "id": i, "nom": (en and a.get("nom_en")) or a.get("nom", i),
+            "description": (en and a.get("description_en")) or a.get("description", ""), "origine": origine,
+            "apercu": str(apercu) if apercu.exists() else "",
+            "accent": t.get("couleurs", {}).get("accent", base.get("accent", "")),
+            "panneau": t.get("couleurs", {}).get("panneau", base.get("panneau", "")),
+            "code": a_du_code(d), "autorisee": code_permis(d, origine), "active": i == act,
+        })
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def copier_code(d, permis):
+    """Code de l'ambiance (éléments, hyprland.lua) et sons, dans l'état actif."""
+    shutil.rmtree(ACTIVE, ignore_errors=True)
+    ACTIVE.mkdir(parents=True, exist_ok=True)
+    sons = []
+    if (d / "sons").is_dir():
+        (ACTIVE / "sons").mkdir()
+        for f in (d / "sons").glob("*.wav"):
+            shutil.copyfile(f, ACTIVE / "sons" / f.name)
+            sons.append(f.stem)
+    elements = []
+    # Les éléments vont dans un dossier neuf à chaque fois : l'interface les
+    # recharge (un même chemin resterait en cache). On garde le précédent, encore
+    # chargé pendant la bascule ; les plus anciens sont retirés.
+    if ELEMENTS.is_dir():
+        anciens = sorted(ELEMENTS.iterdir(), key=lambda p: p.stat().st_mtime)
+        for vieux in anciens[:-1]:
+            shutil.rmtree(vieux, ignore_errors=True)
+    if permis:
+        if (d / "hyprland.lua").is_file():
+            shutil.copyfile(d / "hyprland.lua", ACTIVE / "hyprland.lua")
+        qml = sorted((d / "elements").glob("*")) if (d / "elements").is_dir() else []
+        if any(f.suffix == ".qml" for f in qml):
+            cible = ELEMENTS / f"{d.name}-{int(time.time())}"
+            cible.mkdir(parents=True)
+            for f in qml:
+                if f.is_file():
+                    shutil.copyfile(f, cible / f.name)
+            elements = [str(cible / f.name) for f in qml if f.suffix == ".qml"]
+    ecrire_json(ACTIVE / "actif.json", {"id": d.name, "elements": elements, "sons": sons})
+
+
+def lancer(cmd, attendre=True):
+    if os.environ.get("FOYER_AMBIANCE_ESSAI"):     # tests : rien n'est lancé
+        print("LANCER " + " ".join(cmd), file=sys.stderr)
+        return 0
+    try:
+        if attendre:
+            return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120).returncode
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return 0
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
+def cmd_appliquer(args):
+    if not args:
+        sys.exit("appliquer <id>")
+    tout = dossiers()
+    if args[0] not in tout:
+        sys.exit(f"Ambiance inconnue : {args[0]}")
+    d, origine = tout[args[0]]
+    a = lire_json(d / "ambiance.json")
+    # Premier changement d'ambiance : le bureau d'avant est gardé, pour revenir.
+    if not actuelle() and "mon-bureau" not in tout:
+        enregistrer("Mon bureau", silencieux=True)
+    # Thème : celui de l'ambiance remplace tes retouches (une ambiance est un tout).
+    perso = lire_json(FOYER / "theme.json")
+    theme = {"description": perso.get("description", "")} if perso.get("description") else {}
+    theme.update(a.get("theme", {}))
+    theme.setdefault("base", "braise")
+    ecrire_json(FOYER / "theme.json", theme)
+    # Disposition du hub : seulement les clés données par l'ambiance.
+    if a.get("disposition"):
+        disp = lire_json(FOYER / "disposition.json") or lire_json(FOYER_DIR / "defaults/foyer/disposition.json")
+        disp.update(a["disposition"])
+        ecrire_json(FOYER / "disposition.json", disp)
+    copier_code(d, code_permis(d, origine))
+    (FOYER / "ambiance").write_text(d.name + "\n")
+    # Fond (puis thème : « foyer-reglages fond » relance « foyer theme »)
+    fond = fond_de(d, a)
+    if fond:
+        lancer([str(REGLAGES), "fond", fond])
+    else:
+        lancer([str(FOYER_DIR / "bin/foyer"), "theme"])
+    lancer(["hyprctl", "reload"], attendre=False)
+
+
+def enregistrer(nom, silencieux=False):
+    i = ident(nom)
+    d = PERSO / i
+    tout = dossiers()
+    if i in tout and tout[i][1] == "foyer":
+        i = i + "-perso"
+        d = PERSO / i
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    perso = lire_json(FOYER / "theme.json")
+    perso.pop("description", None)
+    a = {"nom": nom, "description": "", "theme": perso,
+         "disposition": lire_json(FOYER / "disposition.json")}
+    if (FOYER / "fond.auto").exists() or not (FOYER / "fond.jpg").is_file():
+        a["fond"] = "theme"
+    else:
+        anime = next(iter(FOYER.glob("fond-anime.*")), None)
+        source = anime or FOYER / "fond.jpg"
+        if source.is_file():
+            shutil.copyfile(source, d / ("fond" + source.suffix.lower()))
+        if anime and (FOYER / "fond.jpg").is_file():
+            shutil.copyfile(FOYER / "fond.jpg", d / "apercu.png")
+    # Ce qu'apporte l'ambiance active (sons, éléments, hyprland.lua) est gardé.
+    actif = lire_json(ACTIVE / "actif.json")
+    if (ACTIVE / "sons").is_dir():
+        shutil.copytree(ACTIVE / "sons", d / "sons")
+    if (ACTIVE / "hyprland.lua").is_file():
+        shutil.copyfile(ACTIVE / "hyprland.lua", d / "hyprland.lua")
+    for e in actif.get("elements", []):
+        if Path(e).is_file():
+            (d / "elements").mkdir(exist_ok=True)
+            shutil.copyfile(e, d / "elements" / Path(e).name)
+    ecrire_json(d / "ambiance.json", a)
+    if not silencieux:
+        (FOYER / "ambiance").write_text(i + "\n")
+        print(json.dumps({"id": i}))
+    return i
+
+
+def cmd_enregistrer(args):
+    nom = " ".join(args).strip()
+    if not nom:
+        sys.exit("enregistrer <nom>")
+    enregistrer(nom)
+
+
+def cmd_installer(args):
+    if not args:
+        sys.exit("installer <adresse git|dossier>")
+    source = args[0]
+    tmp = PERSO / ".installation"
+    shutil.rmtree(tmp, ignore_errors=True)
+    PERSO.mkdir(parents=True, exist_ok=True)
+    if Path(source).is_dir():
+        shutil.copytree(source, tmp, ignore=shutil.ignore_patterns(".git"))
+    elif lancer(["git", "clone", "--depth", "1", source, str(tmp)]) != 0:
+        sys.exit("Téléchargement impossible : " + source)
+    shutil.rmtree(tmp / ".git", ignore_errors=True)
+    (tmp / ".autorisee").unlink(missing_ok=True)
+    if not (tmp / "ambiance.json").is_file():
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit("Ce n'est pas une ambiance (ambiance.json manquant).")
+    a = lire_json(tmp / "ambiance.json")
+    i = ident(a.get("nom") or Path(source.rstrip("/")).name.removesuffix(".git"))
+    if (SYSTEME / i).exists():
+        i += "-installee"
+    shutil.rmtree(PERSO / i, ignore_errors=True)
+    (tmp / ".origine").write_text(source + "\n")
+    tmp.rename(PERSO / i)
+    print(json.dumps({"id": i, "code": a_du_code(PERSO / i)}))
+
+
+def cmd_autoriser(args):
+    tout = dossiers()
+    if not args or args[0] not in tout:
+        sys.exit("autoriser <id>")
+    d, _o = tout[args[0]]
+    (d / ".autorisee").write_text("")
+    if actuelle() == args[0]:
+        cmd_appliquer(args)
+
+
+def cmd_supprimer(args):
+    tout = dossiers()
+    if not args or args[0] not in tout or tout[args[0]][1] == "foyer":
+        sys.exit("supprimer <id> (une ambiance à toi)")
+    shutil.rmtree(tout[args[0]][0])
+    if actuelle() == args[0]:
+        (FOYER / "ambiance").unlink(missing_ok=True)
+
+
+def main():
+    cmds = {"liste": cmd_liste, "appliquer": cmd_appliquer, "enregistrer": cmd_enregistrer,
+            "installer": cmd_installer, "autoriser": cmd_autoriser, "supprimer": cmd_supprimer}
+    if len(sys.argv) < 2 or sys.argv[1] not in cmds:
+        sys.exit("Usage : foyer-ambiance " + "|".join(cmds))
+    cmds[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

@@ -50,6 +50,7 @@ verifier "traductions.py" python3 tests/traductions.py
 verifier "raccourcis.py" python3 tests/raccourcis.py
 verifier "couleurs.py" python3 tests/couleurs.py
 verifier "palette.py" python3 tests/palette.py
+verifier "ambiances.py" python3 tests/ambiances.py
 
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
@@ -64,6 +65,7 @@ if [[ "${1:-}" != rapide ]]; then
     verifier "hub $theme" python3 tests/banc/banc.py "$theme" accueil vue:reglages vue:applications vue:calendrier vue:mixeur vue:meteo vue:radio vue:logitheque appel:hub.modifier appel:hub.mesurer attente:6000
   done
   verifier "hub en anglais" env LANGUE=en python3 tests/banc/banc.py atelier accueil vue:reglages vue:applications vue:pressepapier appel:hub.modifier
+  verifier "ambiance à éléments, carrousel" env AMBIANCE=defaults/ambiances/barre-du-haut python3 tests/banc/banc.py ocean appel:racine.basculerFonds attente:500 vue:reglages 'vprop:vueReglages.page="theme"' fenetres
   verifier "écran de connexion" python3 tests/banc/greeter.py
   etape "Modules du hub réduits (rien ne sort du cadre)"
   verifier "audit du hub" python3 tests/audit_hub.py atelier braise

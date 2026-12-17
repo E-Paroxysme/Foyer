@@ -41,7 +41,8 @@ else
 fi
 
 wl-copy --type image/png <"$fichier"
-son="$HOME/.local/share/foyer/defaults/sons/capture.wav"
+son="${XDG_STATE_HOME:-$HOME/.local/state}/foyer/ambiance/sons/capture.wav"   # son de l'ambiance
+[ -f "$son" ] || son="$HOME/.local/share/foyer/defaults/sons/capture.wav"
 if grep -q '"actifs": *true' "${XDG_CONFIG_HOME:-$HOME/.config}/foyer/reglages.json" 2>/dev/null && [ -f "$son" ]; then
   pw-play "$son" >/dev/null 2>&1 &
 fi

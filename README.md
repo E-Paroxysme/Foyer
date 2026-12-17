@@ -165,6 +165,19 @@ around the pointer, **end** presentation mode.
 - **Document search**: the hub search also looks inside PDFs and office
   documents in Documents, Desktop and Downloads (ripgrep-all).
 
+### Wallpapers and ambiences
+
+- **Wallpapers**: Settings › Theme › Wallpaper, or the carousel (Super + Ctrl +
+  Space). Images in `Pictures/Wallpapers` come first. GIFs animate (awww); videos
+  too with the AUR package `mpvpaper`. Desktop colours can come from the
+  wallpaper (subtle, faithful, expressive), with contrast checked.
+- **Ambiences**: a whole desktop at once (Settings › Theme › Ambience, or
+  `foyer ambiance`): theme, wallpaper, sounds, hub layout, custom QML elements
+  (`elements/*.qml`, e.g. a top bar) and Hyprland effects (`hyprland.lua`). See
+  `defaults/ambiances/barre-du-haut`. Code from an installed ambience
+  (`foyer ambiance installer <git url>`) only runs after
+  `foyer ambiance autoriser <id>`.
+
 ## Updating and going back
 
 ```

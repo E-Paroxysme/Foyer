@@ -42,7 +42,7 @@ PanelWindow {
         nom: "fonds d'écran (carrousel)"
         commande: [fonds.outil, "images"]
         onResultat: d => {
-            fonds.liste = Array.isArray(d) ? d : [];
+            fonds.liste = d && d.length !== undefined ? Array.from(d) : [];
             const i = fonds.liste.indexOf(fonds.actuel);
             vue.currentIndex = i >= 0 ? i : 0;
             vue.positionViewAtIndex(vue.currentIndex, ListView.Center);
@@ -145,7 +145,7 @@ PanelWindow {
                     id: vignette
                     visible: false
                     anchors.fill: parent
-                    source: caseFond.dossier ? "" : "file://" + caseFond.chemin
+                    source: caseFond.dossier ? "" : Foyer.vignetteFond(caseFond.chemin)
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 640
                     asynchronous: true
@@ -180,6 +180,14 @@ PanelWindow {
                     color: "transparent"
                     border.width: cadre.border.width
                     border.color: cadre.border.color
+                }
+                // Fond animé (GIF, vidéo) : petit triangle « lecture » en bas à gauche.
+                Rectangle {
+                    visible: !caseFond.dossier && Foyer.fondAnime(caseFond.chemin)
+                    anchors { left: parent.left; bottom: parent.bottom; margins: 10 }
+                    width: 26; height: 26; radius: 13
+                    color: Theme.panneau
+                    Icone { anchors.centerIn: parent; trace: "M9 7l8 5-8 5z"; taille: 14; couleur: Theme.texte }
                 }
                 // Le fond actuel : un petit point d'accent dans le coin.
                 Rectangle {

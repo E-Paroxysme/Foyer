@@ -1,0 +1,10 @@
+{
+  "nom": "Braise",
+  "nom_en": "Braise",
+  "description": "Le bureau Foyer d'origine : sombre et chaud, fond dessiné aux couleurs du thème.",
+  "description_en": "The original Foyer desktop: dark and warm, wallpaper drawn in the theme colours.",
+  "theme": {
+    "base": "braise"
+  },
+  "fond": "theme"
+}

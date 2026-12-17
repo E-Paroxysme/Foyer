@@ -247,6 +247,33 @@ Clés USB et disques branchés : petite disquette dans la pastille ; clic pour
 éjecter. Sons du système (clic des touches, notifications) : Réglages › Son,
 désactivés par défaut. Imprimantes et scanners : Réglages › Imprimantes.
 
+### Fonds d'écran et ambiances
+
+**Fonds** : Réglages › Thème › Fond d'écran, ou le carrousel (Super + Ctrl +
+Espace). Dépose tes images dans `Images/Fonds` : elles passent en premier. Un GIF
+s'anime (awww) ; une vidéo aussi si le paquet AUR `mpvpaper` est installé (sans
+son, en boucle ; à toi de voir sur batterie). Les couleurs du bureau peuvent
+venir du fond (sobre, fidèle, expressif), contrastes vérifiés.
+
+**Ambiances** : tout un bureau d'un coup (Réglages › Thème › Ambiance, ou
+`foyer ambiance`). « Garder ce bureau » enregistre le tien ; le premier changement
+garde aussi « Mon bureau ». Une ambiance est un dossier dans
+`~/.config/foyer/ambiances/<nom>/` :
+
+| Fichier | Rôle |
+|---|---|
+| `ambiance.json` | nom, description, `theme` (comme `~/.config/foyer/theme.json`), `disposition` (hub), `fond` (`"theme"` : fond dessiné) |
+| `fond.jpg` / `.gif` / `.mp4` | le fond d'écran |
+| `sons/*.wav` | `touche`, `ouverture`, `notification`, `capture`, `alerte` |
+| `elements/*.qml` | éléments sur mesure (barre en haut, widgets…) ; `import "../.."` donne Theme, Langue, Icone… |
+| `hyprland.lua` | effets d'Hyprland (animations, flou, marges), retirés au changement d'ambiance |
+
+Exemple complet : `defaults/ambiances/barre-du-haut` (une barre en haut de
+l'écran). Partager : `foyer ambiance installer <adresse git>`. Comme pour les
+thèmes d'Omarchy, le code d'une ambiance installée (éléments, `hyprland.lua`) ne
+s'exécute qu'après `foyer ambiance autoriser <id>` (ou le bouton Autoriser) ;
+avant, elle s'applique sans lui.
+
 ## Mettre à jour
 
 ```

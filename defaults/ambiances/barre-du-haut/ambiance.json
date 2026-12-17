@@ -1,0 +1,19 @@
+{
+  "nom": "Barre du haut",
+  "nom_en": "Top bar",
+  "description": "Exemple d'ambiance avec ses propres éléments : une barre en haut de l'écran (bureaux, fenêtre active, heure, batterie) et des fenêtres plus serrées.",
+  "description_en": "Example ambience with its own elements: a bar at the top of the screen (workspaces, active window, time, battery) and tighter windows.",
+  "theme": {
+    "base": "ocean",
+    "arrondis": {
+      "panneau": 18,
+      "carte": 12,
+      "ligne": 8,
+      "fenetre": 8
+    }
+  },
+  "disposition": {
+    "entete": "ligne"
+  },
+  "fond": "theme"
+}

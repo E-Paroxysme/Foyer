@@ -42,6 +42,18 @@ require("demarrage")
 -- Réglages liés au matériel (écrit par Foyer selon la carte graphique)
 pcall(require, "materiel")
 
+-- Ambiance active (foyer-ambiance) : effets et réglages d'Hyprland qu'elle
+-- apporte. Une erreur dedans est notée (journalctl -t foyer) sans casser le reste.
+local ambiance = home .. "/.local/state/foyer/ambiance/hyprland.lua"
+local fa = io.open(ambiance, "r")
+if fa then
+	fa:close()
+	local ok, err = pcall(dofile, ambiance)
+	if not ok then
+		hl.exec_cmd("logger -t foyer " .. string.format("%q", "Ambiance, hyprland.lua : " .. tostring(err)))
+	end
+end
+
 -- Réglages personnels : jamais écrasés par les mises à jour
 local perso = home .. "/.config/foyer/perso.lua"
 local f = io.open(perso, "r")

@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Géré par Foyer. Affiche le fond d'écran : foyer-afficher-fond [image] [--sans-transition]
-# Avec awww (paquet « awww », successeur de swww) : changement en fondu, sans
-# écran vide, le démon reste lancé. Sans awww (ou s'il ne répond pas) : swaybg,
-# comme avant (relancé, donc un bref passage à vide).
+# Sans image : le fond de Foyer (~/.config/foyer), animé s'il y en a un :
+#   fond-anime.gif            awww l'anime lui-même ;
+#   fond-anime.mp4/webm/…     mpvpaper (paquet AUR « mpvpaper »), sans son, en boucle.
+# Fond fixe : awww (paquet « awww », successeur de swww), changement en fondu,
+# sans écran vide. Sans awww (ou s'il ne répond pas) : swaybg, comme avant.
 set -u
-image="${XDG_CONFIG_HOME:-$HOME/.config}/foyer/fond.jpg"
+foyer="${XDG_CONFIG_HOME:-$HOME/.config}/foyer"
+image=""
 transition=(--transition-type fade --transition-duration 0.7 --transition-fps 60)
 for a in "$@"; do
   case "$a" in
@@ -12,20 +15,43 @@ for a in "$@"; do
     *) image="$a" ;;
   esac
 done
+if [[ -z "$image" ]]; then
+  anime="$(find "$foyer" -maxdepth 1 -name 'fond-anime.*' -print -quit 2>/dev/null)"
+  image="${anime:-$foyer/fond.jpg}"
+fi
 [[ -f "$image" ]] || exit 0
 
-if command -v awww >/dev/null 2>&1 && command -v awww-daemon >/dev/null 2>&1; then
+awww_pret() {
+  command -v awww >/dev/null 2>&1 && command -v awww-daemon >/dev/null 2>&1 || return 1
   if ! awww query >/dev/null 2>&1; then
-    pkill -x swaybg 2>/dev/null
     setsid uwsm app -s b -- awww-daemon --quiet >/dev/null 2>&1 &
-    for _ in $(seq 1 30); do awww query >/dev/null 2>&1 && break; sleep 0.1; done
+    for _ in $(seq 1 30); do awww query >/dev/null 2>&1 && return 0; sleep 0.1; done
+    return 1
   fi
-  if awww img "${transition[@]}" "$image" >/dev/null 2>&1; then
-    pkill -x swaybg 2>/dev/null
-    exit 0
-  fi
+}
+
+case "${image,,}" in
+  *.mp4|*.webm|*.mkv|*.mov)
+    if command -v mpvpaper >/dev/null 2>&1; then
+      # L'image fixe d'abord (sous la vidéo, le temps qu'elle démarre).
+      awww_pret && awww img --transition-type none "$foyer/fond.jpg" >/dev/null 2>&1
+      pkill -x swaybg 2>/dev/null
+      pkill -x mpvpaper 2>/dev/null
+      setsid uwsm app -s b -- mpvpaper -o "no-audio loop panscan=1.0 hwdec=auto" '*' "$image" >/dev/null 2>&1 &
+      exit 0
+    fi
+    notify-send -a Foyer "Fond d'écran vidéo" "Installe le paquet mpvpaper (AUR) pour l'animer ; image fixe en attendant." 2>/dev/null
+    image="$foyer/fond.jpg"
+    ;;
+esac
+pkill -x mpvpaper 2>/dev/null
+
+if awww_pret && awww img "${transition[@]}" "$image" >/dev/null 2>&1; then
+  pkill -x swaybg 2>/dev/null
+  exit 0
 fi
-# Repli : swaybg
+# Repli : swaybg (image fixe : la première image d'un GIF)
+[[ "${image,,}" == *.gif ]] && image="$foyer/fond.jpg"
 pkill -x swaybg 2>/dev/null
 setsid uwsm app -s b -- swaybg -m fill -i "$image" >/dev/null 2>&1 &
 exit 0
