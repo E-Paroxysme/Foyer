@@ -177,6 +177,10 @@ around the pointer, **end** presentation mode.
   `defaults/ambiances/barre-du-haut`. Code from an installed ambience
   (`foyer ambiance installer <git url>`) only runs after
   `foyer ambiance autoriser <id>`.
+- **Coloured apps**: the theme also drives the terminal's 16 colours (`terminal`
+  section of a theme), btop, Neovim (`:colorscheme foyer`), fzf and bat. Add your
+  own templates in `~/.config/foyer/modeles/` (or an ambience's `modeles/`) with a
+  `cibles.json` mapping each template to a file under `~/.config`.
 
 ## Updating and going back
 

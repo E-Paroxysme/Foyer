@@ -13,6 +13,22 @@
     "danger": "#b8301a",
     "accentTexte": "#b23a0a"
   },
+  "terminal": {
+    "r0": "#1c1c1a",
+    "r4": "#2f6fdb",
+    "r5": "#9b4dca",
+    "r6": "#1f8a80",
+    "r7": "#6b6760",
+    "b0": "#8a857c",
+    "b1": "#c2321a",
+    "b2": "#2f7a2a",
+    "b3": "#a86b00",
+    "b4": "#1f5fc0",
+    "b5": "#8a3cb8",
+    "b6": "#167a70",
+    "b7": "#1c1c1a",
+    "boutons": "#d6d1c7"
+  },
   "transparence": {
     "panneau": 0.98,
     "panneauEco": 1,

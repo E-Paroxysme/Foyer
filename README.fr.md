@@ -267,6 +267,12 @@ garde aussi « Mon bureau ». Une ambiance est un dossier dans
 | `sons/*.wav` | `touche`, `ouverture`, `notification`, `capture`, `alerte` |
 | `elements/*.qml` | éléments sur mesure (barre en haut, widgets…) ; `import "../.."` donne Theme, Langue, Icone… |
 | `hyprland.lua` | effets d'Hyprland (animations, flou, marges), retirés au changement d'ambiance |
+| `modeles/` + `cibles.json` | colorer d'autres applications : `{ "kitty.tpl": "~/.config/kitty/couleurs.conf" }`, repères `@@couleurs.accent@@` (`.nu` sans #, `.rgb` en « r, g, b ») |
+
+Le thème colore aussi le terminal (ses 16 couleurs font partie du thème, section
+`terminal`), btop, Neovim (`:colorscheme foyer`, d'office s'il n'a pas encore de
+configuration), fzf et bat. Tes propres modèles, hors ambiance :
+`~/.config/foyer/modeles/` avec le même `cibles.json` (cibles dans `~/.config`).
 
 Exemple complet : `defaults/ambiances/barre-du-haut` (une barre en haut de
 l'écran). Partager : `foyer ambiance installer <adresse git>`. Comme pour les

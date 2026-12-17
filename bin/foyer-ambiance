@@ -20,9 +20,12 @@
 #   elements/*.qml    éléments sur mesure (barre en haut, widgets…) chargés par
 #                     l'interface ; ils importent les types de Foyer par « import "../.." »
 #   hyprland.lua      effets et réglages d'Hyprland (animations, flou, marges…)
+#   modeles/          modèles pour colorer d'autres applications, avec cibles.json
+#                     { "kitty.conf.tpl": "~/.config/kitty/couleurs.conf" } ; repères
+#                     @@couleurs.accent@@ (#rrggbb), .nu (sans #), .rgb (r, g, b)
 #
-# Sécurité, comme les thèmes d'Omarchy : les éléments et hyprland.lua sont du
-# code. Celui des ambiances de Foyer et des tiennes s'exécute ; celui d'une
+# Sécurité, comme les thèmes d'Omarchy : les éléments, hyprland.lua et les
+# modèles (ils écrivent des fichiers de configuration) sont du code. Celui des ambiances de Foyer et des tiennes s'exécute ; celui d'une
 # ambiance installée (fichier .origine) attend « autoriser ». Avant, elle
 # s'applique sans son code (thème, fond, sons, disposition seulement).
 import json
@@ -80,7 +83,9 @@ def dossiers():
 
 
 def a_du_code(d):
-    return (d / "hyprland.lua").is_file() or any((d / "elements").glob("*.qml"))
+    # Les modèles écrivent des fichiers de configuration : traités comme du code.
+    return ((d / "hyprland.lua").is_file() or any((d / "elements").glob("*.qml"))
+            or (d / "modeles" / "cibles.json").is_file())
 
 
 def code_permis(d, origine):
@@ -157,6 +162,9 @@ def copier_code(d, permis):
     if permis:
         if (d / "hyprland.lua").is_file():
             shutil.copyfile(d / "hyprland.lua", ACTIVE / "hyprland.lua")
+        # Modèles (couleurs d'autres applications) : rendus par « foyer theme »
+        if (d / "modeles" / "cibles.json").is_file():
+            shutil.copytree(d / "modeles", ACTIVE / "modeles")
         qml = sorted((d / "elements").glob("*")) if (d / "elements").is_dir() else []
         if any(f.suffix == ".qml" for f in qml):
             cible = ELEMENTS / f"{d.name}-{int(time.time())}"
@@ -242,6 +250,8 @@ def enregistrer(nom, silencieux=False):
         shutil.copytree(ACTIVE / "sons", d / "sons")
     if (ACTIVE / "hyprland.lua").is_file():
         shutil.copyfile(ACTIVE / "hyprland.lua", d / "hyprland.lua")
+    if (ACTIVE / "modeles").is_dir():
+        shutil.copytree(ACTIVE / "modeles", d / "modeles")
     for e in actif.get("elements", []):
         if Path(e).is_file():
             (d / "elements").mkdir(exist_ok=True)

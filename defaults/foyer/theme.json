@@ -6,11 +6,28 @@
     "accent": "#e8875a",
     "accentClair": "#f6c27f",
     "accentFonce": "#d9603b",
+    "surAccent": "#1a1210",
     "texte": "#f5f0eb",
     "panneau": "#1c1714",
     "fondTerminal": "#16120f",
     "succes": "#8fbf8a",
     "danger": "#e05d5d"
+  },
+  "terminal": {
+    "description": "Les 16 couleurs du terminal (r0 à r7 : noir, rouge, vert, jaune, bleu, magenta, cyan, blanc ; b0 à b7 : leurs versions vives) et les boutons de sa barre. r1, r2, r3 et b7 absents : rouge = couleurs.danger, vert = couleurs.succes, jaune = couleurs.accentClair, blanc vif = couleurs.texte.",
+    "r0": "#2a2420",
+    "r4": "#8fa8c8",
+    "r5": "#c79ac0",
+    "r6": "#8fc3bd",
+    "r7": "#d9d2cb",
+    "b0": "#5a514b",
+    "b1": "#f07a6e",
+    "b2": "#a8d4a3",
+    "b3": "#f9d39e",
+    "b4": "#a9c0de",
+    "b5": "#dbb2d4",
+    "b6": "#a7d8d2",
+    "boutons": "#2d2420"
   },
   "transparence": {
     "panneau": 0.74,

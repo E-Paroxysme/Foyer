@@ -66,22 +66,38 @@ if ! jq -s --arg nom "$base" '(.[0] * .[1] * .[2] * .[3]) + {nom: $nom}' "$D/foy
   jq -s --arg nom "$base" '(.[0] * .[1]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" >"$tmp"
 fi
 rm -f "$palette.vide"
+# Couleurs du terminal : celles que le thème ne donne pas viennent de ses rôles
+# (rouge = danger, vert = succès, jaune = accent clair, blanc vif = texte).
+# Texte couleur d'accent absent (thèmes sombres) : l'accent lui-même, comme dans l'interface.
+jq '.couleurs.accentTexte //= .couleurs.accent
+    | .terminal = ({r1: .couleurs.danger, r2: .couleurs.succes, r3: .couleurs.accentClair, b7: .couleurs.texte}
+                   + (.terminal // {}))' "$tmp" >"$tmp.t" && mv -f "$tmp.t" "$tmp"
 deposer "$tmp" "$final"
 rm -f "$tmp"
 
 # --- Valeurs pour les modèles : « chemin.de.la.cle<TAB>valeur » ---------------
 valeurs="$(mktemp)"
 jq -r 'paths(scalars) as $p | "\($p | map(tostring) | join("."))\t\(getpath($p))"' "$final" \
-  | awk -F'\t' '{ print; if ($2 ~ /^#[0-9a-fA-F]{6}$/) print $1 ".nu\t" substr($2, 2) }' >"$valeurs"
+  | awk -F'\t' '
+      function hex(h) { return index("0123456789abcdef", tolower(h)) - 1 }
+      { print
+        if ($2 ~ /^#[0-9a-fA-F]{6}$/) {
+          # .nu : sans le # ; .rgb : « r, g, b » en décimal (selon le format attendu)
+          print $1 ".nu\t" substr($2, 2)
+          r = hex(substr($2, 2, 1)) * 16 + hex(substr($2, 3, 1))
+          g = hex(substr($2, 4, 1)) * 16 + hex(substr($2, 5, 1))
+          b = hex(substr($2, 6, 1)) * 16 + hex(substr($2, 7, 1))
+          print $1 ".rgb\t" r ", " g ", " b
+        } }' >"$valeurs"
 
 # Mode clair (thème Atelier) : applications GTK en clair, palette du terminal
 # adaptée (le « blanc » et le « noir » des programmes s'inversent).
+# Mode clair (thème Atelier) : applications GTK en clair. Les couleurs du
+# terminal viennent du thème (section « terminal »).
 if [[ "$(jq -r '.mode // "sombre"' "$final")" == "clair" ]]; then
-  printf 'gtk.schema\tprefer-light\n' >>"$valeurs"
-  printf 'terminal.%s\t%s\n' r0 1c1c1a r7 6b6760 b0 8a857c b7 1c1c1a r4 2f6fdb r5 9b4dca r6 1f8a80 b1 c2321a b2 2f7a2a b3 a86b00 b4 1f5fc0 b5 8a3cb8 b6 167a70 boutons d6d1c7 >>"$valeurs"
+  printf 'gtk.schema\tprefer-light\nnvim.fond\tlight\n' >>"$valeurs"
 else
-  printf 'gtk.schema\tprefer-dark\n' >>"$valeurs"
-  printf 'terminal.%s\t%s\n' r0 2a2420 r7 d9d2cb b0 5a514b b7 "$(jq -r '.couleurs.texte' "$final" | tr -d '#')" r4 8fa8c8 r5 c79ac0 r6 8fc3bd b1 f07a6e b2 a8d4a3 b3 f9d39e b4 a9c0de b5 dbb2d4 b6 a7d8d2 boutons 2d2420 >>"$valeurs"
+  printf 'gtk.schema\tprefer-dark\nnvim.fond\tdark\n' >>"$valeurs"
 fi
 
 profil="$(cat "$FOYER_CONFIG/foyer/profil-graphique" 2>/dev/null || echo normal)"
@@ -189,6 +205,57 @@ mkdir -p "$GENERE"
 rendre "$M/cava.conf"      "$GENERE/cava.conf"
 rendre "$M/hyprlock.conf"  "$FOYER_CONFIG/hypr/hyprlock.conf"
 rendre "$M/session.sh"     "$GENERE/session-theme.sh"
+
+info "Thème : btop, Neovim, fzf et bat"
+# btop : le thème de Foyer, choisi dans btop.conf (seule cette ligne est
+# touchée ; btop écrit le reste lui-même).
+rendre "$M/btop.theme" "$FOYER_CONFIG/btop/themes/foyer.theme"
+btop_conf="$FOYER_CONFIG/btop/btop.conf"
+if [[ -f "$btop_conf" ]] && grep -q '^color_theme' "$btop_conf"; then
+  sed -i "s|^color_theme = .*|color_theme = \"$FOYER_CONFIG/btop/themes/foyer.theme\"|" "$btop_conf"
+else
+  printf 'color_theme = "%s"\ntheme_background = False\n' "$FOYER_CONFIG/btop/themes/foyer.theme" >>"$btop_conf"
+fi
+# Neovim : « :colorscheme foyer » ; activé d'office seulement s'il n'a pas
+# encore de configuration (sinon la tienne décide).
+rendre "$M/nvim-foyer.lua" "$FOYER_CONFIG/nvim/colors/foyer.lua"
+nvim_init="$FOYER_CONFIG/nvim/init.lua"
+if [[ ! -e "$nvim_init" && ! -e "$FOYER_CONFIG/nvim/init.vim" ]]; then
+  printf '%s\n' "-- Géré par Foyer tant que tu ne le modifies pas : couleurs du bureau." 'vim.cmd.colorscheme("foyer")' >"$nvim_init"
+fi
+# fzf et bat (terminal) : lus par ~/.bashrc
+rendre "$M/shell-theme.sh" "$GENERE/shell-theme.sh"
+touch "$HOME/.bashrc"
+if ! grep -q '# Foyer : couleurs du terminal' "$HOME/.bashrc"; then
+  printf '%s\n' '# Foyer : couleurs du terminal (fzf, bat)' \
+    '[ -f "$HOME/.local/state/foyer/genere/shell-theme.sh" ] && . "$HOME/.local/state/foyer/genere/shell-theme.sh"' >>"$HOME/.bashrc"
+fi
+
+# --- Modèles ajoutés : les tiens et ceux de l'ambiance active ------------------
+# Un dossier « modeles » avec cibles.json : { "fichier.tpl": "~/.config/appli/fichier" }.
+# Mêmes repères que les modèles de Foyer (@@couleurs.accent@@, .nu, .rgb).
+# Les cibles restent dans ~/.config, sans écraser les fichiers de démarrage du
+# shell (un modèle ne doit pas pouvoir y glisser des commandes).
+modeles_ajoutes() {
+  local dossier="$1" modele cible
+  [[ -f "$dossier/cibles.json" ]] || return 0
+  while IFS=$'\t' read -r modele cible; do
+    [[ -n "$modele" && -f "$dossier/$modele" ]] || continue
+    cible="${cible/#\~/$HOME}"
+    cible="$(realpath -m "$cible")"
+    case "$cible" in
+      "$FOYER_CONFIG"/*) ;;
+      *) avertir "Modèle $modele : cible hors de ~/.config refusée ($cible)."; continue ;;
+    esac
+    case "$cible" in
+      "$FOYER_CONFIG"/foyer/*|"$FOYER_CONFIG"/hypr/*|"$FOYER_CONFIG"/quickshell/*|"$FOYER_CONFIG"/systemd/*|"$FOYER_CONFIG"/uwsm/*|"$FOYER_CONFIG"/autostart/*|"$FOYER_CONFIG"/environment.d/*)
+        avertir "Modèle $modele : cible réservée refusée ($cible)."; continue ;;
+    esac
+    rendre "$dossier/$modele" "$cible"
+  done < <(jq -r 'to_entries[] | "\(.key)\t\(.value)"' "$dossier/cibles.json" 2>/dev/null)
+}
+modeles_ajoutes "$FOYER_CONFIG/foyer/modeles"
+modeles_ajoutes "${XDG_STATE_HOME:-$HOME/.local/state}/foyer/ambiance/modeles"
 rm -f "$FOYER_CONFIG/foyer/cava.conf" "$FOYER_CONFIG/foyer/session-theme.sh"   # anciens emplacements
 
 # --- Fond d'écran aux couleurs du thème ------------------------------------------

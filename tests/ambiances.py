@@ -57,14 +57,19 @@ with tempfile.TemporaryDirectory() as h:
     src = Path(h) / "partagee"
     shutil.copytree(R / "defaults/ambiances/barre-du-haut", src)
     (src / "ambiance.json").write_text(json.dumps({"nom": "Partagée", "theme": {"base": "foret"}}))
+    (src / "modeles").mkdir()
+    (src / "modeles" / "cibles.json").write_text('{"a.tpl": "~/.config/essai/a.conf"}')
+    (src / "modeles" / "a.tpl").write_text("@@couleurs.accent@@")
     i = json.loads(run("installer", str(src)))["id"]
     run("appliquer", i)
     actif = json.loads(Path(f"{h}/.local/state/foyer/ambiance/actif.json").read_text())
     verif(actif["elements"] == [] and not Path(f"{h}/.local/state/foyer/ambiance/hyprland.lua").exists(),
           "le code d'une ambiance installée s'exécute sans autorisation")
+    verif(not Path(f"{h}/.local/state/foyer/ambiance/modeles").exists(), "modèles d'une ambiance installée pris sans autorisation")
     run("autoriser", i)
     actif = json.loads(Path(f"{h}/.local/state/foyer/ambiance/actif.json").read_text())
     verif(len(actif["elements"]) == 1, "autoriser n'active pas le code")
+    verif(Path(f"{h}/.local/state/foyer/ambiance/modeles/cibles.json").is_file(), "autoriser n'active pas les modèles")
     # Enregistrer : le code actif est gardé
     run("enregistrer", "Mon été")
     verif(Path(f"{h}/.config/foyer/ambiances/mon-ete/elements/BarreHaut.qml").is_file(), "enregistrer perd les éléments")
