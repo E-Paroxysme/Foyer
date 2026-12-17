@@ -17,6 +17,7 @@ ShellRoot {
     property var securite: null
     property var apercu: null
     property var projecteur: null
+    property var fonds: null        // carrousel des fonds : créé au premier appel
 
     function creer(fichier, siEchec) {
         const composant = Qt.createComponent(fichier);
@@ -71,6 +72,21 @@ ShellRoot {
             }
             else
                 Quickshell.execDetached([Foyer.lanceur, "-s", "b", "--", "mako"]);
+        });
+    }
+
+    // Carrousel des fonds d'écran (Super + Ctrl + Espace), créé au premier appel.
+    function basculerFonds() {
+        if (hub)
+            hub.ouvert = false;
+        if (fonds) {
+            fonds.basculer();
+            return;
+        }
+        creer("Fonds.qml", objet => {
+            racine.fonds = objet;
+            if (objet)
+                objet.basculer();
         });
     }
 
@@ -158,6 +174,11 @@ ShellRoot {
         name: "fenetres"
         description: "Vignettes des fenêtres"
         onDeclenche: ipcSysteme.fenetres()
+    }
+    Raccourci {
+        name: "fonds"
+        description: "Carrousel des fonds d'écran"
+        onDeclenche: ipcSysteme.fonds()
     }
     Raccourci {
         name: "projection"
@@ -251,6 +272,10 @@ ShellRoot {
                 racine.hub.ouvert = false;
             if (racine.securite)
                 racine.securite.montrer("taches", "hub");
+        }
+        // Super + Ctrl + Espace : carrousel des fonds d'écran
+        function fonds(): void {
+            racine.basculerFonds();
         }
         function fenetres(): void {
             if (racine.hub)

@@ -40,7 +40,9 @@ with open(os.path.join(B, 'conf', 'qmldir'), 'w') as q:
             q.write(('singleton ' if 'pragma Singleton' in s0 else '') + f[:-4] + ' 1.0 ' + f + '\n')
 os.makedirs(f'{H}/.config/quickshell/foyer', exist_ok=True)
 os.makedirs(f'{H}/.config/foyer', exist_ok=True)
-fusion = subprocess.run(['jq', '-s', '.[0] * .[1]', f'{R}/defaults/foyer/theme.json', f'{R}/defaults/themes/{theme}.json'], capture_output=True, text=True).stdout
+# PALETTE=fichier.json : couleurs du fond (bin/foyer-palette) posées sur le thème
+couches = [f'{R}/defaults/foyer/theme.json', f'{R}/defaults/themes/{theme}.json'] + ([os.environ['PALETTE']] if os.environ.get('PALETTE') else [])
+fusion = subprocess.run(['jq', '-s', 'reduce .[] as $c ({}; . * $c)'] + couches, capture_output=True, text=True).stdout
 open(f'{H}/.config/quickshell/foyer/theme.json', 'w').write(fusion)
 # Langue de l'interface : LANGUE=en tests/banc/banc.py … (français par défaut)
 open(f'{H}/.config/foyer/langue', 'w').write(os.environ.get('LANGUE', 'fr') + '\n')
@@ -70,6 +72,8 @@ eng.load(QUrl.fromLocalFile(os.path.join(B, 'conf', 'shell.qml')))
 racine = eng.rootObjects()[0]
 
 def fenetre(nom):
+    if nom == 'racine':
+        return racine
     o = racine.property(nom)
     return o
 
@@ -164,14 +168,16 @@ for sc in scenarios:
         plus_tard(t, run); t += 900
     elif sc.startswith('touche:'):
         # touche:Down, touche:Return, touche:Shift+Right… (clavier simulé dans le hub)
+        # touche:fonds/Right : dans une autre fenêtre que le hub
         def appuyer(nom=sc[7:]):
             from PySide6.QtTest import QTest
             from PySide6.QtCore import Qt
+            fen, _, nom = nom.rpartition('/')
             *mods, cle = nom.split('+')
             m = Qt.KeyboardModifier.NoModifier
             for x in mods:
                 m |= getattr(Qt.KeyboardModifier, x + 'Modifier')
-            f = fenetre('hub')
+            f = fenetre(fen or 'hub')
             QTest.keyClick(f, getattr(Qt.Key, 'Key_' + cle), m)
         plus_tard(t, appuyer); t += 250
     elif sc.startswith('attente:'):

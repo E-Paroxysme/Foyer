@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Couleurs du thème tirées du fond d'écran, sans dépendance
+# (ImageMagick seulement pour lire l'image).
+#   foyer-palette --style sobre|fidele|expressif --mode sombre|clair [--retro] IMAGE
+# Écrit sur la sortie un morceau de theme.json : couleurs, retro (thème
+# Atelier), gtk.accent, icones.dossiers.
+#
+# Méthode : les couleurs sont calculées dans l'espace OKLCH (clarté perçue,
+# saturation, teinte). On garde la TEINTE du fond, mais chaque jeton a une
+# clarté fixée par son rôle (panneau, texte, accent…), comme les gammes de
+# Material You. Puis chaque paire texte/fond est vérifiée avec la formule de
+# contraste du WCAG et corrigée jusqu'au seuil (4,5:1 pour du texte, 3:1 pour
+# une surface comme l'accent). Un fond vert menthe ou jaune pâle donne donc un
+# thème lisible, ce que ne garantit pas la simple « couleur dominante ».
+import argparse
+import json
+import math
+import shutil
+import subprocess
+import sys
+
+# --- Conversions sRGB <-> OKLab / OKLCH -----------------------------------------
+
+
+def _lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _gam(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def rgb_vers_oklch(r, g, b):
+    r, g, b = _lin(r), _lin(g), _lin(b)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = (math.copysign(abs(x) ** (1 / 3), x) for x in (l, m, s))
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360
+
+
+def oklch_vers_lin(L, C, h):
+    A, B = C * math.cos(math.radians(h)), C * math.sin(math.radians(h))
+    l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3
+    m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3
+    s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def dans_gamut(L, C, h):
+    return all(-1e-4 <= x <= 1.0001 for x in oklch_vers_lin(L, C, h))
+
+
+class Couleur:
+    """Couleur OKLCH ramenée dans l'espace sRGB en baissant la saturation
+    (la teinte et la clarté, qui portent le rôle, ne bougent pas)."""
+
+    def __init__(self, L, C, h):
+        self.L, self.h = min(max(L, 0.0), 1.0), h % 360
+        if not dans_gamut(self.L, C, self.h):
+            bas, haut = 0.0, C
+            for _ in range(24):
+                mil = (bas + haut) / 2
+                bas, haut = (mil, haut) if dans_gamut(self.L, mil, self.h) else (bas, mil)
+            C = bas
+        self.C = C
+
+    def lin(self):
+        return tuple(min(max(x, 0.0), 1.0) for x in oklch_vers_lin(self.L, self.C, self.h))
+
+    def hex(self):
+        return "#" + "".join(f"{round(_gam(x) * 255):02x}" for x in self.lin())
+
+    def luminance(self):
+        r, g, b = self.lin()
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    def avec(self, L=None, C=None, h=None):
+        return Couleur(self.L if L is None else L, self.C if C is None else C, self.h if h is None else h)
+
+
+def contraste(a, b):
+    ya, yb = a.luminance(), b.luminance()
+    return (max(ya, yb) + 0.05) / (min(ya, yb) + 0.05)
+
+
+def lisible(c, fonds, ratio):
+    """Éloigne la clarté de c de celle des fonds jusqu'à atteindre le ratio avec
+    chacun (vers le noir si les fonds sont clairs, vers le blanc sinon)."""
+    sens = -1 if sum(f.L for f in fonds) / len(fonds) > 0.6 else 1
+    for _ in range(100):
+        if all(contraste(c, f) >= ratio for f in fonds) or not 0 < c.L < 1:
+            return c
+        c = c.avec(L=c.L + 0.01 * sens)
+    return c
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def depuis_hex(h):
+    return Couleur(*rgb_vers_oklch(*hexrgb(h)))
+
+
+# --- Lecture de l'image ------------------------------------------------------------
+
+
+def pixels(image):
+    magick = shutil.which("magick") or shutil.which("convert")
+    if not magick:
+        sys.exit("ImageMagick absent")
+    brut = subprocess.run([magick, image + "[0]", "-resize", "96x96", "-depth", "8", "rgb:-"],
+                          capture_output=True, check=True).stdout
+    return [(brut[i] / 255, brut[i + 1] / 255, brut[i + 2] / 255) for i in range(0, len(brut) - 2, 3)]
+
+
+def ecart(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
+def teintes(px):
+    """Teinte dominante, saturation typique de cette teinte, teinte secondaire
+    (ou None), part de pixels colorés. Les pixels sont pondérés par leur
+    saturation : un grand ciel gris pèse moins qu'une forêt verte."""
+    okl = [rgb_vers_oklch(*p) for p in px]
+    N = 24
+    poids = [0.0] * N
+    for L, C, h in okl:
+        if C > 0.03 and 0.15 < L < 0.95:
+            poids[int(h / (360 / N)) % N] += C * (1 - abs(L - 0.6))
+    lisse = [poids[i] + 0.5 * (poids[i - 1] + poids[(i + 1) % N]) for i in range(N)]
+    colores = sum(1 for _L, C, _h in okl if C > 0.03) / max(len(okl), 1)
+    if max(lisse) <= 0:
+        return 60.0, 0.0, None, 0.0
+    i = max(range(N), key=lambda k: lisse[k])
+    centre = (i + 0.5) * 360 / N
+    choisis = [(C, h) for L, C, h in okl if C > 0.03 and ecart(h, centre) <= 360 / N * 1.5]
+    sx = sum(C * math.cos(math.radians(h)) for C, h in choisis)
+    sy = sum(C * math.sin(math.radians(h)) for C, h in choisis)
+    teinte = math.degrees(math.atan2(sy, sx)) % 360
+    sat = sorted(C for C, _h in choisis)
+    sat = sat[int(len(sat) * 0.8)] if sat else 0.0
+    second = None
+    for k in sorted(range(N), key=lambda k: -lisse[k]):
+        hk = (k + 0.5) * 360 / N
+        if lisse[k] < 0.25 * lisse[i]:
+            break
+        if ecart(hk, teinte) >= 50:
+            second = hk
+            break
+    return teinte, sat, second, colores
+
+
+# --- Palette ---------------------------------------------------------------------
+# Saturations par style : accent (bornes), surfaces (panneau, coque), touches,
+# voile (cartes et boutons, nuancés par la teinte en expressif).
+STYLES = {
+    "sobre":     {"accent": (0.045, 0.09), "facteur": 0.6, "surface": 0.006, "touche": 0.003, "voile": 0.0},
+    "fidele":    {"accent": (0.07, 0.19), "facteur": 1.0, "surface": 0.014, "touche": 0.008, "voile": 0.0},
+    "expressif": {"accent": (0.14, 0.24), "facteur": 1.25, "surface": 0.032, "touche": 0.03, "voile": 0.05},
+}
+
+GTK = {"blue": "#3584e4", "teal": "#2190a4", "green": "#3a944a", "yellow": "#c88800", "orange": "#ed5b00",
+       "red": "#e62d42", "pink": "#d56199", "purple": "#9141ac"}
+PAPIRUS = {"blue": "#5294e2", "cyan": "#00bcd4", "teal": "#16a085", "green": "#87b158", "yellow": "#f9bd30",
+           "orange": "#ee923a", "deeporange": "#eb6637", "red": "#e25252", "pink": "#f06292", "magenta": "#ca71df",
+           "violet": "#7e57c2", "indigo": "#5c6bc0", "brown": "#ae8e6c"}
+
+
+def plus_proche(table, teinte):
+    return min(table, key=lambda k: ecart(depuis_hex(table[k]).h, teinte))
+
+
+def palette(image, style, mode, retro):
+    teinte, sat, second, colores = teintes(pixels(image))
+    p = STYLES[style]
+    gris = colores < 0.04 or sat < 0.035     # photo en noir et blanc, fond gris
+    ca = 0.03 if gris else min(max(sat * p["facteur"], p["accent"][0]), p["accent"][1])
+    cs = 0.004 if gris else p["surface"]
+    ct = 0.002 if gris else p["touche"]
+    # Teinte secondaire : celle du fond si elle existe, sinon une voisine.
+    h2 = second if (second is not None and style == "expressif") else teinte + 35
+    clair = mode == "clair"
+    out = {"couleurs": {}, "retro": {}, "gtk": {}, "icones": {}}
+    c = out["couleurs"]
+
+    if clair:
+        panneau = Couleur(0.945, cs, teinte)
+        module = Couleur(0.965, cs * 0.8, teinte)
+        texte = lisible(Couleur(0.22, cs * 1.5, teinte), [panneau, module], 7)
+        accent = Couleur(0.66, ca, teinte)
+        accent = lisible(accent, [panneau], 3)
+        accent_texte = lisible(accent.avec(L=min(accent.L, 0.52)), [panneau, module, Couleur(0.905, cs, teinte)], 4.5)
+        accent_clair = accent.avec(L=accent.L - 0.06)          # « clair » plus foncé en mode clair
+        accent_fonce = accent.avec(L=accent.L - 0.12)
+        terminal = Couleur(0.96, cs * 0.8, teinte)
+    else:
+        panneau = Couleur(0.20, cs * 1.4, teinte)
+        module = panneau
+        texte = lisible(Couleur(0.955, cs * 0.8, teinte), [panneau], 7)
+        accent = lisible(Couleur(0.74, ca, teinte), [panneau], 3)
+        accent_texte = lisible(accent.avec(L=max(accent.L, 0.76)), [panneau], 4.5)
+        accent_clair = Couleur(0.85, ca * 0.8, h2 if style == "expressif" else teinte)
+        accent_fonce = Couleur(0.62, ca, teinte)
+        terminal = Couleur(0.165, cs * 1.4, teinte)
+    sombre_sur = Couleur(0.2, cs, teinte)
+    clair_sur = Couleur(0.99, 0.005, teinte)
+    sur_accent = sombre_sur if contraste(sombre_sur, accent) >= contraste(clair_sur, accent) else clair_sur
+    sur_accent = lisible(sur_accent, [accent], 4.5)
+    c.update({"accent": accent.hex(), "accentClair": accent_clair.hex(), "accentFonce": accent_fonce.hex(),
+              "accentTexte": accent_texte.hex(), "surAccent": sur_accent.hex(), "texte": texte.hex(),
+              "panneau": panneau.hex(), "fondTerminal": terminal.hex()})
+    if p["voile"] and not gris:
+        # Cartes et boutons teintés (le voile est posé en transparence).
+        c["voile"] = (Couleur(0.30, p["voile"], teinte) if clair else Couleur(0.93, p["voile"], teinte)).hex()
+
+    if retro:
+        r = out["retro"]
+        surf = lambda L, k=1.0: Couleur(L, cs * k, teinte).hex()
+        touche = lambda L: Couleur(L, ct, teinte).hex()
+        etiquette = lisible(Couleur(0.48, cs * 2, teinte), [module, panneau], 4.5)
+        r.update({"fond": surf(0.87, 1.6), "coque": panneau.hex(), "module": module.hex(),
+                  "moduleBord": surf(0.85), "creux": surf(0.905), "toucheHaut": touche(0.99),
+                  "toucheBas": touche(0.945), "toucheBord": touche(0.80), "toucheOmbre": touche(0.755),
+                  "encre": texte.hex(), "etiquette": etiquette.hex(), "ledEteinte": touche(0.81)})
+        if style == "expressif" and not gris:
+            aff = Couleur(0.82, 0.15, h2)
+            r.update({"afficheur": aff.hex(),
+                      "encreAfficheur": lisible(Couleur(0.25, 0.05, h2), [aff], 7).hex(),
+                      "cadran": Couleur(0.955, 0.03, teinte).hex(), "cadranBas": Couleur(0.925, 0.035, teinte).hex(),
+                      "ledJaune": aff.hex()})
+
+    out["gtk"]["accent"] = "slate" if gris or ca < 0.05 else plus_proche(GTK, teinte)
+    out["icones"]["dossiers"] = "grey" if gris else ("bluegrey" if ca < 0.05 else plus_proche(PAPIRUS, teinte))
+    out = {k: v for k, v in out.items() if v}
+    return out
+
+
+def main():
+    a = argparse.ArgumentParser(description="Couleurs du thème tirées d'une image")
+    a.add_argument("image")
+    a.add_argument("--style", choices=list(STYLES), default="fidele")
+    a.add_argument("--mode", choices=["sombre", "clair"], default="sombre")
+    a.add_argument("--retro", action="store_true")
+    o = a.parse_args()
+    print(json.dumps(palette(o.image, o.style, o.mode, o.retro), indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -173,6 +173,7 @@ def cmd_etat(_a):
                    "photoChemin": str(HOME / ".face")},
         "reglages": r,
         "theme": {"base": perso.get("base", "braise"), "perso": perso, "liste": themes,
+                  "couleursFond": perso.get("couleursFond", "non"), "fondAuto": (FOYER / "fond.auto").exists(),
                   "eco": (FOYER / "profil-graphique").exists() and (FOYER / "profil-graphique").read_text().strip() == "eco"},
         "energie": profil,
         "trim": etat_trim(),
@@ -464,6 +465,7 @@ def cmd_fond(a):
         theme_en_fond()
         return
     (FOYER / "fond.auto").unlink(missing_ok=True)
+    (FOYER / "fond.source").write_text(a.args[0] + "\n")   # pour le carrousel
     m = magick()
     code = lancer([m, a.args[0] + "[0]", "-auto-orient", "-quality", "92", str(cible)]) if m else 1
     if code != 0:
@@ -472,8 +474,39 @@ def cmd_fond(a):
     theme_en_fond()
 
 
+def dossier_fonds(creer=False):
+    """Dossier où l'on dépose ses fonds d'écran : Images › Fonds (Pictures ›
+    Wallpapers en anglais). Un dossier déjà existant de l'autre langue est gardé."""
+    images = Path(sortie(["xdg-user-dir", "PICTURES"]).strip() or HOME / "Images")
+    if images == HOME:
+        images = HOME / "Images"
+    try:
+        fr = (FOYER / "langue").read_text().strip() != "en"
+    except OSError:
+        fr = not os.environ.get("LANG", "fr").startswith("en")
+    noms = ["Fonds", "Wallpapers"] if fr else ["Wallpapers", "Fonds"]
+    for n in noms:
+        if (images / n).is_dir():
+            return images / n
+    d = images / noms[0]
+    if creer:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+    return d
+
+
+def cmd_dossier_fonds(_a):
+    """Ouvre le dossier des fonds dans le gestionnaire de fichiers (le crée)."""
+    d = dossier_fonds(creer=True)
+    fond(["xdg-open", str(d)])
+    print(json.dumps({"dossier": str(d)}, ensure_ascii=False))
+
+
 def cmd_images(_a):
-    """Fonds proposés : ceux de Foyer d'abord (toujours visibles), puis les images
+    """Fonds proposés : ceux du dossier des fonds (Images › Fonds) et ceux de
+    Foyer d'abord (toujours visibles), puis les images
     récentes de l'utilisateur (36 au plus), puis celles du système (12 au plus).
     Parcours limité (2 niveaux de dossiers, 3000 fichiers vus) : une grosse
     photothèque ne ralentit pas l'ouverture."""
@@ -499,7 +532,8 @@ def cmd_images(_a):
                     pass
         return [p for _m, p in sorted(trouves, reverse=True)[:maxi]]
 
-    res = images(FOYER_DIR / "defaults/fonds", 24, profondeur=0)
+    res = images(dossier_fonds(creer=True), 80, profondeur=1)
+    res += [p for p in images(FOYER_DIR / "defaults/fonds", 24, profondeur=0) if p not in res]
     perso = []
     for d in (HOME / "Images", HOME / "Pictures", HOME / "Bureau", HOME / "Desktop", HOME / "Téléchargements", HOME / "Downloads"):
         if d.is_dir():
@@ -525,8 +559,9 @@ def cmd_theme(a):
             perso = {k: v for k, v in perso.items() if k == "description"}
             perso["base"] = "braise"
             continue
-        if cle == "base":
-            # Changer de thème efface les retouches de couleur faites sur l'ancien.
+        if cle in ("base", "couleursFond"):
+            # Changer de thème, ou passer aux couleurs du fond, efface les
+            # retouches de couleur faites avant (elles passeraient par-dessus).
             perso.pop("couleurs", None)
         try:
             valeur = json.loads(val)
@@ -1325,7 +1360,7 @@ def main():
         "etat": cmd_etat, "wifi": cmd_wifi, "wifi-connecter": cmd_wifi_connecter, "wifi-oublier": cmd_wifi_oublier,
         "bt": cmd_bt, "bt-action": cmd_bt_action, "luminosite": cmd_luminosite, "veille": cmd_veille,
         "energie": cmd_energie, "entrees": cmd_entrees, "nom": cmd_nom, "photo": cmd_photo, "fond": cmd_fond,
-        "images": cmd_images, "theme": cmd_theme, "defaut": cmd_defaut, "confidentialite": cmd_confidentialite,
+        "images": cmd_images, "dossier-fonds": cmd_dossier_fonds, "theme": cmd_theme, "defaut": cmd_defaut, "confidentialite": cmd_confidentialite,
         "heure": cmd_heure, "appliquer": cmd_appliquer, "avion": cmd_avion, "ecrans": cmd_ecrans, "ecran": cmd_ecran,
         "nuit": cmd_nuit, "demarrage": cmd_demarrage, "energie-etat": cmd_energie_etat, "capot": cmd_capot,
         "limite-charge": cmd_limite_charge, "session": cmd_session, "rapides": cmd_rapides, "instantanes": cmd_instantanes, "disposition": cmd_disposition,

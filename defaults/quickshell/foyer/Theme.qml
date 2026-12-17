@@ -58,9 +58,17 @@ Singleton {
     // touches à LED, cassette, vumètres, afficheurs (maquettes S à X).
     readonly property bool clair: v("mode", "sombre") === "clair"
     readonly property bool retro: v("style", "") === "retro"
-    // Voile : éclaircit sur fond sombre, assombrit sur fond clair.
+    // Voile : éclaircit sur fond sombre, assombrit sur fond clair. Cartes,
+    // boutons et traits en sont faits ; le style « expressif » des couleurs du
+    // fond le teinte (couleurs.voile) pour que les boutons prennent la teinte.
+    readonly property var _voile: {
+        const h = v("couleurs.voile", "");
+        if (h === "")
+            return clair ? Qt.rgba(0.11, 0.10, 0.09, 1) : Qt.rgba(1, 1, 1, 1);
+        return rgba(h);
+    }
     function voile(a) {
-        return clair ? Qt.rgba(0.11, 0.10, 0.09, a) : Qt.rgba(1, 1, 1, a);
+        return Qt.rgba(_voile.r, _voile.g, _voile.b, a);
     }
 
     // --- Couleurs ------------------------------------------------------------

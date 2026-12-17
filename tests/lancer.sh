@@ -49,6 +49,7 @@ etape "Traductions (interface en anglais)"
 verifier "traductions.py" python3 tests/traductions.py
 verifier "raccourcis.py" python3 tests/raccourcis.py
 verifier "couleurs.py" python3 tests/couleurs.py
+verifier "palette.py" python3 tests/palette.py
 
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py

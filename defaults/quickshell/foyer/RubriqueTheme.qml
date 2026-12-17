@@ -16,6 +16,9 @@ ColumnLayout {
     spacing: 12
     readonly property var liste: reglages.etat.theme ? reglages.etat.theme.liste : []
     readonly property string base: reglages.etat.theme ? reglages.etat.theme.base : "braise"
+    readonly property bool fondAuto: reglages.etat.theme ? reglages.etat.theme.fondAuto === true : true
+    readonly property string styleFond: reglages.etat.theme ? (reglages.etat.theme.couleursFond || "non") : "non"
+    readonly property bool depuisFond: !fondAuto && styleFond !== "non"
     Carte {
         Layout.fillWidth: true
         Etiquette { texte: Langue.t("Thème") }
@@ -60,8 +63,29 @@ ColumnLayout {
                 }
             }
         }
-        Etiquette { texte: Langue.t("Couleur d'accent"); Layout.topMargin: 4 }
+        // Couleurs du fond d'écran : la teinte vient de l'image, les clartés du
+        // rôle de chaque couleur (contraste vérifié, bin/foyer-palette).
+        LigneSegments {
+            Layout.topMargin: 4
+            titre: Langue.t("Couleurs")
+            aide: colTheme.fondAuto ? Langue.t("Choisis d'abord ton propre fond d'écran (Compte › Fond d'écran)")
+                                    : (colTheme.depuisFond ? Langue.t("Teinte tirée du fond d'écran, contrastes vérifiés") : "")
+            choix: colTheme.fondAuto ? [{ nom: Langue.t("Du thème"), valeur: "non" }]
+                                     : [{ nom: Langue.t("Du thème"), valeur: "non" }, { nom: Langue.t("Du fond d'écran"), valeur: "fond" }]
+            valeur: colTheme.depuisFond ? "fond" : "non"
+            onChoisi: v => reglages.changerTheme(["couleursFond=" + (v === "fond" ? "fidele" : "null")])
+        }
+        LigneSegments {
+            visible: colTheme.depuisFond
+            titre: Langue.t("Style")
+            aide: Langue.t("Expressif teinte aussi les boutons, les cartes et l'afficheur")
+            choix: [{ nom: Langue.t("Sobre"), valeur: "sobre" }, { nom: Langue.t("Fidèle"), valeur: "fidele" }, { nom: Langue.t("Expressif"), valeur: "expressif" }]
+            valeur: colTheme.styleFond
+            onChoisi: v => reglages.changerTheme(["couleursFond=" + v])
+        }
+        Etiquette { visible: !colTheme.depuisFond; texte: Langue.t("Couleur d'accent"); Layout.topMargin: 4 }
         Row {
+            visible: !colTheme.depuisFond
             spacing: 8
             Repeater {
                 model: {

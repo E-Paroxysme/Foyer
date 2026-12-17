@@ -422,6 +422,25 @@ Item {
                 font.family: Theme.police
                 font.pixelSize: 13
             }
+            // Dossier des fonds (Images › Fonds) : ce qu'on y dépose passe en premier,
+            // ici comme dans le carrousel (Super + Ctrl + Espace).
+            RowLayout {
+                visible: reglages.choixImage === "fond"
+                Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    Layout.fillWidth: true
+                    text: Langue.t("Tes images du dossier Images › Fonds passent en premier.")
+                    wrapMode: Text.WordWrap
+                    color: Theme.discret
+                    font.family: Theme.police
+                    font.pixelSize: 12
+                }
+                Bouton {
+                    texte: Langue.t("Ouvrir le dossier")
+                    onClic: Quickshell.execDetached([reglages.outil, "dossier-fonds"])
+                }
+            }
             Text {
                 visible: reglages.images.length === 0
                 text: Langue.t("Aucune image trouvée dans Images, Bureau ou Téléchargements.")

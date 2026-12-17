@@ -132,6 +132,7 @@ lance tout seul après la connexion.
 | Super + Maj + & é " ' … | Envoyer la fenêtre au bureau 1, 2, 3… |
 | Impr. écran / Super + Maj + S | Capture plein écran / d'une zone |
 | Super + Maj + T | Copier le texte d'une zone (reconnaissance locale) |
+| Super + Ctrl + Espace | Carrousel des fonds d'écran (← → puis Entrée) |
 | Alt + Tab / Super + Tab | Fenêtre suivante du bureau / bureau suivant (en boucle) |
 | Super + P | Vidéoprojecteur : écran du PC, dupliquer, étendre, projecteur seul (rappuyer pour changer) |
 | Super + Alt + R / + Maj | Enregistrer l'écran / une zone (Vidéos/Enregistrements) ; même raccourci pour arrêter |

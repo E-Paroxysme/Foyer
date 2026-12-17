@@ -58,6 +58,8 @@ hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -c foyer ipc call systeme sec
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("qs -c foyer ipc call systeme taches"))
 -- Super + W : toutes les fenêtres du bureau en vignettes
 hl.bind("SUPER + W", foyer("fenetres"))
+-- Super + Ctrl + Espace : carrousel des fonds d'écran
+hl.bind("SUPER + CTRL + SPACE", foyer("fonds"))
 hl.bind("SUPER + F", hl.dsp.window.float({ action = "toggle" }))
 -- Bureau entier : fenêtres en tuiles ou flottantes (bin/foyer-bureaux)
 hl.bind("SUPER + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-bureaux basculer --notifier"))

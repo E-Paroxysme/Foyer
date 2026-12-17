@@ -947,5 +947,19 @@
  "Répondre…": "Reply…",
  "Sans limite": "No limit",
  "Silence jusqu'à ": "Silent until ",
- "Silence sans limite": "Silent, no limit"
+ "Silence sans limite": "Silent, no limit",
+ "Choisis d'abord ton propre fond d'écran (Compte › Fond d'écran)": "Pick your own wallpaper first (Account › Wallpaper)",
+ "Couleurs": "Colours",
+ "Dossier Fonds": "Wallpapers folder",
+ "Du fond d'écran": "From the wallpaper",
+ "Du thème": "From the theme",
+ "Expressif": "Expressive",
+ "Expressif teinte aussi les boutons, les cartes et l'afficheur": "Expressive also tints buttons, cards and the display",
+ "Fidèle": "Faithful",
+ "Ouvrir le dossier": "Open the folder",
+ "Sobre": "Subtle",
+ "Style": "Style",
+ "Teinte tirée du fond d'écran, contrastes vérifiés": "Hue taken from the wallpaper, contrast checked",
+ "Tes images du dossier Images › Fonds passent en premier.": "Your images in Pictures › Wallpapers come first.",
+ "Changer de fond d'écran": "Change wallpaper"
 }

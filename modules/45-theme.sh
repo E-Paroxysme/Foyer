@@ -31,12 +31,41 @@ fi
 base="$(jq -r '.base // "braise"' "$perso" 2>/dev/null || echo braise)"
 [[ -f "$D/themes/$base.json" ]] || { avertir "Thème « $base » inconnu : braise utilisé."; base=braise; }
 info "Thème : $base, avec tes réglages personnels"
+
+# Couleurs tirées du fond d'écran (« couleursFond » : sobre, fidele ou
+# expressif) : elles remplacent celles du thème de base ; tes retouches
+# personnelles passent encore par-dessus. Pas quand le fond est lui-même
+# dessiné aux couleurs du thème (repère fond.auto) : ce serait circulaire.
+palette="$cache/palette-fond.json"
+echo '{}' >"$palette.vide"
+source_palette="$palette.vide"
+style_fond="$(jq -r '.couleursFond // "non"' "$perso" 2>/dev/null || echo non)"
+fond_actuel="$FOYER_CONFIG/foyer/fond.jpg"
+if [[ "$style_fond" =~ ^(sobre|fidele|expressif)$ && -f "$fond_actuel" && ! -f "$FOYER_CONFIG/foyer/fond.auto" ]]; then
+  mode_base="$(jq -r '.mode // "sombre"' "$D/themes/$base.json")"
+  options=(--style "$style_fond" --mode "$mode_base")
+  [[ "$(jq -r '.style // ""' "$D/themes/$base.json")" == retro ]] && options+=(--retro)
+  empreinte_palette="$(stat -c '%Y %s' "$fond_actuel") ${options[*]} v1"
+  if [[ -s "$palette" && "$(cat "$palette.empreinte" 2>/dev/null)" == "$empreinte_palette" ]]; then
+    source_palette="$palette"
+  elif "$FOYER_DIR/bin/foyer-palette" "${options[@]}" "$fond_actuel" >"$palette.tmp" 2>/dev/null; then
+    mv -f "$palette.tmp" "$palette"
+    echo "$empreinte_palette" >"$palette.empreinte"
+    source_palette="$palette"
+    info "Thème : couleurs tirées du fond d'écran ($style_fond)"
+  else
+    rm -f "$palette.tmp"
+    avertir "Couleurs du fond d'écran non calculées : couleurs du thème utilisées."
+  fi
+fi
+
 tmp="$(mktemp)"
 # « nom » : le thème choisi (le thème par défaut porte « braise »)
-if ! jq -s --arg nom "$base" '(.[0] * .[1] * .[2]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" "$perso" >"$tmp" 2>/dev/null; then
+if ! jq -s --arg nom "$base" '(.[0] * .[1] * .[2] * .[3]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" "$source_palette" "$perso" >"$tmp" 2>/dev/null; then
   avertir "Le fichier ~/.config/foyer/theme.json est illisible (virgule oubliée ?) : thème par défaut utilisé."
   jq -s --arg nom "$base" '(.[0] * .[1]) + {nom: $nom}' "$D/foyer/theme.json" "$D/themes/$base.json" >"$tmp"
 fi
+rm -f "$palette.vide"
 deposer "$tmp" "$final"
 rm -f "$tmp"
 
