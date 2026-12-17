@@ -226,6 +226,14 @@ ecrire_systeme() {
   return 1
 }
 
+# Active au démarrage. Les minuteurs (.timer) sont aussi démarrés tout de suite :
+# sans risque, et sinon ils attendent le prochain redémarrage. Les services, eux,
+# ne sont pas lancés ici (greetd en pleine session changerait d'écran).
 activer_service() {
   sudo systemctl enable "$@" >/dev/null 2>&1 || avertir "Impossible d'activer : $*"
+  local u
+  for u in "$@"; do
+    [[ "$u" == *.timer ]] && { sudo systemctl start "$u" >/dev/null 2>&1 || true; }
+  done
+  return 0
 }

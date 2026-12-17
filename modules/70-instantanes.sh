@@ -46,4 +46,16 @@ else
   avertir "Chargeur de démarrage autre que GRUB : instantanés disponibles, mais pas dans le menu de démarrage."
 fi
 
-sudo snapper -c root create -d "Foyer : après installation" >/dev/null || true
+# Instantané « après installation » : une seule fois, à la première
+# installation (ce module repasse à chaque mise à jour qui le modifie). Les
+# copies déjà accumulées, sauf la plus ancienne, passent au nettoyage
+# automatique (« number ») : snapper les retirera avec les autres.
+deja="$(sudo snapper --csvout -c root list --columns number,description 2>/dev/null \
+  | awk -F, '$2 == "Foyer : après installation" { print $1 }')"
+if [[ -z "$deja" ]]; then
+  sudo snapper -c root create -d "Foyer : après installation" >/dev/null || true
+else
+  for n in $(tail -n +2 <<<"$deja"); do
+    sudo snapper -c root modify -c number "$n" 2>/dev/null || true
+  done
+fi
