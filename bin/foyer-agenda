@@ -56,18 +56,20 @@ def fuseau():
 
 def calendriers(conf):
     """Liste des agendas réellement présents : [(id, chemin, nom, couleur, modifiable, source)]."""
-    res = [("personnel", DONNEES / "personnel", "Personnel", "", True, "sur ce PC", "")]
+    choisies = conf.get("couleurs", {})          # couleur choisie dans les Réglages, par agenda
+    res = [("personnel", DONNEES / "personnel", "Personnel", choisies.get("personnel", ""), True, "sur ce PC", "")]
     for i, s in enumerate(conf.get("sources", [])):
         couleur = s.get("couleur") or PALETTE[i % len(PALETTE)]
         base = DONNEES / s["nom"]
         if s["type"] == "ical":
-            res.append((s["nom"], base, s.get("titre", s["nom"]), couleur, False, "lien iCal", s["nom"]))
+            res.append((s["nom"], base, s.get("titre", s["nom"]), choisies.get(s["nom"], couleur), False, "lien iCal", s["nom"]))
         else:
             sous = sorted(p for p in base.glob("*") if p.is_dir()) if base.is_dir() else []
             for j, p in enumerate(sous):
                 nom = s.get("titre", s["nom"]) + ("" if len(sous) == 1 else " · " + p.name)
                 coul = couleur if j == 0 else PALETTE[(i + j) % len(PALETTE)]
-                res.append((s["nom"] + "-" + p.name, p, nom, coul, True, "CalDAV", s["nom"]))
+                cid = s["nom"] + "-" + p.name
+                res.append((cid, p, nom, choisies.get(cid, coul), True, "CalDAV", s["nom"]))
     return res
 
 
@@ -243,7 +245,20 @@ def cmd_supprimer(args):
     sys.exit("Événement introuvable ou en lecture seule.")
 
 
+def minutes_rappel():
+    """Délai choisi dans Réglages › Notifications (0 = pas de rappel). 15 par défaut."""
+    try:
+        r = json.loads((Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "foyer/reglages.json").read_text())
+        return int(r.get("notifications", {}).get("rappel", 15))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 15
+
+
 def cmd_rappels(args):
+    if args.minutes is None:
+        args.minutes = minutes_rappel()
+    if args.minutes <= 0:
+        return
     if not KHAL.exists():
         regenerer()
     maintenant = dt.datetime.now()
@@ -355,6 +370,20 @@ def cmd_masquer(args):
     ecrire_conf(conf)
 
 
+def cmd_couleur(args):
+    """Couleur d'un agenda (Réglages › Agendas) : « #rrggbb », ou « auto »."""
+    conf = lire_conf()
+    c = conf.setdefault("couleurs", {})
+    if args.couleur == "auto":
+        c.pop(args.id, None)
+    elif re.fullmatch(r"#[0-9a-fA-F]{6}", args.couleur):
+        c[args.id] = args.couleur.lower()
+    else:
+        sys.exit("Couleur attendue : #rrggbb ou auto")
+    ecrire_conf(conf)
+    regenerer(conf)
+
+
 def main():
     p = argparse.ArgumentParser(prog="foyer agenda")
     sp = p.add_subparsers(dest="commande", required=True)
@@ -365,11 +394,12 @@ def main():
     a.add_argument("--agenda", default="personnel"); a.add_argument("--remplace", default="")
     a.set_defaults(f=cmd_ajouter)
     s = sp.add_parser("supprimer"); s.add_argument("uid"); s.set_defaults(f=cmd_supprimer)
-    r = sp.add_parser("rappels"); r.add_argument("--minutes", type=int, default=15); r.set_defaults(f=cmd_rappels)
+    r = sp.add_parser("rappels"); r.add_argument("--minutes", type=int, default=None); r.set_defaults(f=cmd_rappels)
     sp.add_parser("liste").set_defaults(f=cmd_liste)
     sp.add_parser("brancher").set_defaults(f=cmd_brancher)
     t = sp.add_parser("retirer"); t.add_argument("nom"); t.set_defaults(f=cmd_retirer)
     k = sp.add_parser("masquer"); k.add_argument("id"); k.set_defaults(f=cmd_masquer)
+    c = sp.add_parser("couleur"); c.add_argument("id"); c.add_argument("couleur"); c.set_defaults(f=cmd_couleur)
     y = sp.add_parser("synchroniser"); y.add_argument("--silencieux", action="store_true")
     y.set_defaults(f=lambda a: synchroniser(a.silencieux))
     sp.add_parser("regenerer").set_defaults(f=lambda a: regenerer())

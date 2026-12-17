@@ -1240,6 +1240,20 @@ def cmd_sons(a):
     ecrire(r)
 
 
+# --- Notifications ---------------------------------------------------------------------
+def cmd_notifications(a):
+    """notifications duree=5|8|12 rappel=0|5|10|15|30 (minutes avant ; 0 = sans rappel)"""
+    r = lire()
+    n = r.setdefault("notifications", {})
+    for paire in a.args:
+        cle, _, val = paire.partition("=")
+        if cle == "duree" and val in ("5", "8", "12"):
+            n["duree"] = int(val)
+        elif cle == "rappel" and val in ("0", "5", "10", "15", "30"):
+            n["rappel"] = int(val)
+    ecrire(r)
+
+
 # --- Recherche dans le contenu des documents (ripgrep-all) ---------------------------
 def cmd_contenu(a):
     mots = " ".join(a.args).strip()
@@ -1299,7 +1313,7 @@ def main():
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
         "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
         "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
-        "sons": cmd_sons, "contenu": cmd_contenu, "langue": cmd_langue,
+        "sons": cmd_sons, "notifications": cmd_notifications, "contenu": cmd_contenu, "langue": cmd_langue,
     }
     if a.commande not in table:
         sys.exit("Commande inconnue : " + a.commande)

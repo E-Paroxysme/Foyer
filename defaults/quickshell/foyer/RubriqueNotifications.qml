@@ -30,7 +30,19 @@ ColumnLayout {
                 Quickshell.execDetached(["qs", "-c", "foyer", "ipc", "call", "pastille", "historique"]);
             }
         }
-        Ligne { titre: Langue.t("Durée d'affichage"); valeur: Langue.t("5 secondes") }
-        Ligne { titre: Langue.t("Rappels de l'agenda"); valeur: Langue.t("15 minutes avant") }
+        // Durée d'une notification ordinaire (une appli peut en demander une
+        // autre ; les urgentes restent 20 s ; la souris dessus fige le temps)
+        LigneSegments {
+            titre: Langue.t("Durée d'affichage")
+            choix: [{ nom: "5 s", valeur: 5 }, { nom: "8 s", valeur: 8 }, { nom: "12 s", valeur: 12 }]
+            valeur: reglages.r("notifications.duree", 5)
+            onChoisi: v => reglages.agir(["notifications", "duree=" + v], () => reglages.lireEtat())
+        }
+        LigneSegments {
+            titre: Langue.t("Rappels de l'agenda")
+            choix: [{ nom: Langue.t("Aucun"), valeur: 0 }, { nom: "5 min", valeur: 5 }, { nom: "15 min", valeur: 15 }, { nom: "30 min", valeur: 30 }]
+            valeur: reglages.r("notifications.rappel", 15)
+            onChoisi: v => reglages.agir(["notifications", "rappel=" + v], () => reglages.lireEtat())
+        }
     }
 }

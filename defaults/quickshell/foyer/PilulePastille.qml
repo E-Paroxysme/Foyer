@@ -19,7 +19,9 @@ Rectangle {
     anchors.bottomMargin: 10
     width: pastille.taille.width
     height: pastille.taille.height
-    radius: height / 2
+    radius: Math.min(height / 2, 32)
+    // Hauteur de la notification dépliée (texte entier, boutons, réponse)
+    readonly property real hauteurDepliee: colonneDepliee.implicitHeight + 28
     opacity: pastille.active ? 1 : 0
     scale: pastille.active ? 1 : 0.6
     transformOrigin: Item.Bottom
@@ -54,15 +56,16 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
+        // Souris sur une notification : son temps s'arrête
+        onContainsMouseChanged: pastille.survolNotif = containsMouse && pastille.mode === "notif"
         onClicked: {
             if (pastille.mode === "projection")
                 return;
-            if (pastille.mode === "notif" && pastille.notifCourante) {
-                pastille.ouvrirNotif(pastille.notifCourante);
-                pastille.mode = "";
-            } else {
+            if (pastille.mode === "notif" && pastille.notifCourante)
+                pastille.clicNotif();
+            else
                 pastille.basculerHistorique();
-            }
         }
     }
 
@@ -168,7 +171,7 @@ Rectangle {
         anchors.leftMargin: 12
         anchors.rightMargin: 20
         spacing: 12
-        opacity: pastille.mode === "notif" ? 1 : 0
+        opacity: pastille.mode === "notif" && !pastille.deplie ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation { duration: 200 }
@@ -233,8 +236,89 @@ Rectangle {
             actif: true
             onClic: {
                 pastille.copier(pastille.codeDe(pastille.notifCourante));
-                pastille.mode = "";
+                pastille.notifSuivante();
             }
+        }
+    }
+
+    // Notification dépliée (premier clic) : texte entier, boutons d'action,
+    // réponse directe. Deuxième clic (hors boutons) : ouvre l'appli.
+    ColumnLayout {
+        id: colonneDepliee
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 14
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
+        spacing: 8
+        opacity: pastille.mode === "notif" && pastille.deplie ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            NumberAnimation { duration: 200 }
+        }
+        readonly property var n: pastille.notifCourante
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Image {
+                Layout.preferredWidth: 24
+                Layout.preferredHeight: 24
+                source: pastille.icone(colonneDepliee.n)
+                sourceSize.width: 24
+                sourceSize.height: 24
+                visible: source != "" && status === Image.Ready
+            }
+            Text {
+                Layout.fillWidth: true
+                text: colonneDepliee.n ? (colonneDepliee.n.appName || "") : ""
+                color: Theme.discret
+                font.family: Theme.police
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: colonneDepliee.n ? (colonneDepliee.n.summary || "") : ""
+            color: Theme.texte
+            font.family: Theme.police
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
+            wrapMode: Text.Wrap
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: colonneDepliee.n ? (colonneDepliee.n.body || "") : ""
+            color: Theme.discret
+            font.family: Theme.police
+            font.pixelSize: 13
+            wrapMode: Text.Wrap
+            maximumLineCount: 8
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+        }
+        Flow {
+            Layout.fillWidth: true
+            visible: pastille.actionsDe(colonneDepliee.n).length > 0
+            spacing: 6
+            Repeater {
+                model: pastille.actionsDe(colonneDepliee.n)
+                delegate: Pilule {
+                    required property var modelData
+                    libelle: modelData.text
+                    onClic: {
+                        modelData.invoke();
+                        pastille.notifSuivante();
+                    }
+                }
+            }
+        }
+        ChampReponse {
+            visible: !!(colonneDepliee.n && colonneDepliee.n.hasInlineReply)
+            notification: colonneDepliee.n
+            onEnvoye: pastille.notifSuivante()
         }
     }
 

@@ -938,5 +938,13 @@
  "TRIM bloqué à nouveau.": "TRIM blocked again.",
  "Entretien du SSD (TRIM)": "SSD upkeep (TRIM)",
  "Entretien du SSD": "SSD upkeep",
- "Garde le SSD rapide et limite son usure. Aucune perte de données ni de vitesse. Contrepartie : disque en main, on voit quelles zones sont vides, pas leur contenu. Demande la phrase du disque.": "Keeps the SSD fast and limits wear. No data or speed loss. Trade-off: with the disk in hand, one can see which areas are empty, not their content. Asks for the disk passphrase."
+ "Garde le SSD rapide et limite son usure. Aucune perte de données ni de vitesse. Contrepartie : disque en main, on voit quelles zones sont vides, pas leur contenu. Demande la phrase du disque.": "Keeps the SSD fast and limits wear. No data or speed loss. Trade-off: with the disk in hand, one can see which areas are empty, not their content. Asks for the disk passphrase.",
+ " demain": " tomorrow",
+ "1 h": "1 h",
+ "Demain matin": "Tomorrow morning",
+ "Répondre": "Reply",
+ "Répondre…": "Reply…",
+ "Sans limite": "No limit",
+ "Silence jusqu'à ": "Silent until ",
+ "Silence sans limite": "Silent, no limit"
 }

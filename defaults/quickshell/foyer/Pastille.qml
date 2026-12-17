@@ -20,6 +20,31 @@ PanelWindow {
 
     property bool historique: false
     property bool nePasDeranger: false
+    // Ne pas déranger pour une durée : fin en ms (0 = sans limite), et le choix
+    // fait (60 : 1 h, -1 : demain 8 h, 0 : sans limite) pour l'afficher.
+    property double finSilence: 0
+    property int choixSilence: 0
+    onNePasDerangerChanged: if (!nePasDeranger) { finSilence = 0; choixSilence = 0; }
+    function silencePour(minutes) {
+        choixSilence = minutes;
+        if (minutes > 0) {
+            finSilence = Date.now() + minutes * 60000;
+        } else if (minutes < 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + (d.getHours() >= 8 ? 1 : 0));
+            d.setHours(8, 0, 0, 0);
+            finSilence = d.getTime();
+        } else {
+            finSilence = 0;
+        }
+        nePasDeranger = true;
+    }
+    Timer {
+        interval: 30000
+        repeat: true
+        running: pastille.nePasDeranger && pastille.finSilence > 0
+        onTriggered: if (Date.now() >= pastille.finSilence) pastille.nePasDeranger = false
+    }
     property string mode: ""            // "" | notif | volume | luminosite | batterie | projection | outils
     property var projecteur: null       // Projecteur.qml : écran noir, image figée, loupe
     readonly property string etatProjecteur: projecteur ? projecteur.etat : ""
@@ -38,7 +63,7 @@ PanelWindow {
     WlrLayershell.namespace: "foyer-pastille"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: historique ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: historique || deplie ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // Seule la pilule (et l'historique ouvert) reçoit la souris : le reste de la
     // fenêtre est transparent aux clics.
     mask: Region {
@@ -73,6 +98,8 @@ PanelWindow {
             bodySupported: true
             actionsSupported: true
             imageSupported: true
+            inlineReplySupported: true
+            persistenceSupported: true
             onNotification: n => {
                 // Même message répété (même appli, même titre, même texte) :
                 // l'ancien disparaît, le nouveau porte « ×2 », « ×3 »…
@@ -149,17 +176,109 @@ PanelWindow {
         return res;
     }
 
+    // --- Affichage des notifications : une à la fois, les autres en file -------
+    // Les suivantes attendent derrière (PilulePastille en montre les bords, deux
+    // au plus, même si dix arrivent ensemble) et passent devant une à une.
+    // Durée : celle demandée par l'appli (3 à 30 s), sinon le réglage (5, 8 ou
+    // 12 s) ; urgente (batterie critique, appel) : 20 s. File chargée (3 et
+    // plus) : 3 s chacune, pour ne pas y passer une minute. Souris dessus :
+    // le temps s'arrête ; dépliée : au moins 10 s.
+    property var fileNotifs: []
+    property bool deplie: false
+    property bool survolNotif: false
+    property real restant: 0            // ms avant de passer à la suivante
+    property real dureeNotif: 5000
+    property int dureeChoisie: 5        // Réglages › Notifications
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/foyer/reglages.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const r = JSON.parse(text());
+                pastille.dureeChoisie = (r.notifications && r.notifications.duree) || 5;
+            } catch (e) {}
+        }
+    }
+    function dureeDe(n) {
+        if (Number(n.urgency) === 2)
+            return 20000;
+        if (fileNotifs.length >= 3)
+            return 3000;
+        const t = Number(n.expireTimeout || 0);
+        if (t > 0)
+            return Math.max(3000, Math.min(30000, t < 100 ? t * 1000 : t));
+        return dureeChoisie * 1000;
+    }
     function montrerNotif(n) {
+        if (mode === "notif" && notifCourante) {
+            fileNotifs = fileNotifs.concat([n]);
+            return;
+        }
+        afficherNotif(n);
+    }
+    function afficherNotif(n) {
         notifCourante = n;
+        deplie = false;
+        dureeNotif = dureeDe(n);
+        restant = dureeNotif;
         mode = "notif";
-        minuteur.interval = 5000;
-        minuteur.restart();
+    }
+    // Notification suivante de la file (celles fermées entre-temps sont sautées)
+    function notifSuivante() {
+        deplie = false;
+        let f = fileNotifs.slice();
+        while (f.length > 0 && !(f[0] && f[0].tracked !== false))
+            f.shift();
+        if (f.length > 0) {
+            const n = f.shift();
+            fileNotifs = f;
+            afficherNotif(n);
+        } else {
+            fileNotifs = [];
+            notifCourante = null;
+            if (mode === "notif")
+                mode = "";
+        }
+    }
+    Timer {
+        interval: 100
+        repeat: true
+        running: pastille.mode === "notif"
+        onTriggered: {
+            if (pastille.survolNotif)
+                return;
+            pastille.restant -= interval;
+            if (pastille.restant <= 0)
+                pastille.notifSuivante();
+        }
+    }
+    // Dépliable : texte coupé, boutons d'action ou réponse possible
+    function aDeplier(n) {
+        if (!n)
+            return false;
+        const texte = [n.appName ? n.summary : "", n.body].filter(x => x).join(" — ");
+        return texte.length > 58 || actionsDe(n).length > 0 || !!n.hasInlineReply;
+    }
+    // Clic sur la notification : d'abord la déplier (s'il y a plus à voir),
+    // ensuite ouvrir l'appli.
+    function clicNotif() {
+        const n = notifCourante;
+        if (!n)
+            return;
+        if (!deplie && aDeplier(n)) {
+            deplie = true;
+            restant = Math.max(restant, 10000);   // le temps de lire (et figé sous la souris)
+            return;
+        }
+        ouvrirNotif(n);
+        notifSuivante();
     }
 
     function montrerOsd(m) {
         if (!osdPret)
             return;
-        if (mode === "notif" && minuteur.running && m !== "batterie")
+        if (mode === "notif" && m !== "batterie")
             return;  // une notification en cours garde la priorité
         mode = m;
         minuteur.interval = m === "batterie" ? 9000 : 2600;
@@ -168,7 +287,13 @@ PanelWindow {
 
     Timer {
         id: minuteur
-        onTriggered: pastille.mode = ""
+        onTriggered: {
+            pastille.mode = "";
+            // Un affichage (batterie…) a pu passer devant une notification : on
+            // reprend la file là où elle en était.
+            if (pastille.fileNotifs.length > 0)
+                pastille.notifSuivante();
+        }
     }
 
     // ===================== Présentation, veille, enregistrement, mises à jour =====
@@ -575,7 +700,7 @@ PanelWindow {
     readonly property size taille: {
         switch (mode) {
         case "notif":
-            return Qt.size(460, 64);
+            return Qt.size(460, deplie ? Math.min(320, pilule.hauteurDepliee) : 64);
         case "volume":
         case "luminosite":
             return Qt.size(348, 52);
@@ -616,6 +741,34 @@ PanelWindow {
     }
 
     // ===================== La pilule =====================
+    // Notifications en attente : leurs bords dépassent derrière la pilule (deux
+    // au plus, qu'il en attende deux ou dix). Pas de texte : la pile se voit.
+    // Coupés au ras du haut de la pilule : elle est translucide, ils ne doivent
+    // pas transparaître derrière son texte.
+    Item {
+        x: 0
+        width: pastille.width
+        y: 0
+        height: pilule.y + 4
+        clip: true
+        Repeater {
+            model: pastille.mode === "notif" ? Math.min(2, pastille.fileNotifs.length) : 0
+            delegate: Rectangle {
+                required property int index
+                readonly property int rang: index + 1          // 1 : juste derrière
+                x: (pastille.width - width) / 2
+                y: pilule.y - rang * 7
+                width: pilule.width * (1 - rang * 0.06)
+                height: 40
+                radius: 20
+                color: Theme.panneau
+                border.width: 1
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                opacity: rang === 1 ? 0.85 : 0.6
+                z: -rang
+            }
+        }
+    }
     PilulePastille {
         id: pilule
         pastille: soi

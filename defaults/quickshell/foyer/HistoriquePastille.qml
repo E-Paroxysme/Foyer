@@ -26,12 +26,15 @@ Rectangle {
     focus: visible
     Keys.onEscapePressed: pastille.historique = false
 
-    RowLayout {
+    ColumnLayout {
         id: entetePanneau
         x: 18
         y: 16
         width: parent.width - 36
-        height: 32
+        spacing: 8
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 32
         spacing: 6
         Text {
             text: Langue.t("Notifications")
@@ -60,6 +63,31 @@ Rectangle {
                     n.dismiss();
             }
         }
+    }
+    // Ne pas déranger allumé : pour combien de temps (comme les durées du Wi-Fi
+    // dans les réglages rapides, sans quitter l'historique)
+    RowLayout {
+        visible: pastille.nePasDeranger
+        Layout.fillWidth: true
+        spacing: 6
+        Text {
+            Layout.fillWidth: true
+            text: pastille.finSilence > 0 ? Langue.t("Silence jusqu'à ") + Qt.formatTime(new Date(pastille.finSilence), "HH:mm")
+                + (new Date(pastille.finSilence).getDate() !== new Date().getDate() ? Langue.t(" demain") : "") : Langue.t("Silence sans limite")
+            color: Theme.discret
+            font.family: Theme.police
+            font.pixelSize: 12
+        }
+        Repeater {
+            model: [{ nom: Langue.t("1 h"), duree: 60 }, { nom: Langue.t("Demain matin"), duree: -1 }, { nom: Langue.t("Sans limite"), duree: 0 }]
+            delegate: Pilule {
+                required property var modelData
+                libelle: modelData.nom
+                actif: pastille.choixSilence === modelData.duree
+                onClic: pastille.silencePour(modelData.duree)
+            }
+        }
+    }
     }
 
     Text {
@@ -126,6 +154,7 @@ Rectangle {
             id: carteNotif
             visible: !elementListe.modelData.entete
             readonly property var modelData: elementListe.modelData.entete ? null : elementListe.modelData.n
+            property bool repondre: false
             readonly property string code: pastille.codeDe(modelData)
             readonly property string lien: pastille.lienDe(modelData)
             readonly property var actions: pastille.actionsDe(modelData)
@@ -213,6 +242,7 @@ Rectangle {
                     // Code, lien et boutons d'action, utilisables sur la carte
                     Flow {
                         visible: carteNotif.code !== "" || carteNotif.lien !== "" || carteNotif.actions.length > 0
+                            || !!(carteNotif.modelData && carteNotif.modelData.hasInlineReply)
                         Layout.fillWidth: true
                         Layout.topMargin: 4
                         spacing: 6
@@ -238,6 +268,23 @@ Rectangle {
                                 onClic: modelData.invoke()
                             }
                         }
+                        // Réponse directe (messageries) : ouvre le champ sous la carte
+                        Pilule {
+                            visible: !!(carteNotif.modelData && carteNotif.modelData.hasInlineReply)
+                            libelle: Langue.t("Répondre")
+                            actif: carteNotif.repondre
+                            onClic: {
+                                carteNotif.repondre = !carteNotif.repondre;
+                                if (carteNotif.repondre)
+                                    Qt.callLater(() => champCarte.prendreFocus());
+                            }
+                        }
+                    }
+                    ChampReponse {
+                        id: champCarte
+                        visible: carteNotif.repondre
+                        notification: carteNotif.modelData
+                        onEnvoye: carteNotif.repondre = false
                     }
                 }
                 Bouton {
