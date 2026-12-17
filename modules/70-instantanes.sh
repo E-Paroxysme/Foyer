@@ -32,7 +32,6 @@ sudo snapper -c root set-config NUMBER_CLEANUP=yes NUMBER_LIMIT=5 NUMBER_LIMIT_I
 # La limite n'est appliquée que par le nettoyage de snapper (chaque jour) :
 # sans lui, les paires avant/après de chaque mise à jour s'accumulent.
 activer_service snapper-cleanup.timer
-sudo systemctl start snapper-cleanup.service 2>/dev/null || true
 # Les Réglages du hub listent les instantanés, en créent, et permettent de
 # parcourir leurs fichiers : accès donné à l'utilisateur.
 sudo snapper -c root set-config ALLOW_USERS="${USER:-$(id -un)}" SYNC_ACL=yes || avertir "Accès utilisateur aux instantanés non réglé."
@@ -59,3 +58,5 @@ else
     sudo snapper -c root modify -c number "$n" 2>/dev/null || true
   done
 fi
+# Nettoyage lancé une fois tout marqué (sinon le ménage attend le minuteur).
+sudo systemctl start snapper-cleanup.service 2>/dev/null || true
