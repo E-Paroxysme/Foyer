@@ -147,10 +147,15 @@ hl.bind("ALT + TAB", function()
 		pcall(function() hl.dispatch(hl.dsp.focus({ workspace = "e+1" })) end)
 		return
 	end
-	local ok, err = pcall(function()
-		hl.dispatch(hl.dsp.window.cycle_next())
-		hl.dispatch(hl.dsp.window.bring_to_top())
-	end)
+	-- cycle_next attend une table d'options (même vide) dans les versions
+	-- récentes ; sans argument, on essaie encore pour les plus anciennes.
+	local ok, err = pcall(function() hl.dispatch(hl.dsp.window.cycle_next({})) end)
+	if not ok then
+		ok, err = pcall(function() hl.dispatch(hl.dsp.window.cycle_next()) end)
+	end
+	if ok then
+		pcall(function() hl.dispatch(hl.dsp.window.bring_to_top()) end)
+	end
 	if not ok then
 		hl.exec_cmd("logger -t foyer " .. string.format("%q", "Alt+Tab : " .. tostring(err)))
 	end

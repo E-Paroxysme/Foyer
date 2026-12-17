@@ -457,9 +457,12 @@ def cmd_photo(a):
     sys.exit(code)
 
 
+FOND_THEME = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "foyer/fond-theme.jpg"
+
+
 def cmd_fond(a):
     cible = FOYER / "fond.jpg"
-    if a.args and a.args[0] == "theme":
+    if a.args and (a.args[0] == "theme" or Path(a.args[0]) == FOND_THEME):
         # Revenir au fond dessiné aux couleurs du thème
         (FOYER / "fond.auto").write_text("")
         theme_en_fond()
@@ -532,7 +535,9 @@ def cmd_images(_a):
                     pass
         return [p for _m, p in sorted(trouves, reverse=True)[:maxi]]
 
-    res = images(dossier_fonds(creer=True), 80, profondeur=1)
+    # Le fond dessiné aux couleurs du thème (modules/45-theme.sh) d'abord.
+    res = [str(FOND_THEME)] if FOND_THEME.is_file() else []
+    res += images(dossier_fonds(creer=True), 80, profondeur=1)
     res += [p for p in images(FOYER_DIR / "defaults/fonds", 24, profondeur=0) if p not in res]
     perso = []
     for d in (HOME / "Images", HOME / "Pictures", HOME / "Bureau", HOME / "Desktop", HOME / "Téléchargements", HOME / "Downloads"):

@@ -195,29 +195,46 @@ rm -f "$FOYER_CONFIG/foyer/cava.conf" "$FOYER_CONFIG/foyer/session-theme.sh"   #
 # Tant que tu n'as pas choisi ton propre fond (fichier repère fond.auto), le fond
 # est dessiné avec les couleurs du thème, comme sur les maquettes.
 generer_fond() {
-  local fond="$FOYER_CONFIG/foyer/fond.jpg" repere="$FOYER_CONFIG/foyer/fond.auto" empreinte
+  local fond="$FOYER_CONFIG/foyer/fond.jpg" repere="$FOYER_CONFIG/foyer/fond.auto"
+  local dessine="$cache/fond-theme.jpg" pur empreinte style
   # Ancien fond par défaut encore en place : il devient automatique.
   if [[ ! -f "$fond" ]] || cmp -s "$fond" "$D/fonds/braise.jpg"; then
     : >"$repere"
   fi
-  [[ -f "$repere" ]] || return 0
-  local style; style="$(valeur style)"
-  empreinte="$(valeur couleurs.accent) $(valeur couleurs.accentFonce) $(valeur couleurs.panneau) $style v2"
-  [[ -f "$fond" && "$(cat "$repere")" == "$empreinte" ]] && return 0
-  info "Thème : fond d'écran aux couleurs du thème"
-  local dessin=("$(valeur couleurs.accent)" "$(valeur couleurs.accentFonce)" "$(valeur couleurs.panneau)")
-  if [[ "$style" == "retro" ]]; then
-    dessin=(--atelier "$(valeur retro.fond)" "$(valeur couleurs.accent)" "$(valeur retro.toucheBord)")
-  fi
-  if "$FOYER_DIR/bin/foyer-fond" "${dessin[@]}" "$fond.tmp.jpg"; then
-    mv -f "$fond.tmp.jpg" "$fond"
-    echo "$empreinte" >"$repere"
-    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-      env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer-afficher-fond" "$fond" || true
+  # Le dessin suit le thème choisi et tes retouches, jamais les couleurs tirées
+  # d'un fond (ce serait circulaire). Il est toujours tenu à jour dans le cache,
+  # pour rester proposé parmi les fonds (Réglages, carrousel), même quand tu
+  # utilises une autre image.
+  pur="$(mktemp)"
+  jq -s '.[0] * .[1] * .[2]' "$D/foyer/theme.json" "$D/themes/$base.json" "$perso" >"$pur" 2>/dev/null \
+    || jq -s '.[0] * .[1]' "$D/foyer/theme.json" "$D/themes/$base.json" >"$pur"
+  lire() { jq -r --arg k "$1" 'getpath($k | split(".")) // empty' "$pur"; }
+  style="$(lire style)"
+  empreinte="$(lire couleurs.accent) $(lire couleurs.accentFonce) $(lire couleurs.panneau) $style v2"
+  if [[ ! -f "$dessine" || "$(cat "$dessine.empreinte" 2>/dev/null)" != "$empreinte" ]]; then
+    info "Thème : fond d'écran aux couleurs du thème"
+    local dessin=("$(lire couleurs.accent)" "$(lire couleurs.accentFonce)" "$(lire couleurs.panneau)")
+    if [[ "$style" == "retro" ]]; then
+      dessin=(--atelier "$(lire retro.fond)" "$(lire couleurs.accent)" "$(lire retro.toucheBord)")
     fi
-  else
-    rm -f "$fond.tmp.jpg"
-    avertir "Fond d'écran du thème non généré."
+    if "$FOYER_DIR/bin/foyer-fond" "${dessin[@]}" "$dessine.tmp.jpg"; then
+      mv -f "$dessine.tmp.jpg" "$dessine"
+      echo "$empreinte" >"$dessine.empreinte"
+    else
+      rm -f "$dessine.tmp.jpg" "$pur"
+      avertir "Fond d'écran du thème non généré."
+      return 0
+    fi
+  fi
+  rm -f "$pur"
+  # Fond automatique choisi : le dessin devient le fond (s'il a changé).
+  [[ -f "$repere" ]] || return 0
+  [[ -f "$fond" && "$(cat "$repere")" == "$empreinte" ]] && return 0
+  cp -f "$dessine" "$fond"
+  echo "$empreinte" >"$repere"
+  echo "$dessine" >"$FOYER_CONFIG/foyer/fond.source"
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    env -u FOYER_DIR -u FOYER_RELANCE -u FOYER_RELAIS "$FOYER_DIR/bin/foyer-afficher-fond" "$fond" || true
   fi
 }
 generer_fond || true
