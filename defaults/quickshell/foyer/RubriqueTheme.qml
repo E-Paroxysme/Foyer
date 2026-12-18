@@ -180,7 +180,9 @@ ColumnLayout {
                 Image {
                     anchors.fill: parent
                     anchors.margins: 1
-                    source: "file://" + Quickshell.env("HOME") + "/.config/foyer/fond.jpg?" + apercuFond.tour
+                    // Pas encore de fond (première installation) : pas d'aperçu
+                    source: reglages.etat.theme && reglages.etat.theme.fondExiste
+                            ? "file://" + Quickshell.env("HOME") + "/.config/foyer/fond.jpg?" + apercuFond.tour : ""
                     cache: false
                     asynchronous: true
                     fillMode: Image.PreserveAspectCrop

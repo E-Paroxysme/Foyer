@@ -174,6 +174,7 @@ def cmd_etat(_a):
         "reglages": r,
         "theme": {"base": perso.get("base", "braise"), "perso": perso, "liste": themes,
                   "couleursFond": perso.get("couleursFond", "non"), "fondAuto": (FOYER / "fond.auto").exists(),
+                  "fondExiste": (FOYER / "fond.jpg").is_file(),
                   "eco": (FOYER / "profil-graphique").exists() and (FOYER / "profil-graphique").read_text().strip() == "eco"},
         "energie": profil,
         "trim": etat_trim(),
