@@ -6,6 +6,9 @@ Window {
   property Ancres anchors: Ancres {}
   property Marges margins: Marges {}
   property int exclusiveZone: 0
+  property int exclusionMode: 0
+  property bool aboveWindows: true
+  property bool focusable: false
   property var screen: null
   property QtObject mask: null
   property int implicitWidth: width

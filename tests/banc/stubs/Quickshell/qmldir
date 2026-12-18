@@ -10,3 +10,4 @@ LazyLoader 1.0 LazyLoader.qml
 Variants 1.0 Variants.qml
 Region 1.0 Region.qml
 SystemClock 1.0 SystemClock.qml
+ExclusionMode 1.0 ExclusionMode.qml

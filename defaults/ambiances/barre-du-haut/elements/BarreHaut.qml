@@ -18,9 +18,13 @@ PanelWindow {
         right: true
     }
     implicitHeight: 32
+    // Place réservée en haut de l'écran : les fenêtres se rangent dessous.
+    exclusionMode: ExclusionMode.Normal
     exclusiveZone: 32
+    aboveWindows: true
     color: "transparent"
     WlrLayershell.namespace: "foyer-barre"
+    WlrLayershell.layer: WlrLayer.Top
 
     SystemClock {
         id: horloge
