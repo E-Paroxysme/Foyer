@@ -1128,8 +1128,15 @@ def cmd_maj_dispo(_a):
 def cmd_stockage(_a):
     st = shutil.disk_usage("/")
     res = {"total": st.total, "utilise": st.total - st.free, "libre": st.free, "dossiers": []}
-    for nom in ("Téléchargements", "Documents", "Images", "Vidéos", "Musique", "Bureau"):
-        d = HOME / nom
+    # Dossiers de l'utilisateur tels que le système les nomme (Téléchargements
+    # ou Downloads…), en double ou absents ignorés.
+    vus = set()
+    for genre in ("DOWNLOAD", "DOCUMENTS", "PICTURES", "VIDEOS", "MUSIC", "DESKTOP"):
+        d = Path(sortie(["xdg-user-dir", genre]).strip() or "/nulle-part")
+        if d == HOME or d in vus:
+            continue
+        vus.add(d)
+        nom = d.name
         if d.is_dir():
             taille = sortie(["du", "-sb", str(d)], 15).split("\t")[0].strip()
             if taille.isdigit():

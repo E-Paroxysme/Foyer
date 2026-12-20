@@ -65,7 +65,9 @@ ColumnLayout {
             }
             Bouton {
                 texte: Langue.t("Analyser")
-                onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "baobab"]); reglages.fermer(); }
+                // Baobab (anneaux à la Scanner, corbeille, autres disques) ouvert
+                // directement sur le dossier personnel, sans l'écran de choix
+                onClic: { Quickshell.execDetached([Foyer.lanceur, "--", "baobab", Quickshell.env("HOME")]); reglages.fermer(); }
             }
         }
     }
