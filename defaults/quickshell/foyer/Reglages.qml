@@ -62,13 +62,24 @@ Item {
     }
 
     readonly property var titres: ({
-        accueil: Langue.t("Réglages"), compte: Langue.t("Compte"), wifi: "Wi-Fi", bluetooth: "Bluetooth", son: Langue.t("Son"),
-        ecrans: Langue.t("Écrans"), energie: Langue.t("Énergie"), entrees: Langue.t("Souris et clavier"), notifications: Langue.t("Notifications"), theme: Langue.t("Thème"),
+        accueil: Langue.t("Réglages"), compte: Langue.t("Compte"), wifi: Langue.t("Réseau"), bluetooth: "Bluetooth", son: Langue.t("Son"),
+        ecrans: Langue.t("Écrans"), energie: Langue.t("Énergie"), entrees: Langue.t("Souris et clavier"), notifications: Langue.t("Notifications"),
+        fond: Langue.t("Fond d'écran et ambiance"), theme: Langue.t("Apparence"), hub: Langue.t("Hub et bureaux"),
         accessibilite: Langue.t("Accessibilité"), confidentialite: Langue.t("Confidentialité"), applications: Langue.t("Applications"),
-        agendas: Langue.t("Agendas"), systeme: Langue.t("Système"), imprimantes: Langue.t("Imprimantes")
+        agendas: Langue.t("Agendas"), imprimantes: Langue.t("Imprimantes"), telephone: Langue.t("Téléphone et sauvegarde"),
+        stockage: Langue.t("Stockage"), langue: Langue.t("Langue, heure et clavier"), maj: Langue.t("Mises à jour et restauration"),
+        systeme: Langue.t("À propos")
     })
+    // Page d'accueil : des blocs, comme Android et macOS (titre + rubriques)
+    readonly property var blocs: [
+        { titre: Langue.t("Connexions"), rubriques: ["wifi", "bluetooth"] },
+        { titre: Langue.t("Appareils"), rubriques: ["ecrans", "son", "entrees", "imprimantes", "telephone"] },
+        { titre: Langue.t("Personnalisation"), rubriques: ["fond", "theme", "hub", "notifications"] },
+        { titre: Langue.t("Vie privée et compte"), rubriques: ["confidentialite", "agendas", "applications"] },
+        { titre: Langue.t("Système"), rubriques: ["energie", "stockage", "langue", "maj", "accessibilite", "systeme"] }
+    ]
     // Icônes au trait (24×24) : Icones.js
-    readonly property var icones: Icones.reglages
+    readonly property var icones: Object.assign({}, Icones.reglages, { systeme: Icones.reglages.apropos })
     // Mode par défaut des bureaux (bin/foyer-bureaux, ~/.config/foyer/bureaux.json)
     property string modeBureaux: "tuiles"
     FileView {
@@ -107,7 +118,8 @@ Item {
         if (p === "ecrans") { lireLum(); lireEcrans(); }
         if (p === "energie") lireEnergie();
         if (p === "applications") lireDemarrage();
-        if (p === "systeme") { lireInstantanes(); lireStockage(); }
+        if (p === "maj") lireInstantanes();
+        if (p === "stockage") lireStockage();
         if (p === "imprimantes") lireImpression();
         if (p === "agendas") lireAgendas();
     }
@@ -277,7 +289,13 @@ Item {
         case "confidentialite": return Langue.t("Fichiers récents, corbeille");
         case "applications": return Langue.t("Par défaut, démarrage, applis web");
         case "agendas": return Langue.t("Agendas branchés");
-        case "systeme": return Langue.t("Mises à jour, instantanés");
+        case "systeme": return "Foyer " + (etat.foyer ? etat.foyer.version : "");
+        case "maj": return pastille && pastille.majDispo > 0 ? pastille.majDispo + Langue.t(" mises à jour") : Langue.t("Instantanés, secours");
+        case "stockage": return etat.disque ? octets(etat.disque.total - etat.disque.utilise) + Langue.t(" libres") : Langue.t("Espace disque");
+        case "langue": return Langue.code === "en" ? "English" : "Français";
+        case "fond": return Langue.t("Fond, ambiance, couleurs");
+        case "hub": return Langue.t("Disposition, bureaux");
+        case "telephone": return Langue.t("KDE Connect, Déjà Dup");
         case "imprimantes": return Langue.t("Imprimantes, scanners");
         }
         return "";
@@ -392,7 +410,8 @@ Item {
                 sourceComponent: reglages.choixImage !== "" ? vueImages : ({
                     accueil: vueAccueil, compte: vueCompte, wifi: vueWifi, bluetooth: vueBt, son: vueSon, ecrans: vueEcrans,
                     energie: vueEnergie, entrees: vueEntrees, notifications: vueNotifications, theme: vueTheme, accessibilite: vueAccessibilite,
-                    confidentialite: vueConfidentialite, applications: vueDefauts, agendas: vueAgendas, systeme: vueSysteme, imprimantes: vueImprimantes
+                    confidentialite: vueConfidentialite, applications: vueDefauts, agendas: vueAgendas, systeme: vueSysteme, imprimantes: vueImprimantes,
+                    fond: vueFond, hub: vueHub, telephone: vueTelephone, stockage: vueStockage, langue: vueLangue, maj: vueMaj
                 })[reglages.page] || vueAccueil
                 onLoaded: defile.contentY = 0
             }
@@ -634,7 +653,35 @@ Item {
         RubriqueAgendas { reglages: soi }
     }
 
-    // ===================== Système =====================
+    // ===================== Fond d'écran et ambiance, Hub et bureaux =====================
+    Component {
+        id: vueFond
+        RubriqueFond { reglages: soi }
+    }
+    Component {
+        id: vueHub
+        RubriqueHub { reglages: soi }
+    }
+
+    // ===================== Téléphone et sauvegarde =====================
+    Component {
+        id: vueTelephone
+        RubriqueTelephone { reglages: soi }
+    }
+
+    // ===================== Stockage, langue, mises à jour, à propos =====================
+    Component {
+        id: vueStockage
+        RubriqueStockage { reglages: soi }
+    }
+    Component {
+        id: vueLangue
+        RubriqueLangue { reglages: soi }
+    }
+    Component {
+        id: vueMaj
+        RubriqueMaj { reglages: soi }
+    }
     Component {
         id: vueSysteme
         RubriqueSysteme { reglages: soi }

@@ -151,4 +151,46 @@ ColumnLayout {
         texte: Langue.t("Réglages avancés… (réseau caché, Wi-Fi d'entreprise, IP fixe)")
         onClic: reglages.terminal(Langue.t("Réseau"), ["nmtui"])
     }
+    // Réseau de confiance : les appareils du réseau local peuvent joindre ce PC
+    Carte {
+        id: carteConfiance
+        Layout.fillWidth: true
+        readonly property var conf: reglages.etat.confidentialite ? (reglages.etat.confidentialite.confiance || {}) : ({})
+        visible: conf.disponible === true
+        LigneInter {
+            titre: carteConfiance.conf.reseau ? Langue.t("Réseau de confiance : %1").arg(carteConfiance.conf.reseau) : Langue.t("Réseau de confiance")
+            aide: Langue.t("Les appareils de ce réseau peuvent joindre ce PC : enceintes Sonos, Chromecast, télés DLNA. À activer chez toi seulement, pas sur un réseau public ou d'établissement.")
+            enabled: !!carteConfiance.conf.reseau
+            actif: carteConfiance.conf.actif === true
+            onBascule: v => reglages.agir(["confidentialite", "confiance=" + (v ? 1 : 0)], () => reglages.lireEtat(), Langue.t("Changement refusé."))
+        }
+    }
+    // DNS : qui voit les sites que tu visites
+    Carte {
+        Layout.fillWidth: true
+        Etiquette { texte: Langue.t("Noms des sites (DNS)") }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Theme.discret
+            font.family: Theme.police
+            font.pixelSize: 12
+            text: Langue.t("Souple : chiffré vers Quad9 quand le réseau le permet, sinon en clair, Internet ne coupe jamais. Strict : toujours chiffré, mais plus rien ne marche si le réseau le bloque. Réseau : celui de la box ou du Wi-Fi, utile pour les Wi-Fi d'hôtel ou de gare à page de connexion.")
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            readonly property string mode: reglages.etat.confidentialite ? (reglages.etat.confidentialite.dns || "souple") : "souple"
+            Repeater {
+                model: [["souple", Langue.t("Souple")], ["strict", Langue.t("Strict")], ["reseau", Langue.t("Réseau")]]
+                delegate: Bouton {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    texte: modelData[1]
+                    plein: parent.mode === modelData[0]
+                    onClic: reglages.agir(["confidentialite", "dns=" + modelData[0]], () => reglages.lireEtat(), Langue.t("Changement refusé."))
+                }
+            }
+        }
+    }
 }

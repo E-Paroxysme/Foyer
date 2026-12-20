@@ -672,16 +672,23 @@ PanelWindow {
             ["ecrans", Langue.t("Écrans"), Langue.t("ecran ecrans luminosite affichage echelle videoprojecteur projecteur recopie resolution nocturne nuit lumiere bleue orientation taille zoom grossir agrandir")],
             ["energie", Langue.t("Énergie"), Langue.t("energie batterie veille verrouillage capot charge economie")],
             ["wifi", Langue.t("Mode avion"), Langue.t("avion mode avion")],
-            ["entrees", Langue.t("Souris et clavier"), Langue.t("souris clavier pave tactile touchpad pointeur defilement disposition azerty qwerty bepo")],
+            ["wifi", Langue.t("Réseau"), Langue.t("reseau internet dns quad9 reseau de confiance sonos chromecast")],
+            ["entrees", Langue.t("Souris et clavier"), Langue.t("souris clavier pave tactile touchpad pointeur defilement raccourcis repetition")],
             ["notifications", Langue.t("Notifications"), Langue.t("notifications ne pas deranger alertes")],
-            ["theme", Langue.t("Thème"), Langue.t("theme couleur couleurs accent transparence arrondi apparence fond ecran fond d'ecran image wallpaper ambiance ambiances barre")],
+            ["fond", Langue.t("Fond d'écran et ambiance"), Langue.t("fond ecran fond d'ecran image wallpaper ambiance ambiances barre couleurs du fond carrousel")],
+            ["theme", Langue.t("Apparence"), Langue.t("apparence theme couleur couleurs accent transparence arrondi animations econome")],
+            ["hub", Langue.t("Hub et bureaux"), Langue.t("hub disposition en-tete egaliseur bureaux tuiles flottantes fenetres")],
             ["accessibilite", Langue.t("Accessibilité"), Langue.t("accessibilite taille texte police grand animations contraste")],
             ["confidentialite", Langue.t("Confidentialité"), Langue.t("confidentialite vie privee fichiers recents corbeille presse-papier")],
-            ["applications", Langue.t("Applications"), Langue.t("applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique")],
+            ["applications", Langue.t("Applications"), Langue.t("applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique applis web whatsapp")],
             ["agendas", Langue.t("Agendas"), Langue.t("agenda agendas calendrier caldav ical")],
             ["imprimantes", Langue.t("Imprimantes"), Langue.t("imprimante imprimer scanner numeriser scan cups")],
-            ["systeme", Langue.t("Système"), Langue.t("systeme mise a jour version disque stockage a propos imprimante heure date instantane instantanes btrfs sauvegarde snapper restaurer")],
-            ["compte", Langue.t("Compte"), Langue.t("compte photo nom mot de passe utilisateur fond d'ecran avatar langue anglais english")],
+            ["telephone", Langue.t("Téléphone et sauvegarde"), Langue.t("telephone android kde connect sauvegarde deja dup cle usb")],
+            ["stockage", Langue.t("Stockage"), Langue.t("stockage disque espace place liberer nettoyer caches analyser trim ssd")],
+            ["langue", Langue.t("Langue, heure et clavier"), Langue.t("langue anglais english heure date fuseau disposition azerty qwerty bepo")],
+            ["maj", Langue.t("Mises à jour et restauration"), Langue.t("mise a jour version precedente instantane instantanes btrfs snapper restaurer secours demarrage")],
+            ["systeme", Langue.t("À propos"), Langue.t("a propos systeme ordinateur processeur memoire noyau verifier mesurer redemarrer hub")],
+            ["compte", Langue.t("Compte"), Langue.t("compte photo nom mot de passe utilisateur avatar ouverture de session connexion")],
             ["personnaliser", Langue.t("Personnaliser le hub"), Langue.t("personnaliser disposition hub en-tete egaliseur blocs")],
             ["applications-toutes", Langue.t("Toutes les applications"), Langue.t("toutes applications programmes logiciels liste")],
             ["logitheque", Langue.t("Logithèque"), Langue.t("logitheque installer installation logiciel application telecharger store magasin flathub aur jeux steam appimage")]
@@ -689,7 +696,7 @@ PanelWindow {
         let nbReglages = 0;
         for (const m of motsReglages) {
             if (nbReglages < 2 && (normaliser(m[1]).startsWith(q) || m[2].split(" ").some(w => q.length >= 3 && w.startsWith(q))))
-                res.push({ genre: "reglage", groupe: Langue.t("Réglages"), nom: m[1], detail: m[0] === "accueil" ? Langue.t("Tous les réglages") : (m[0] === "personnaliser" ? Langue.t("Disposition du hub") : Langue.t("Réglages › ") + m[1]), icone: "", trace: Icones.reglages[({ personnaliser: "theme", "applications-toutes": "applications", logitheque: "applications" })[m[0]] || m[0]] || Icones.reglages.systeme, valeur: m[0] }), nbReglages++;
+                res.push({ genre: "reglage", groupe: Langue.t("Réglages"), nom: m[1], detail: m[0] === "accueil" ? Langue.t("Tous les réglages") : (m[0] === "personnaliser" ? Langue.t("Disposition du hub") : Langue.t("Réglages › ") + m[1]), icone: "", trace: Icones.reglages[({ personnaliser: "hub", "applications-toutes": "applications", logitheque: "applications", systeme: "apropos" })[m[0]] || m[0]] || Icones.reglages.systeme, valeur: m[0] }), nbReglages++;
         }
 
         // Actions rapides : rester éveillé, enregistrer l'écran, projecteur, mise à jour…
@@ -911,7 +918,7 @@ PanelWindow {
                 return;
             }
             if (r.valeur === "stockage") {
-                ouvrirReglages("systeme");
+                ouvrirReglages("stockage");
                 return;
             }
             if (hub.pastille) {
@@ -991,16 +998,9 @@ PanelWindow {
         vue = "reglages";
         vueReglages.ouvrir(rubrique);
     }
-    // « personnaliser » : la disposition du hub, en bas de Réglages › Thème
+    // « personnaliser » : Réglages › Hub et bureaux
     function ouvrirPersonnaliser() {
-        ouvrirReglages("theme");
-        Qt.callLater(() => vueReglages.versLeBas());
-        attenteBas.restart();
-    }
-    Timer {
-        id: attenteBas
-        interval: Theme.duree + 300
-        onTriggered: vueReglages.versLeBas()
+        ouvrirReglages("hub");
     }
     function ouvrirCaracteres() {
         vue = "accueil";

@@ -55,64 +55,82 @@ ColumnLayout {
             onClicked: reglages.aller("compte", true)
         }
     }
-    GridLayout {
-        Layout.fillWidth: true
-        columns: 5
-        rowSpacing: 10
-        columnSpacing: 10
-        Repeater {
-            model: ["wifi", "bluetooth", "son", "ecrans", "energie", "entrees", "notifications", "theme", "accessibilite", "confidentialite", "applications", "agendas", "imprimantes", "systeme"]
-            delegate: Rectangle {
-                id: tuile
-                required property var modelData
+    // Blocs (Connexions, Appareils, Personnalisation, Vie privée et compte,
+    // Système) : un titre puis les rubriques, comme Android et macOS.
+    Repeater {
+        model: reglages.blocs
+        delegate: ColumnLayout {
+            id: bloc
+            required property var modelData
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            spacing: 8
+            Etiquette { texte: bloc.modelData.titre }
+            GridLayout {
                 Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                implicitHeight: 112
-                radius: Theme.arrondiCarte
-                color: zoneTuile.containsMouse ? Theme.carteChoisie : Theme.carte
-                border.width: 1
-                border.color: Theme.trait
-                // Pas de « y » ici : la grille place les tuiles, on décale seulement le dessin.
-                transform: Translate { y: zoneTuile.containsMouse ? -2 : 0 }
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 6
-                    Rectangle {
-                        implicitWidth: 34
-                        implicitHeight: 34
-                        radius: 11
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                        Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentTexte }
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
+                columns: 5
+                rowSpacing: 10
+                columnSpacing: 10
+                Repeater {
+                    model: bloc.modelData.rubriques
+                    delegate: Rectangle {
+                        id: tuile
+                        required property var modelData
                         Layout.fillWidth: true
-                        text: reglages.titres[tuile.modelData]
-                        color: Theme.texte
-                        font.family: Theme.police
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        lineHeight: 0.95
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: reglages.etatRubrique(tuile.modelData)
-                        color: Theme.discret
-                        font.family: Theme.police
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
+                        Layout.preferredWidth: 1
+                        implicitHeight: 112
+                        radius: Theme.arrondiCarte
+                        color: zoneTuile.containsMouse ? Theme.carteChoisie : Theme.carte
+                        border.width: 1
+                        border.color: Theme.trait
+                        // Pas de « y » ici : la grille place les tuiles, on décale seulement le dessin.
+                        transform: Translate { y: zoneTuile.containsMouse ? -2 : 0 }
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 6
+                            Rectangle {
+                                implicitWidth: 34
+                                implicitHeight: 34
+                                radius: 11
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentTexte }
+                            }
+                            Item { Layout.fillHeight: true }
+                            Text {
+                                Layout.fillWidth: true
+                                text: reglages.titres[tuile.modelData]
+                                color: Theme.texte
+                                font.family: Theme.police
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                lineHeight: 0.95
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: reglages.etatRubrique(tuile.modelData)
+                                color: Theme.discret
+                                font.family: Theme.police
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        MouseArea {
+                            id: zoneTuile
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: reglages.aller(tuile.modelData, true)
+                        }
                     }
                 }
-                MouseArea {
-                    id: zoneTuile
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: reglages.aller(tuile.modelData, true)
+                // Cases vides : les tuiles gardent la même largeur d'un bloc à l'autre
+                Repeater {
+                    model: (5 - bloc.modelData.rubriques.length % 5) % 5
+                    delegate: Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
                 }
             }
         }
