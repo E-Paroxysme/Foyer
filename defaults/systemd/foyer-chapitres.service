@@ -1,0 +1,8 @@
+# Géré par Foyer : nouveaux chapitres de tes séries (Scan-Manga).
+[Unit]
+Description=Foyer : nouveaux chapitres
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/foyer/bin/foyer-chapitres verifier

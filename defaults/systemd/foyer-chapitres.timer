@@ -1,0 +1,12 @@
+# Géré par Foyer. Activé seulement si tu actives « Nouveaux chapitres ».
+[Unit]
+Description=Foyer : nouveaux chapitres toutes les 30 minutes
+
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=30min
+# Un peu de hasard : pas une visite pile toutes les 30 minutes
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

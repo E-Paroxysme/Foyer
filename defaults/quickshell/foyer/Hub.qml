@@ -76,6 +76,8 @@ PanelWindow {
     readonly property bool deuxColonnes: (position === "large" || position === "store") && vue === "accueil"
     // Plus d'air en mode édition, pour les étiquettes des cadres
     readonly property int ecartModules: edition ? 30 : 18
+    // Nouveaux chapitres (bin/foyer-chapitres) : module « chapitres »
+    ChapitresDonnees { id: chapitres }
     property var modules: ({})               // cle → ModuleHub (inscrits au démarrage)
     property var geo: ({ places: {}, rangees: [], hauteur: 0 })
     property bool placementPrevu: false
@@ -1450,6 +1452,16 @@ PanelWindow {
                             cran: modRapides.cran
                             hauteurFond: modRapides.hauteurCase - modRapides.retrait
                             actif: hub.ouvertPose && modRapides.place
+                        }
+                    }
+                    ModuleHub {
+                        id: modChapitres
+                        cle: "chapitres"
+                        racine: hub
+                        ModChapitres {
+                            cran: modChapitres.cran
+                            hauteurFond: modChapitres.hauteurCase - modChapitres.retrait
+                            donnees: chapitres
                         }
                     }
                     ModuleHub {

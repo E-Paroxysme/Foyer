@@ -25,10 +25,11 @@ var CATALOGUE = {
     disque:      { nom: "DISQUE",       aide: "espace libre",              min: 160, variantes: ["une ligne", "bargraphe", "chaque disque"] },
     notes:       { nom: "NOTES",        aide: "pense-bête",                min: 170, variantes: ["quelques lignes", "notes", "grande page"] },
     mixeur:      { nom: "MIXEUR",       aide: "volume par appli",          min: 200, variantes: ["sortie et micro", "une ligne par appli", "grandes tranches"] },
-    rapides:     { nom: "RÉGLAGES RAPIDES", aide: "wi-fi, bluetooth, ne pas déranger", min: 240, variantes: ["icônes seules", "icône et nom", "icône, nom et état"] }
+    rapides:     { nom: "RÉGLAGES RAPIDES", aide: "wi-fi, bluetooth, ne pas déranger", min: 240, variantes: ["icônes seules", "icône et nom", "icône, nom et état"] },
+    chapitres:   { nom: "CHAPITRES",    aide: "nouveaux chapitres",        min: 220, variantes: ["une ligne", "trois vignettes", "liste"] }
 };
 var ORDRE = ["entete", "recherche", "touches", "cassette", "instruments", "bas", "bureaux", "fenetres",
-             "calendrier", "meteo", "radio", "disque", "notes", "mixeur", "rapides"];
+             "calendrier", "meteo", "radio", "disque", "notes", "mixeur", "rapides", "chapitres"];
 // Touches du module « atelier » : celles qu'on peut choisir, et celles d'origine.
 var ATELIER_TOUTES = ["mixeur", "radio", "calculatrice", "meteo", "envoi", "fenetres", "logitheque",
                       "applications", "capture", "calendrier", "reglages", "verrou", "clavier", "pressepapier"];
@@ -40,9 +41,9 @@ var MAX_PAR_LIGNE = 3;
 function parDefaut(retro) {
     if (retro)
         return { rangees: [["entete"], ["recherche"], ["touches"], ["cassette"], ["instruments"], ["bas"], ["bureaux"], ["fenetres"]],
-                 tiroir: ["calendrier", "meteo", "radio", "disque", "notes", "mixeur", "rapides"], tailles: {}, position: "centre" };
+                 tiroir: ["calendrier", "meteo", "radio", "disque", "notes", "mixeur", "rapides", "chapitres"], tailles: {}, position: "centre" };
     return { rangees: [["entete"], ["recherche"], ["touches"], ["cassette"], ["bureaux"], ["fenetres"]],
-             tiroir: ["meteo", "calendrier", "instruments", "bas", "radio", "disque", "notes", "mixeur", "rapides"], tailles: {}, position: "centre" };
+             tiroir: ["meteo", "calendrier", "instruments", "bas", "radio", "disque", "notes", "mixeur", "rapides", "chapitres"], tailles: {}, position: "centre" };
 }
 
 function copie(o) { return JSON.parse(JSON.stringify(o)); }

@@ -133,6 +133,13 @@ ShellRoot {
         }
     }
 
+    // --- Nouveaux chapitres posés sur le bureau (bin/foyer-chapitres) ------------
+    ChapitresDonnees { id: chapitres }
+    LazyLoader {
+        active: chapitres.reglages.actif === true && chapitres.reglages.carte !== false
+        BureauChapitres { donnees: chapitres }
+    }
+
     // --- Éléments de l'ambiance active (foyer-ambiance) ---------------------------
     // Fichiers .qml apportés par l'ambiance (barre en haut, widgets…), copiés à
     // côté des types de Foyer. Chacun est chargé à part : s'il contient une

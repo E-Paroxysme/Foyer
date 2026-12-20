@@ -280,6 +280,15 @@ thèmes d'Omarchy, le code d'une ambiance installée (éléments, `hyprland.lua`
 s'exécute qu'après `foyer ambiance autoriser <id>` (ou le bouton Autoriser) ;
 avant, elle s'applique sans lui.
 
+### Nouveaux chapitres
+
+Réglages › Hub et bureaux › Sur le bureau › « Nouveaux chapitres (Scan-Manga) » :
+une carte posée sur le bureau (sous les fenêtres) et un module « chapitres » pour
+le hub. Clic sur un chapitre : il s'ouvre et passe en lu (historique gardé) ;
+molette : la liste défile ; clic droit : coin de l'écran, séries suivies (un
+morceau du titre suffit), notifications, historique. Vérification toutes les
+30 minutes (`foyer-chapitres verifier`), sans dépendance.
+
 ## Mettre à jour
 
 ```

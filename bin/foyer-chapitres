@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Nouveaux chapitres (Scan-Manga) : carte posée sur le bureau,
+# module du hub, notifications. Sans dépendance : Python seul.
+#
+#   foyer-chapitres verifier            lit « Dernières sorties » (minuteur : 30 min)
+#   foyer-chapitres lire <id>           ouvre le chapitre et le marque lu (historique)
+#   foyer-chapitres tout-lu             marque tout comme lu
+#   foyer-chapitres suivre <titre>      ajoute une série suivie
+#   foyer-chapitres retirer <titre>     retire une série suivie
+#   foyer-chapitres position <coin>     haut-gauche | haut-droite | bas-gauche | bas-droite
+#   foyer-chapitres carte oui|non       la carte sur le bureau
+#   foyer-chapitres notifier oui|non    les notifications
+#   foyer-chapitres activer oui|non     tout (minuteur compris)
+#   foyer-chapitres liste               ce que le site montre (pour vérifier)
+#
+# Réglages : ~/.config/foyer/chapitres.json ; données (sorties, lus, historique) :
+# ~/.local/share/foyer/chapitres.json, lues telles quelles par l'interface.
+#
+# Le site est lu par ses liens, pas par sa mise en page : chapitres
+# /lecture-en-ligne/<Série>-Chapitre-<N>-FR_<numéro>.html, séries /<numéro>/<Série>.html.
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+
+SITE = "https://www.scan-manga.com/"
+HOME = Path.home()
+REGLAGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "foyer/chapitres.json"
+DONNEES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "foyer/chapitres.json"
+MINUTEUR = "foyer-chapitres.timer"
+COINS = ("haut-gauche", "haut-droite", "bas-gauche", "bas-droite")
+GARDER_SORTIES, GARDER_HISTORIQUE, GARDER_IDS = 60, 500, 600
+
+RE_CHAPITRE = re.compile(r"/lecture-en-ligne/(?P<slug>.+?)-(?P<genre>Chapitre|Volume|One-shot)s?-?(?P<num>[\d.]*)[^/]*?_(?P<id>\d+)\.html$", re.I)
+RE_SERIE = re.compile(r"^(?:https?://www\.scan-manga\.com)?/\d+(?:-\d+)?/[^/]+\.html$")
+
+
+# --- Fichiers -------------------------------------------------------------------
+def lire(f, defaut):
+    try:
+        return json.loads(Path(f).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return defaut
+
+
+def ecrire(f, d):
+    f = Path(f)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(f)
+
+
+def reglages():
+    r = {"actif": False, "carte": True, "notifier": True, "position": "bas-droite", "series": []}
+    r.update(lire(REGLAGES, {}))
+    return r
+
+
+def donnees():
+    d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": ""}
+    d.update(lire(DONNEES, {}))
+    return d
+
+
+def ident(t):
+    return re.sub(r"[^a-z0-9]+", "", t.lower())
+
+
+def suivie(serie, series):
+    """Série suivie : chaque mot d'une entrée de la liste se retrouve dans son titre
+    (« baby feet » trouve « Everything Is Under the Baby's Feet ») ; sans liste : aucune."""
+    titre = ident(serie)
+    return any(mots and all(m in titre for m in mots)
+               for mots in ([ident(m) for m in s.split() if ident(m)] for s in series))
+
+
+# --- Lecture du site --------------------------------------------------------------
+class Liens(HTMLParser):
+    """Tous les liens de la page, dans l'ordre, avec leur texte."""
+    def __init__(self):
+        super().__init__()
+        self.liens, self._href, self._texte = [], None, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._texte = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._texte.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.liens.append((self._href, " ".join("".join(self._texte).split())))
+            self._href = None
+
+
+def sorties(page):
+    p = Liens()
+    p.feed(page)
+    res, vus, serie = [], set(), ""
+    for href, texte in p.liens:
+        if not href:
+            continue
+        if RE_SERIE.match(href) and texte:
+            serie = texte
+            continue
+        m = RE_CHAPITRE.search(href)
+        if not m or m["id"] in vus:
+            continue
+        vus.add(m["id"])
+        slug = m["slug"].replace("-", " ")
+        titre = serie if serie and ident(serie) == ident(slug) else slug
+        libelle = texte if texte and texte.lower() != "lire" else f"{m['genre'].capitalize()} {m['num']}".strip()
+        res.append({"id": m["id"], "serie": titre, "chapitre": libelle,
+                    "url": href if href.startswith("http") else SITE.rstrip("/") + href})
+    return res
+
+
+def telecharger():
+    req = urllib.request.Request(SITE, headers={
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+        "Accept-Language": "fr-FR,fr;q=0.9"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def notifier(s):
+    # Clic sur « Lire » : le chapitre s'ouvre et passe en lu (en arrière-plan,
+    # pour ne pas bloquer en attendant le clic).
+    outil = str(Path(__file__).resolve())
+    subprocess.Popen(["sh", "-c", 'r=$(notify-send -a "Chapitres" -i emblem-documents -A lire=Lire "$1" "$2"); '
+                      '[ "$r" = lire ] && "$3" lire "$4"', "_", s["serie"], s["chapitre"], outil, s["id"]],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+# --- Commandes ----------------------------------------------------------------------
+def cmd_verifier(args):
+    r, d = reglages(), donnees()
+    try:
+        page = Path(args[args.index("--fichier") + 1]).read_text() if "--fichier" in args else telecharger()
+        tout = sorties(page)
+        if not tout:
+            raise ValueError("aucune sortie trouvée (page changée ou protection anti-robots)")
+    except Exception as e:          # site injoignable ou bloqué : on réessaiera au prochain passage
+        d["erreur"] = str(e)[:200]
+        d["verifie"] = int(time.time())
+        ecrire(DONNEES, d)
+        sys.exit("Scan-Manga : " + d["erreur"])
+    premier = not d["ids"]
+    deja = set(d["ids"])
+    maintenant = int(time.time())
+    nouvelles = [s for s in tout if s["id"] not in deja and suivie(s["serie"], r["series"])]
+    for s in reversed(nouvelles):          # du plus ancien au plus récent
+        s["vu"], s["lu"] = maintenant, 0
+        d["sorties"].insert(0, s)
+        if r["notifier"] and not premier:
+            notifier(s)
+    d["ids"] = ([s["id"] for s in tout] + d["ids"])[:GARDER_IDS]
+    d["recentes"] = tout          # la page entière : une série ajoutée ensuite y retrouve ses sorties
+    d["sorties"] = d["sorties"][:GARDER_SORTIES]
+    d["verifie"], d["erreur"] = maintenant, ""
+    ecrire(DONNEES, d)
+    if premier:
+        print(f"Premier passage : {len(nouvelles)} sorties de tes séries notées.")
+
+
+def cmd_lire(args):
+    if not args:
+        sys.exit("lire <id>")
+    d = donnees()
+    for s in d["sorties"]:
+        if s["id"] == args[0]:
+            subprocess.Popen(["xdg-open", s["url"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            if not s.get("lu"):
+                s["lu"] = int(time.time())
+                d["historique"] = ([dict(s)] + [h for h in d["historique"] if h["id"] != s["id"]])[:GARDER_HISTORIQUE]
+            ecrire(DONNEES, d)
+            return
+    for h in d["historique"]:          # relire depuis l'historique
+        if h["id"] == args[0]:
+            subprocess.Popen(["xdg-open", h["url"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+    sys.exit("Chapitre inconnu : " + args[0])
+
+
+def cmd_tout_lu(_args):
+    d = donnees()
+    maintenant = int(time.time())
+    for s in d["sorties"]:
+        if not s.get("lu"):
+            s["lu"] = maintenant
+            d["historique"].insert(0, dict(s))
+    d["historique"] = d["historique"][:GARDER_HISTORIQUE]
+    ecrire(DONNEES, d)
+
+
+def changer(cle, valeur):
+    r = reglages()
+    r[cle] = valeur
+    ecrire(REGLAGES, r)
+    return r
+
+
+def cmd_suivre(args):
+    titre = " ".join(args).strip()
+    if not titre:
+        sys.exit("suivre <titre>")
+    r = reglages()
+    if ident(titre) not in [ident(s) for s in r["series"]]:
+        r["series"].append(titre)
+    ecrire(REGLAGES, r)
+    # Ses sorties récentes déjà vues sur le site entrent dans la liste tout de suite
+    d = donnees()
+    connues = {x["id"] for x in d["sorties"]}
+    ajout = [dict(x, vu=int(time.time()), lu=0) for x in d.get("recentes", [])
+             if x["id"] not in connues and suivie(x["serie"], [titre])]
+    if ajout:
+        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
+        ecrire(DONNEES, d)
+
+
+def cmd_retirer(args):
+    titre = ident(" ".join(args))
+    r = reglages()
+    r["series"] = [s for s in r["series"] if ident(s) != titre]
+    ecrire(REGLAGES, r)
+    d = donnees()
+    d["sorties"] = [s for s in d["sorties"] if suivie(s["serie"], r["series"]) or s.get("lu")]
+    ecrire(DONNEES, d)
+
+
+def oui(args):
+    if not args or args[0] not in ("oui", "non"):
+        sys.exit("oui | non")
+    return args[0] == "oui"
+
+
+def cmd_position(args):
+    if not args or args[0] not in COINS:
+        sys.exit("position " + "|".join(COINS))
+    changer("position", args[0])
+
+
+def cmd_activer(args):
+    actif = oui(args)
+    changer("actif", actif)
+    subprocess.run(["systemctl", "--user", "enable" if actif else "disable", "--now", MINUTEUR],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_liste(_args):
+    r = reglages()
+    for s in sorties(telecharger()):
+        print(("★ " if suivie(s["serie"], r["series"]) else "  ") + f"{s['serie']} — {s['chapitre']}\n    {s['url']}")
+
+
+def main():
+    cmds = {"verifier": cmd_verifier, "lire": cmd_lire, "tout-lu": cmd_tout_lu, "suivre": cmd_suivre,
+            "retirer": cmd_retirer, "position": cmd_position, "activer": cmd_activer, "liste": cmd_liste,
+            "carte": lambda a: changer("carte", oui(a)), "notifier": lambda a: changer("notifier", oui(a))}
+    if len(sys.argv) < 2 or sys.argv[1] not in cmds:
+        sys.exit("Usage : foyer-chapitres " + " | ".join(cmds))
+    cmds[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

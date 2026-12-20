@@ -182,6 +182,13 @@ around the pointer, **end** presentation mode.
   own templates in `~/.config/foyer/modeles/` (or an ambience's `modeles/`) with a
   `cibles.json` mapping each template to a file under `~/.config`.
 
+### New chapters
+
+Settings › Hub and workspaces › On the desktop › "New chapters (Scan-Manga)": a
+card on the desktop (below windows) and a "chapters" hub module. Click a chapter
+to open it (it goes to the history); scroll to browse; right click for the
+corner, followed series, notifications and history.
+
 ## Updating and going back
 
 ```

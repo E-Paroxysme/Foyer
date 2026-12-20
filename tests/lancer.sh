@@ -51,6 +51,8 @@ verifier "raccourcis.py" python3 tests/raccourcis.py
 verifier "couleurs.py" python3 tests/couleurs.py
 verifier "palette.py" python3 tests/palette.py
 verifier "ambiances.py" python3 tests/ambiances.py
+verifier "modeles.py" python3 tests/modeles.py
+verifier "chapitres.py" python3 tests/chapitres.py
 
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
