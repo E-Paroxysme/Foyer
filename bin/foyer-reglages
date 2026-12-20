@@ -1151,6 +1151,48 @@ def cmd_stockage(_a):
     print(json.dumps(res, ensure_ascii=False))
 
 
+def cmd_apropos(_a):
+    """Réglages › À propos : ce qui décrit la machine (lu à l'ouverture de la page,
+    pas dans « etat » : lspci et hyprctl ralentiraient l'ouverture des Réglages)."""
+    res = {"nom": os.uname().nodename, "cartes": [], "ecrans": [], "systeme": "Linux"}
+    try:
+        for ligne in Path("/etc/os-release").read_text().splitlines():
+            if ligne.startswith("PRETTY_NAME="):
+                res["systeme"] = ligne.split("=", 1)[1].strip('"')
+    except OSError:
+        pass
+    # Cartes graphiques : « VGA compatible controller: Intel … [UHD Graphics 630] »
+    for ligne in sortie(["lspci"], 4).splitlines():
+        if re.search(r"VGA|3D controller|Display controller", ligne):
+            nom = ligne.split(": ", 1)[-1]
+            crochets = re.findall(r"\[([^\]]+)\]", nom)
+            marque = {"Advanced": "AMD"}.get(nom.split()[0], nom.split()[0]) if nom else ""
+            res["cartes"].append((marque + " " + crochets[-1]) if crochets else re.sub(r"\s*\(rev [^)]*\)", "", nom))
+    try:
+        for m in json.loads(sortie(["hyprctl", "monitors", "-j"], 3) or "[]"):
+            res["ecrans"].append(f"{m.get('width')} × {m.get('height')} à {round(m.get('refreshRate', 0))} Hz")
+    except ValueError:
+        pass
+    try:
+        res["hyprland"] = json.loads(sortie(["hyprctl", "version", "-j"], 3) or "{}").get("tag", "").lstrip("v")
+    except ValueError:
+        res["hyprland"] = ""
+    res["quickshell"] = (re.findall(r"\d+\.\d+(?:\.\d+)?", sortie(["qs", "--version"], 3)) or [""])[0]
+    try:
+        res["allume"] = int(float(Path("/proc/uptime").read_text().split()[0]))
+    except (OSError, ValueError):
+        res["allume"] = 0
+    print(json.dumps(res, ensure_ascii=False))
+
+
+def cmd_nom_pc(a):
+    """Renomme l'ordinateur (nom vu sur le réseau, par KDE Connect…)."""
+    nom = (a.args[0] if a.args else "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", nom):
+        sys.exit("Nom refusé : lettres sans accent, chiffres et tirets, 63 au plus.")
+    sys.exit(lancer(["pkexec", "hostnamectl", "set-hostname", nom], 60))
+
+
 def cmd_nettoyer(_a):
     """Vide les caches qui se reconstruisent seuls (miniatures, paquets téléchargés)."""
     shutil.rmtree(HOME / ".cache/thumbnails", ignore_errors=True)
@@ -1358,7 +1400,79 @@ def cmd_notifications(a):
             n["duree"] = int(val)
         elif cle == "rappel" and val in ("0", "5", "10", "15", "30"):
             n["rappel"] = int(val)
+        elif cle == "appli":
+            # appli=<nom>=normales|discretes|bloquees (le nom peut contenir « = »)
+            nom, _, mode = val.rpartition("=")
+            applis = n.setdefault("applis", {})
+            if nom and mode == "normales":
+                applis.pop(nom, None)
+            elif nom and mode in ("discretes", "bloquees"):
+                applis[nom] = mode
     ecrire(r)
+
+
+# --- Raccourcis changés (Réglages › Souris et clavier) ------------------------------
+RACC_PERSO = FOYER / "raccourcis-perso.json"
+RACC_LUA = HOME / ".config/hypr/raccourcis-perso.lua"
+RACC_FORME = re.compile(r"((SUPER|CTRL|ALT|SHIFT) \+ ){0,4}[A-Za-z0-9_:]{1,24}")
+# Pas modifiables d'ici : Super seul (hub), la dictée (appui et relâchement liés),
+# les clics de souris et les groupes (flèches, 1 à 9).
+RACC_FIGES = {"SUPER + SUPER_L", "CTRL + SPACE", "SPACE"}
+
+
+def binds_lua():
+    lua = (FOYER_DIR / "defaults/hypr/raccourcis.lua").read_text(encoding="utf-8")
+    return re.findall(r'hl\.bind\("([^"]+)"', lua)
+
+
+def cmd_raccourci(a):
+    """raccourci <combinaison d'origine> <nouvelle combinaison | origine>"""
+    if len(a.args) != 2:
+        sys.exit("raccourci <origine> <nouvelle>")
+    origine, nouveau = (" ".join(x.split()) for x in a.args)
+    tous = binds_lua()
+    if origine not in tous or origine in RACC_FIGES or "mouse" in origine:
+        sys.exit("Ce raccourci ne se change pas ici.")
+    if not RACC_FORME.fullmatch(nouveau):
+        sys.exit("Combinaison illisible : " + nouveau)
+    try:
+        perso = json.loads(RACC_PERSO.read_text())
+    except (OSError, ValueError):
+        perso = {}
+    effectifs = {perso.get(b, b): b for b in tous if b != origine}
+    if nouveau != origine and nouveau.upper() in {k.upper() for k in effectifs}:
+        occupe = next(v for k, v in effectifs.items() if k.upper() == nouveau.upper())
+        noms = {r.get("bind"): r["action"] for g in json.loads((FOYER_DIR / "defaults/foyer/raccourcis.json").read_text())["groupes"] for r in g["raccourcis"]}
+        sys.exit("Déjà pris par : " + noms.get(occupe, occupe))
+    if nouveau == origine:
+        perso.pop(origine, None)
+    else:
+        perso[origine] = nouveau
+    RACC_PERSO.write_text(json.dumps(perso, ensure_ascii=False, indent=1) + "\n")
+    # Lu par raccourcis.lua (les combinaisons ont la forme vérifiée plus haut)
+    RACC_LUA.parent.mkdir(parents=True, exist_ok=True)
+    RACC_LUA.write_text("-- Géré par Foyer (Réglages › Souris et clavier) : raccourcis changés.\nreturn {\n"
+                        + "".join(f'\t["{k}"] = "{v}",\n' for k, v in sorted(perso.items())) + "}\n")
+    lancer(["hyprctl", "reload"], 10)
+
+
+NOTIF_APPLIS = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/notif-applis.json"
+
+
+def cmd_notif_vue(a):
+    """Retient qu'une appli a envoyé une notification (liste de Réglages ›
+    Notifications › Par application). Appelé par la pastille, une fois par appli."""
+    if not a.args or not a.args[0].strip():
+        return
+    try:
+        vues = json.loads(NOTIF_APPLIS.read_text())
+    except (OSError, ValueError):
+        vues = {}
+    vues[a.args[0]] = {"icone": a.args[1] if len(a.args) > 1 else "", "vu": int(__import__("time").time())}
+    NOTIF_APPLIS.parent.mkdir(parents=True, exist_ok=True)
+    tmp = NOTIF_APPLIS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(vues, ensure_ascii=False, indent=1))
+    tmp.replace(NOTIF_APPLIS)
 
 
 # --- Recherche dans le contenu des documents (ripgrep-all) ---------------------------
@@ -1418,7 +1532,7 @@ def main():
         "nuit": cmd_nuit, "demarrage": cmd_demarrage, "energie-etat": cmd_energie_etat, "capot": cmd_capot,
         "limite-charge": cmd_limite_charge, "session": cmd_session, "rapides": cmd_rapides, "instantanes": cmd_instantanes, "disposition": cmd_disposition,
         "desinstaller": cmd_desinstaller, "projection": cmd_projection, "maj-dispo": cmd_maj_dispo,
-        "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
+        "stockage": cmd_stockage, "nettoyer": cmd_nettoyer, "apropos": cmd_apropos, "nom-pc": cmd_nom_pc, "notif-vue": cmd_notif_vue, "raccourci": cmd_raccourci, "meteo": cmd_meteo, "meteo-lieu": cmd_meteo_lieu,
         "disques": cmd_disques, "ejecter": cmd_ejecter, "imprimantes": cmd_imprimantes, "imprimante": cmd_imprimante,
         "sons": cmd_sons, "notifications": cmd_notifications, "contenu": cmd_contenu, "langue": cmd_langue,
     }

@@ -120,6 +120,7 @@ Item {
         if (p === "applications") lireDemarrage();
         if (p === "maj") lireInstantanes();
         if (p === "stockage") lireStockage();
+        if (p === "systeme") pApropos.lancer();
         if (p === "imprimantes") lireImpression();
         if (p === "agendas") lireAgendas();
     }
@@ -184,6 +185,27 @@ Item {
         commande: [reglages.outil, "luminosite"]
         onResultat: d => { reglages.lum = d.valeur; reglages.lumDispo = d.disponible; reglages.screenpad = d.screenpad === undefined ? -1 : d.screenpad; }
     }
+    // Raccourcis changés (foyer-reglages raccourci) : { "SUPER + W": "SUPER + G" }
+    property var raccourcisPerso: ({})
+    FileView {
+        path: reglages.home + "/.config/foyer/raccourcis-perso.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { reglages.raccourcisPerso = JSON.parse(text()); } catch (e) { reglages.raccourcisPerso = {}; } }
+        onLoadFailed: reglages.raccourcisPerso = {}
+    }
+    // Combinaison Hyprland → texte lisible (« SUPER + SHIFT + T » → « Super + Maj + T »)
+    function touchesLisibles(bind) {
+        const noms = { SUPER: "Super", CTRL: "Ctrl", ALT: "Alt", SHIFT: Langue.t("Maj"), SPACE: Langue.t("Espace"), RETURN: Langue.t("Entrée"),
+                       TAB: "Tab", Escape: Langue.t("Échap"), Delete: Langue.t("Suppr"), BackSpace: Langue.t("Retour arrière"), Print: Langue.t("Impr. écran"),
+                       left: "←", right: "→", up: "↑", down: "↓", period: ".", comma: ",", semicolon: ";", colon: ":", exclam: "!",
+                       minus: "-", plus: "+", equal: "=", slash: "/", asterisk: "*", "code:49": "²" };
+        return String(bind).split(" + ").map(p => noms[p] || p).join(" + ");
+    }
+    // À propos : nom de l'ordinateur, cartes graphiques, écrans, versions
+    property var apropos: ({})
+    Commande { id: pApropos; nom: "réglages : à propos"; commande: [reglages.outil, "apropos"]; onResultat: d => reglages.apropos = d }
     Commande { id: pWeb; nom: "réglages : applis web"; commande: [reglages.outilWeb, "liste"]; onResultat: d => reglages.webapps = d }
     Commande { id: pModelesWeb; nom: "réglages : modèles d'applis web"; commande: [reglages.outilWeb, "modeles"]; onResultat: d => reglages.modelesWeb = d }
     Commande { id: pImages; nom: "réglages : fonds d'écran"; commande: [reglages.outil, "images"]; onResultat: d => reglages.images = d }
@@ -223,6 +245,8 @@ Item {
     Process {
         id: pAction
         stdinEnabled: true
+        // erreur: "stderr" : le message d'erreur est celui de la commande elle-même
+        stderr: StdioCollector { id: erreurAction }
         onStarted: {
             if (reglages.courante && reglages.courante.entree !== undefined)
                 write(reglages.courante.entree + "\n");
@@ -231,7 +255,7 @@ Item {
             const t = reglages.courante;
             reglages.courante = null;
             if (t) {
-                if (code !== 0 && t.erreur) reglages.message = t.erreur;
+                if (code !== 0 && t.erreur) reglages.message = t.erreur === "stderr" ? (erreurAction.text.trim().split("\n").pop() || Langue.t("Échec.")) : t.erreur;
                 if (t.apres) t.apres(code);
             }
             reglages.suivante();

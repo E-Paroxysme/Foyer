@@ -11,6 +11,7 @@ import Quickshell.Services.UPower
 import "Icones.js" as Icones
 
 ColumnLayout {
+    id: rubEntrees
     required property var reglages
     spacing: 12
     Carte {
@@ -64,32 +65,68 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Repeater {
                     model: parent.parent.parent.modelData.raccourcis
-                    delegate: RowLayout {
+                    // Un raccourci : clic pour le changer (sauf Super seul, la dictée,
+                    // la souris et les groupes « flèches », « 1 … 0 », « B / F »)
+                    delegate: ColumnLayout {
+                        id: ligneR
                         required property var modelData
                         Layout.fillWidth: true
-                        spacing: 12
-                        Text {
+                        spacing: 6
+                        property bool edition: false
+                        readonly property string bind: modelData.bind || ""
+                        readonly property bool modifiable: bind !== "" && ["SUPER + SUPER_L", "CTRL + SPACE"].indexOf(bind) < 0
+                                                           && bind.indexOf("mouse") < 0 && !/[\/…]|flèches/.test(modelData.touches)
+                        readonly property string actuelle: (reglages.raccourcisPerso || {})[bind] || bind
+                        readonly property bool change: actuelle !== bind
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: Langue.t(modelData.action)
-                            color: Theme.texte
-                            font.family: Theme.police
-                            font.pixelSize: 13
-                            wrapMode: Text.Wrap
-                        }
-                        Rectangle {
-                            implicitWidth: touchesTxt.implicitWidth + 14
-                            implicitHeight: 24
-                            radius: 6
-                            color: Theme.voile(0.06)
-                            border.width: 1
-                            border.color: Theme.trait
+                            spacing: 12
                             Text {
-                                id: touchesTxt
-                                anchors.centerIn: parent
-                                text: Langue.t(parent.parent.modelData.touches)
+                                Layout.fillWidth: true
+                                text: Langue.t(ligneR.modelData.action)
                                 color: Theme.texte
-                                font.family: Theme.policeMono
-                                font.pixelSize: 12
+                                font.family: Theme.police
+                                font.pixelSize: 13
+                                wrapMode: Text.Wrap
+                            }
+                            Rectangle {
+                                implicitWidth: touchesTxt.implicitWidth + 14
+                                implicitHeight: 24
+                                radius: 6
+                                color: zoneR.containsMouse && ligneR.modifiable ? Theme.carteChoisie : Theme.voile(0.06)
+                                border.width: 1
+                                border.color: ligneR.change ? Theme.accent : Theme.trait
+                                Text {
+                                    id: touchesTxt
+                                    anchors.centerIn: parent
+                                    text: ligneR.change ? reglages.touchesLisibles(ligneR.actuelle) : Langue.t(ligneR.modelData.touches)
+                                    color: ligneR.change ? Theme.accentTexte : Theme.texte
+                                    font.family: Theme.policeMono
+                                    font.pixelSize: 12
+                                }
+                                MouseArea {
+                                    id: zoneR
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: ligneR.modifiable
+                                    cursorShape: ligneR.modifiable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: ligneR.edition = !ligneR.edition
+                                }
+                                InfoBulle {
+                                    visible: zoneR.containsMouse && ligneR.modifiable && !ligneR.edition
+                                    text: Langue.t("Changer ce raccourci")
+                                }
+                            }
+                        }
+                        Loader {
+                            Layout.fillWidth: true
+                            active: ligneR.edition
+                            visible: active
+                            sourceComponent: EditeurRaccourci {
+                                reglages: rubEntrees.reglages
+                                origine: ligneR.bind
+                                actuelle: ligneR.actuelle
+                                onFini: ligneR.edition = false
                             }
                         }
                     }

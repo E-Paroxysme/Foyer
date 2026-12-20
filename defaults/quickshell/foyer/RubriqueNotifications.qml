@@ -45,4 +45,43 @@ ColumnLayout {
             onChoisi: v => reglages.agir(["notifications", "rappel=" + v], () => reglages.lireEtat())
         }
     }
+    // Par application : chaque appli qui a déjà envoyé une notification
+    property var applis: []
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/foyer/notif-applis.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const v = JSON.parse(text());
+                applis = Object.keys(v).sort((x, y) => (v[y].vu || 0) - (v[x].vu || 0));
+            } catch (e) {
+                applis = [];
+            }
+        }
+    }
+    Etiquette { texte: Langue.t("Par application"); Layout.topMargin: 6 }
+    Carte {
+        Layout.fillWidth: true
+        Text {
+            Layout.fillWidth: true
+            text: applis.length === 0 ? Langue.t("Les applis apparaissent ici dès leur première notification.")
+                                      : Langue.t("Discrètes : dans l'historique, sans s'afficher ni sonner. Bloquées : jetées.")
+            wrapMode: Text.WordWrap
+            color: Theme.discret
+            font.family: Theme.police
+            font.pixelSize: 12
+        }
+        Repeater {
+            model: applis
+            delegate: LigneSegments {
+                required property string modelData
+                titre: modelData
+                choix: [{ nom: Langue.t("Normales"), valeur: "normales" }, { nom: Langue.t("Discrètes"), valeur: "discretes" }, { nom: Langue.t("Bloquées"), valeur: "bloquees" }]
+                valeur: (reglages.r("notifications.applis", {}) || {})[modelData] || "normales"
+                onChoisi: v => reglages.agir(["notifications", "appli=" + modelData + "=" + v], () => reglages.lireEtat())
+            }
+        }
+    }
 }

@@ -1,6 +1,20 @@
 -- Géré par Foyer. Raccourcis de base (clavier AZERTY).
 -- Ajoute ou remplace des raccourcis dans ~/.config/foyer/perso.lua.
 
+-- Raccourcis changés dans Réglages › Souris et clavier : table { ["SUPER + W"] =
+-- "SUPER + G" } écrite par « foyer-reglages raccourci » dans
+-- ~/.config/hypr/raccourcis-perso.lua. Pendant ce fichier, hl.bind passe par
+-- elle (rétabli tout en bas) ; une combinaison absente garde celle d'origine.
+local hl_bind = hl.bind
+do
+	local ok, perso = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/raccourcis-perso.lua")
+	if ok and type(perso) == "table" then
+		hl.bind = function(touches, ...)
+			return hl_bind(perso[touches] or touches, ...)
+		end
+	end
+end
+
 -- Lancements : bin/foyer-lancer (uwsm-app si son démon répond, sinon uwsm app)
 local lancer = os.getenv("HOME") .. "/.local/share/foyer/bin/foyer-lancer"
 local terminal = lancer .. " -- foot"
@@ -202,3 +216,6 @@ pcall(hl.window_rule, {
 	pin = true,
 	stay_focused = true,
 })
+
+-- Fin des raccourcis de Foyer : hl.bind redevient celui d'Hyprland.
+hl.bind = hl_bind

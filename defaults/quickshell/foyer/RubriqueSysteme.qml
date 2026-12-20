@@ -11,15 +11,69 @@ import Quickshell.Services.UPower
 import "Icones.js" as Icones
 
 ColumnLayout {
+    id: apropos
     required property var reglages
     spacing: 10
+    readonly property var p: reglages.etat.pc || {}
+    readonly property var a: reglages.apropos || {}
+    function duree(s) {
+        const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+        return (j > 0 ? j + Langue.t(" j ") : "") + (j > 0 || h > 0 ? h + Langue.t(" h ") : "") + m + Langue.t(" min");
+    }
+    // Lignes de la fiche : [titre, valeur] ; aussi copiées d'un bloc (pour demander de l'aide)
+    readonly property var lignes: [
+        [Langue.t("Ordinateur"), ((p.fabricant || "") + " " + (p.modele || "")).trim() || "—"],
+        [Langue.t("Processeur"), p.processeur || "—"],
+        [Langue.t("Mémoire"), reglages.octets(p.memoire)],
+        [Langue.t("Graphismes"), (a.cartes || []).join(" + ") || "—"],
+        [Langue.t("Stockage"), reglages.etat.disque ? reglages.octets(reglages.etat.disque.total) : "—"],
+        [Langue.t("Écrans"), (a.ecrans || []).join(", ") || "—"],
+        [Langue.t("Système"), (a.systeme || "Linux") + " · Foyer " + (reglages.etat.foyer ? reglages.etat.foyer.version : "")],
+        [Langue.t("Noyau Linux"), p.noyau || "—"],
+        [Langue.t("Hyprland · Quickshell"), (a.hyprland || "?") + " · " + (a.quickshell || "?")],
+        [Langue.t("Allumé depuis"), a.allume ? duree(a.allume) : "—"]
+    ]
+    Timer { id: pAproposRelire; interval: 500; onTriggered: reglages.aller("systeme", false) }
+    // Nom de l'ordinateur : vu sur le réseau, par le téléphone (KDE Connect)…
     Carte {
         Layout.fillWidth: true
-        Ligne {
-            titre: "Foyer " + (reglages.etat.foyer ? reglages.etat.foyer.version : "")
-            valeur: Langue.t("Mises à jour et retour en arrière")
-            bouton: Langue.t("Ouvrir")
-            onAction: reglages.aller("maj", true)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text { text: apropos.a.nom || "…"; color: Theme.texte; font.family: Theme.police; font.pixelSize: 18; font.weight: Font.DemiBold }
+                Text { text: Langue.t("Nom de l'ordinateur, vu sur le réseau et par ton téléphone"); color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
+            }
+            Bouton { texte: Langue.t("Renommer…"); onClic: champNom.visible = !champNom.visible }
+        }
+        RowLayout {
+            id: champNom
+            visible: false
+            Layout.fillWidth: true
+            spacing: 8
+            ChampWeb {
+                id: nouveauNom
+                Layout.fillWidth: true
+                indication: Langue.t("Lettres sans accent, chiffres, tirets")
+                onAccepted: renommer.clic()
+            }
+            Bouton {
+                id: renommer
+                texte: Langue.t("Renommer")
+                plein: true
+                onClic: {
+                    const n = nouveauNom.text.trim();
+                    if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/.test(n)) {
+                        reglages.message = Langue.t("Nom refusé : lettres sans accent, chiffres et tirets.");
+                        return;
+                    }
+                    champNom.visible = false;
+                    nouveauNom.text = "";
+                    reglages.agir(["nom-pc", n], () => pAproposRelire.restart(), Langue.t("Nom non changé."));
+                }
+            }
         }
     }
     GridLayout {
@@ -28,11 +82,7 @@ ColumnLayout {
         rowSpacing: 10
         columnSpacing: 10
         Repeater {
-            model: {
-                const p = reglages.etat.pc || {};
-                return [[Langue.t("Ordinateur"), ((p.fabricant || "") + " " + (p.modele || "")).trim() || "—"], [Langue.t("Processeur"), p.processeur || "—"],
-                        [Langue.t("Mémoire"), reglages.octets(p.memoire)], [Langue.t("Graphismes"), Theme.eco ? Langue.t("Profil économe") : Langue.t("Profil normal")], [Langue.t("Noyau Linux"), p.noyau || "—"]];
-            }
+            model: apropos.lignes
             delegate: Rectangle {
                 required property var modelData
                 Layout.fillWidth: true
@@ -47,6 +97,23 @@ ColumnLayout {
                     Text { text: parent.parent.modelData[0]; color: Theme.discret; font.family: Theme.police; font.pixelSize: 12 }
                     Text { width: parent.width; text: parent.parent.modelData[1]; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; elide: Text.ElideRight }
                 }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        Lien {
+            texte: Langue.t("Mises à jour et retour en arrière…")
+            onClic: reglages.aller("maj", true)
+        }
+        Item { Layout.fillWidth: true }
+        Bouton {
+            texte: Langue.t("Copier les informations")
+            onClic: {
+                const t = [apropos.a.nom || ""].concat(apropos.lignes.map(l => l[0] + " : " + l[1])).join("\n");
+                Quickshell.execDetached(["wl-copy", t]);
+                reglages.message = Langue.t("Informations copiées.");
             }
         }
     }

@@ -101,6 +101,20 @@ PanelWindow {
             inlineReplySupported: true
             persistenceSupported: true
             onNotification: n => {
+                // Réglage par appli (Réglages › Notifications) : bloquées = jetées,
+                // discrètes = dans l'historique sans s'afficher ni sonner.
+                const appli = n.appName || n.desktopEntry || "";
+                if (appli && !pastille.applisConnues[appli]) {
+                    const c = Object.assign({}, pastille.applisConnues);
+                    c[appli] = true;
+                    pastille.applisConnues = c;
+                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/foyer/bin/foyer-reglages", "notif-vue", appli, n.desktopEntry || ""]);
+                }
+                const regle = pastille.reglesApplis[appli] || "normales";
+                if (regle === "bloquees") {
+                    n.dismiss();
+                    return;
+                }
                 // Même message répété (même appli, même titre, même texte) :
                 // l'ancien disparaît, le nouveau porte « ×2 », « ×3 »…
                 const cleN = (n.appName || "") + "|" + (n.summary || "") + "|" + (n.body || "");
@@ -120,7 +134,7 @@ PanelWindow {
                 pastille.arrivees = a;
                 if (!pastille.historique)
                     pastille.nonLues++;
-                if (!pastille.silence || Number(n.urgency) === 2) {
+                if (regle !== "discretes" && (!pastille.silence || Number(n.urgency) === 2)) {
                     pastille.montrerNotif(n);
                     Sons.jouer(Number(n.urgency) === 2 ? "alerte" : "notification");
                 }
@@ -132,6 +146,21 @@ PanelWindow {
     readonly property var notifications: notificationsEssai || (chargeurServeur.item ? chargeurServeur.item.trackedNotifications.values.slice().reverse() : [])
 
     property var repetitions: ({})
+    // Réglages par appli (reglages.json › notifications.applis) et applis déjà vues
+    property var reglesApplis: ({})
+    property var applisConnues: ({})
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/foyer/notif-applis.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const c = {};
+                for (const k of Object.keys(JSON.parse(text())))
+                    c[k] = true;
+                pastille.applisConnues = c;
+            } catch (e) {}
+        }
+    }
 
     // Code de vérification (4 à 8 chiffres près de « code », « OTP »…) et lien
     function codeDe(n) {
@@ -197,6 +226,7 @@ PanelWindow {
             try {
                 const r = JSON.parse(text());
                 pastille.dureeChoisie = (r.notifications && r.notifications.duree) || 5;
+                pastille.reglesApplis = (r.notifications && r.notifications.applis) || {};
             } catch (e) {}
         }
     }
