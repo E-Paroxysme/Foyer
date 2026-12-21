@@ -115,7 +115,8 @@ PanelWindow {
                     width: listePlate.width
                     height: 46
                     radius: Theme.arrondiLigne
-                    color: zoneLigne.containsMouse ? Theme.voile(0.10) : (modelData.lu ? "transparent" : Theme.voile(0.06))
+                    readonly property bool neuf: !modelData.lu && !modelData.ancien
+                    color: zoneLigne.containsMouse ? Theme.voile(0.10) : (neuf ? Theme.voile(0.06) : "transparent")
                     Rectangle {
                         id: lettre
                         x: 8
@@ -129,11 +130,11 @@ PanelWindow {
                     Column {
                         anchors { left: lettre.right; leftMargin: 10; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
                         spacing: 1
-                        Text { width: parent.width; elide: Text.ElideRight; text: ligne.modelData.serie; color: Theme.texte; opacity: ligne.modelData.lu ? 0.6 : 1; font.family: Theme.police; font.pixelSize: 13; font.weight: ligne.modelData.lu ? Font.Normal : Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: ligne.modelData.serie; color: Theme.texte; opacity: ligne.modelData.lu ? 0.6 : 1; font.family: Theme.police; font.pixelSize: 13; font.weight: ligne.neuf ? Font.DemiBold : Font.Normal }
                         Text { width: parent.width; elide: Text.ElideRight; text: ligne.modelData.chapitre; color: Theme.discret; font.family: Theme.police; font.pixelSize: 11 }
                     }
                     Rectangle {
-                        visible: !ligne.modelData.lu
+                        visible: ligne.neuf
                         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         width: 7; height: 7; radius: 4
                         color: Theme.accent
@@ -150,6 +151,15 @@ PanelWindow {
                         }
                     }
                 }
+            }
+            // État du dernier passage : « Rien de neuf · vérifié à 10:50 »
+            Text {
+                Layout.fillWidth: true
+                text: carte.donnees.etat
+                color: Theme.discret
+                font.family: Theme.police
+                font.pixelSize: 11
+                elide: Text.ElideRight
             }
         }
     }
@@ -179,7 +189,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     color: carte.donnees.nouveaux > 0 ? Theme.ledVerte : Theme.ledEteinte
                 }
-                Text { text: Langue.t("CHAPITRES") + "  ·  SCAN-MANGA"; color: Theme.etiquette; font.family: Theme.police; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.8 }
+                Text { text: Langue.t("CHAPITRES") + "  ·  " + String(carte.donnees.etat).toUpperCase(); color: Theme.etiquette; font.family: Theme.police; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.4 }
             }
             // Afficheur jaune : le chapitre le plus récent non lu (sinon le dernier)
             Rectangle {
@@ -199,7 +209,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
-                        text: appareil.premier ? (appareil.premier.lu ? "" : Langue.t("NOUVEAU ▸ ")) + String(appareil.premier.serie).toUpperCase()
+                        text: appareil.premier ? (appareil.premier.lu || appareil.premier.ancien ? "" : Langue.t("NOUVEAU ▸ ")) + String(appareil.premier.serie).toUpperCase()
                                                : (carte.donnees.reglages.series.length ? Langue.t("RIEN DE NEUF") : Langue.t("CLIC DROIT : SÉRIES"))
                         color: Theme.encreAfficheur
                         font.family: Theme.policeAfficheur
@@ -250,7 +260,7 @@ PanelWindow {
                             Row {
                                 width: parent.width
                                 spacing: 6
-                                Text { text: billet.modelData.lu ? "○" : "●"; color: billet.modelData.lu ? Theme.ledEteinte : Theme.accent; font.family: Theme.policeMono; font.pixelSize: 11 }
+                                Text { text: billet.modelData.lu || billet.modelData.ancien ? "○" : "●"; color: billet.modelData.lu || billet.modelData.ancien ? Theme.ledEteinte : Theme.accent; font.family: Theme.policeMono; font.pixelSize: 11 }
                                 Text { width: parent.width - 18; elide: Text.ElideRight; text: String(billet.modelData.serie).toUpperCase(); color: Theme.encre; opacity: billet.modelData.lu ? 0.6 : 1; font.family: Theme.policeMono; font.pixelSize: 11; font.weight: Font.Medium }
                             }
                             Text { leftPadding: 17; text: String(billet.modelData.chapitre).replace("Chapitre", "ch."); color: Theme.etiquette; font.family: Theme.policeMono; font.pixelSize: 10 }
@@ -331,7 +341,14 @@ PanelWindow {
                     }
                 }
                 // Séries suivies
-                Text { text: Langue.t("Séries suivies (un morceau du titre suffit)"); color: Theme.paleModule; font.family: Theme.police; font.pixelSize: 11 }
+                Text {
+                    Layout.fillWidth: true
+                    text: Langue.t("Séries suivies : un morceau du titre suffit si la série passe sur la page d'accueil ; sinon colle le lien de sa page (scan-manga.com/1234/Titre.html).")
+                    wrapMode: Text.WordWrap
+                    color: Theme.paleModule
+                    font.family: Theme.police
+                    font.pixelSize: 11
+                }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6
@@ -339,7 +356,7 @@ PanelWindow {
                         model: carte.donnees.reglages.series
                         delegate: Pilule {
                             required property string modelData
-                            libelle: modelData + "  ✕"
+                            libelle: carte.donnees.titreSerie(modelData) + "  ✕"
                             onClic: carte.donnees.action(["retirer", modelData])
                         }
                     }
@@ -350,7 +367,7 @@ PanelWindow {
                     ChampWeb {
                         id: nouvelleSerie
                         Layout.fillWidth: true
-                        indication: Langue.t("One Piece, solo leveling…")
+                        indication: Langue.t("Titre, ou lien de la page de la série")
                         onAccepted: ajouter.clic()
                     }
                     Pilule {
@@ -371,13 +388,23 @@ PanelWindow {
                         onBascule: v => carte.donnees.action(["notifier", v ? "oui" : "non"])
                     }
                 }
-                // Historique des chapitres lus (clic : le relire)
-                Text { visible: carte.donnees.historique.length > 0; text: Langue.t("Déjà lus"); color: Theme.paleModule; font.family: Theme.police; font.pixelSize: 11 }
+                // Historique des chapitres lus, avec leur lien (clic : le relire)
+                Text { text: Langue.t("Historique de lecture"); color: Theme.paleModule; font.family: Theme.police; font.pixelSize: 11 }
+                Text {
+                    visible: carte.donnees.historique.length === 0
+                    Layout.fillWidth: true
+                    text: Langue.t("Vide pour l'instant : un chapitre ouvert d'ici y est noté, avec son lien.")
+                    wrapMode: Text.WordWrap
+                    color: Theme.encreModule
+                    opacity: 0.7
+                    font.family: Theme.police
+                    font.pixelSize: 12
+                }
                 ListView {
                     id: historique
                     visible: count > 0
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(count, 5) * 28
+                    Layout.preferredHeight: Math.min(count, 6) * 28
                     model: carte.donnees.historique
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -387,7 +414,7 @@ PanelWindow {
                         height: 28
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
-                        text: modelData.serie + " — " + modelData.chapitre + "  ·  " + new Date(modelData.lu * 1000).toLocaleDateString(Qt.locale(Langue.code === "en" ? "en_GB" : "fr_FR"), "d MMM")
+                        text: "↗  " + modelData.serie + " — " + modelData.chapitre + "  ·  " + new Date(modelData.lu * 1000).toLocaleDateString(Qt.locale(Langue.code === "en" ? "en_GB" : "fr_FR"), "d MMM")
                         color: zoneH.containsMouse ? Theme.accentTexte : Theme.encreModule
                         font.family: Theme.police
                         font.pixelSize: 12
@@ -398,9 +425,10 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 6
                     Pilule { visible: carte.donnees.nouveaux > 0; libelle: Langue.t("Tout marquer lu"); onClic: carte.donnees.action(["tout-lu"]) }
-                    Pilule { libelle: Langue.t("Vérifier maintenant"); onClic: carte.donnees.action(["verifier"]) }
+                    Pilule { libelle: carte.donnees.enCours ? Langue.t("Vérification…") : Langue.t("Vérifier maintenant"); onClic: if (!carte.donnees.enCours) carte.donnees.verifier() }
                     Pilule { libelle: Langue.t("Masquer la carte"); onClic: { carte.reglagesOuverts = false; carte.donnees.action(["carte", "non"]); } }
                 }
+                Text { text: carte.donnees.etat; color: Theme.paleModule; font.family: Theme.police; font.pixelSize: 11 }
                 Text {
                     visible: carte.donnees.erreur !== ""
                     Layout.fillWidth: true

@@ -1,1 +1,6 @@
 __pycache__/
+# Données personnelles rangées à côté de Foyer (~/.local/share/foyer) : jamais dans git
+/webapps/
+/agenda/
+/extensions/
+/chapitres.json

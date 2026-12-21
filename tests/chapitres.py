@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Nouveaux chapitres (bin/foyer-chapitres), sans réseau : lecture d'une page
-d'exemple (liens réels de Scan-Manga), séries suivies (mots dans le titre),
-premier passage silencieux, lecture → historique, retrait d'une série."""
+"""Nouveaux chapitres (bin/foyer-chapitres), sans réseau (pages d'exemple aux
+liens réels de Scan-Manga) : séries suivies par mots du titre ou par lien,
+derniers chapitres d'une série qu'on commence à suivre (« anciens », pas
+comptés comme nouveaux), page de série relue, lecture → historique, données
+hors du dépôt de Foyer, réglages."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
-PAGE = R / "tests/donnees/scan-manga.html"
 fautes = []
 with tempfile.TemporaryDirectory() as h:
+    pages = Path(h) / "pages"
+    pages.mkdir()
+    shutil.copy(R / "tests/donnees/scan-manga.html", pages / "accueil.html")
+    shutil.copy(R / "tests/donnees/scan-manga-serie.html", pages / "Girlfriend-Manual.html")
     os.makedirs(f"{h}/bin")
-    Path(f"{h}/bin/xdg-open").write_text("#!/bin/sh\necho \"$@\" >> \"$HOME/ouvert\"\n")
-    Path(f"{h}/bin/notify-send").write_text("#!/bin/sh\necho \"$@\" >> \"$HOME/notifs\"\n")
     for f in ("xdg-open", "notify-send"):
+        Path(f"{h}/bin/{f}").write_text(f"#!/bin/sh\necho \"$@\" >> \"$HOME/{f}\"\n")
         os.chmod(f"{h}/bin/{f}", 0o755)
     env = dict(os.environ, HOME=h, XDG_CONFIG_HOME=f"{h}/.config", XDG_DATA_HOME=f"{h}/.local/share",
-               PATH=f"{h}/bin:" + os.environ["PATH"])
+               XDG_STATE_HOME=f"{h}/.local/state", PATH=f"{h}/bin:" + os.environ["PATH"], FOYER_CHAPITRES_PAGES=str(pages))
 
     def ch(*a):
         p = subprocess.run([sys.executable, str(R / "bin/foyer-chapitres"), *a], env=env, capture_output=True, text=True)
@@ -28,31 +33,47 @@ with tempfile.TemporaryDirectory() as h:
         return p
 
     def donnees():
-        return json.loads(Path(f"{h}/.local/share/foyer/chapitres.json").read_text())
+        return json.loads(Path(f"{h}/.local/state/foyer/chapitres.json").read_text())
 
-    ch("verifier", "--fichier", str(PAGE))
-    if donnees()["sorties"]:
-        fautes.append("sans série suivie, des sorties ont été gardées")
-    if len(donnees().get("recentes", [])) != 3:
-        fautes.append("page d'exemple : 3 sorties attendues, %d lues" % len(donnees().get("recentes", [])))
-    ch("suivre", "baby feet")            # mots du titre, dans le désordre de la ponctuation
-    s = donnees()["sorties"]
-    if [x["serie"] for x in s] != ["Everything Is Under the Baby's Feet"] or s[0]["chapitre"] != "Chapitres 58 à 61":
-        fautes.append("suivre : sortie récente non retrouvée " + repr([(x["serie"], x["chapitre"]) for x in s]))
-    ch("lire", s[0]["id"])
+    ch("verifier")
     d = donnees()
-    if not d["sorties"][0]["lu"] or len(d["historique"]) != 1:
-        fautes.append("lire : pas marqué lu ou pas dans l'historique")
-    if not Path(f"{h}/ouvert").exists():
-        fautes.append("lire : le chapitre ne s'ouvre pas")
-    if Path(f"{h}/notifs").exists():
-        fautes.append("premier passage : notification envoyée")
+    if d["sorties"] or len(d.get("recentes", [])) != 3:
+        fautes.append("premier passage : rien à garder sans série, 3 sorties lues sur l'accueil")
+    if not d["pages"].get("girlfriendmanual", "").endswith("/17303/Girlfriend-Manual.html"):
+        fautes.append("lien de la page d'une série non retenu depuis l'accueil")
+    # Suivre une série dont on connaît la page : ses 3 derniers chapitres, en « anciens »
+    ch("suivre", "girlfriend")
+    s = donnees()["sorties"]
+    if [x["chapitre"] for x in s] != ["Chapitre 24", "Chapitre 23", "Chapitre 22"] or not all(x.get("ancien") for x in s):
+        fautes.append("suivre : 3 derniers chapitres « anciens » attendus " + repr([(x["chapitre"], x.get("ancien")) for x in s]))
+    # Suivre par mots du titre, sans page connue : depuis les sorties récentes
+    ch("suivre", "baby feet")
+    s = donnees()["sorties"]
+    if not any(x["serie"] == "Everything Is Under the Baby's Feet" and x["chapitre"] == "Chapitres 58 à 61" for x in s):
+        fautes.append("suivre par mots : sortie récente non retrouvée")
+    # Nouveau chapitre sur la page de la série → nouveau (pas ancien) + notification
+    (pages / "Girlfriend-Manual.html").write_text((pages / "Girlfriend-Manual.html").read_text().replace(
+        "<ul>", '<ul><li><a href="https://www.scan-manga.com/lecture-en-ligne/Girlfriend-Manual-Chapitre-25-FR_597000.html">Chapitre 25</a></li>'))
+    ch("verifier", "--maintenant")
+    d = donnees()
+    neuf = [x for x in d["sorties"] if x["chapitre"] == "Chapitre 25"]
+    if not neuf or neuf[0].get("ancien") or d["trouvees"] != 1:
+        fautes.append("page de série relue : chapitre 25 attendu comme nouveau")
+    if not Path(f"{h}/notify-send").exists():
+        fautes.append("pas de notification pour le chapitre 25")
+    # Lire → historique, avec son lien
+    ch("lire", neuf[0]["id"] if neuf else "?")
+    d = donnees()
+    if not d["historique"] or d["historique"][0]["url"].split("_")[-1] != "597000.html":
+        fautes.append("lire : pas dans l'historique avec son lien")
+    if Path(f"{h}/.local/share/foyer/chapitres.json").exists():
+        fautes.append("données écrites dans ~/.local/share/foyer (le dépôt de Foyer)")
     ch("position", "haut-gauche")
-    ch("retirer", "baby feet")
+    ch("retirer", "girlfriend")
     r = json.loads(Path(f"{h}/.config/foyer/chapitres.json").read_text())
-    if r["series"] or r["position"] != "haut-gauche":
+    if r["series"] != ["baby feet"] or r["position"] != "haut-gauche":
         fautes.append("réglages : " + repr(r))
 if fautes:
     print("Chapitres :\n" + "\n".join("  " + f for f in fautes))
     sys.exit(1)
-print("Chapitres : page lue, séries suivies, lecture et historique, réglages.")
+print("Chapitres : accueil et pages de séries, anciens et nouveaux, historique, réglages.")

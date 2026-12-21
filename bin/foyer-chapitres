@@ -5,7 +5,7 @@
 #   foyer-chapitres verifier            lit « Dernières sorties » (minuteur : 30 min)
 #   foyer-chapitres lire <id>           ouvre le chapitre et le marque lu (historique)
 #   foyer-chapitres tout-lu             marque tout comme lu
-#   foyer-chapitres suivre <titre>      ajoute une série suivie
+#   foyer-chapitres suivre <titre|lien>  ajoute une série (titre, ou lien de sa page sur le site)
 #   foyer-chapitres retirer <titre>     retire une série suivie
 #   foyer-chapitres position <coin>     haut-gauche | haut-droite | bas-gauche | bas-droite
 #   foyer-chapitres carte oui|non       la carte sur le bureau
@@ -14,7 +14,10 @@
 #   foyer-chapitres liste               ce que le site montre (pour vérifier)
 #
 # Réglages : ~/.config/foyer/chapitres.json ; données (sorties, lus, historique) :
-# ~/.local/share/foyer/chapitres.json, lues telles quelles par l'interface.
+# ~/.local/state/foyer/chapitres.json, lues telles quelles par l'interface.
+# Sources : la page d'accueil (« Dernières sorties », toutes les 30 min) et la
+# page de chaque série suivie dont on connaît le lien (toutes les 6 h) : elle
+# liste tous ses chapitres, du plus récent au plus ancien.
 #
 # Le site est lu par ses liens, pas par sa mise en page : chapitres
 # /lecture-en-ligne/<Série>-Chapitre-<N>-FR_<numéro>.html, séries /<numéro>/<Série>.html.
@@ -31,7 +34,11 @@ from pathlib import Path
 SITE = "https://www.scan-manga.com/"
 HOME = Path.home()
 REGLAGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "foyer/chapitres.json"
-DONNEES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "foyer/chapitres.json"
+# Données dans ~/.local/state (pas dans ~/.local/share/foyer, qui est le dépôt git de Foyer)
+DONNEES = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/chapitres.json"
+ANCIENNES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "foyer/chapitres.json"
+PAGE_SERIE_TOUS_LES = 6 * 3600     # page d'une série relue au plus toutes les 6 h
+PAR_SERIE = 3                      # derniers chapitres montrés quand on commence à suivre
 MINUTEUR = "foyer-chapitres.timer"
 COINS = ("haut-gauche", "haut-droite", "bas-gauche", "bas-droite")
 GARDER_SORTIES, GARDER_HISTORIQUE, GARDER_IDS = 60, 500, 600
@@ -63,21 +70,41 @@ def reglages():
 
 
 def donnees():
-    d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": ""}
+    if not DONNEES.exists() and ANCIENNES.exists():          # ancien emplacement
+        DONNEES.parent.mkdir(parents=True, exist_ok=True)
+        ANCIENNES.replace(DONNEES)
+    d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": "", "trouvees": 0,
+         "pages": {}, "pages_vues": {}}
     d.update(lire(DONNEES, {}))
     return d
+
+
+def titre_de(entree):
+    """Une entrée de la liste des séries : un titre, ou le lien de sa page."""
+    m = RE_SERIE.match(entree)
+    return entree if not m else entree.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html").replace("-", " ")
+
+
+def lien_de(entree, d):
+    """Lien de la page de la série : donné, ou retenu depuis la page d'accueil."""
+    if RE_SERIE.match(entree):
+        return entree if entree.startswith("http") else SITE.rstrip("/") + entree
+    return d["pages"].get(ident(entree)) or next((u for t, u in d["pages"].items() if suivie_titre(t, entree)), None)
 
 
 def ident(t):
     return re.sub(r"[^a-z0-9]+", "", t.lower())
 
 
+def suivie_titre(titre_id, entree):
+    mots = [ident(m) for m in titre_de(entree).split() if ident(m)]
+    return bool(mots) and all(m in titre_id for m in mots)
+
+
 def suivie(serie, series):
     """Série suivie : chaque mot d'une entrée de la liste se retrouve dans son titre
     (« baby feet » trouve « Everything Is Under the Baby's Feet ») ; sans liste : aucune."""
-    titre = ident(serie)
-    return any(mots and all(m in titre for m in mots)
-               for mots in ([ident(m) for m in s.split() if ident(m)] for s in series))
+    return any(suivie_titre(ident(serie), e) for e in series)
 
 
 # --- Lecture du site --------------------------------------------------------------
@@ -104,12 +131,12 @@ class Liens(HTMLParser):
 def sorties(page):
     p = Liens()
     p.feed(page)
-    res, vus, serie = [], set(), ""
+    res, vus, serie, lien = [], set(), "", ""
     for href, texte in p.liens:
         if not href:
             continue
         if RE_SERIE.match(href) and texte:
-            serie = texte
+            serie, lien = texte, href
             continue
         m = RE_CHAPITRE.search(href)
         if not m or m["id"] in vus:
@@ -119,16 +146,50 @@ def sorties(page):
         titre = serie if serie and ident(serie) == ident(slug) else slug
         libelle = texte if texte and texte.lower() != "lire" else f"{m['genre'].capitalize()} {m['num']}".strip()
         res.append({"id": m["id"], "serie": titre, "chapitre": libelle,
-                    "url": href if href.startswith("http") else SITE.rstrip("/") + href})
+                    "url": href if href.startswith("http") else SITE.rstrip("/") + href,
+                    "page": (lien if lien.startswith("http") else SITE.rstrip("/") + lien) if titre == serie and lien else ""})
     return res
 
 
-def telecharger():
-    req = urllib.request.Request(SITE, headers={
+def telecharger(url=SITE):
+    essai = os.environ.get("FOYER_CHAPITRES_PAGES")       # tests : pages enregistrées
+    if essai:
+        nom = "accueil.html" if url == SITE else url.rstrip("/").rsplit("/", 1)[-1]
+        return (Path(essai) / nom).read_text(encoding="utf-8")
+    req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
         "Accept-Language": "fr-FR,fr;q=0.9"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
+
+
+def lire_page_serie(entree, d, forcer=False):
+    """Chapitres d'une série depuis sa page (du plus récent au plus ancien).
+    Première lecture : les PAR_SERIE derniers entrent comme « anciens » (pas
+    comptés comme nouveaux, pour vérifier si on les a lus) ; ensuite, ceux qui
+    manquent entrent comme nouveaux. Renvoie la liste des nouveaux."""
+    lien = lien_de(entree, d)
+    if not lien:
+        return []
+    maintenant = int(time.time())
+    if not forcer and maintenant - d["pages_vues"].get(lien, 0) < PAGE_SERIE_TOUS_LES:
+        return []
+    chapitres = sorties(telecharger(lien))
+    d["pages_vues"][lien] = maintenant
+    titre = titre_de(entree) if RE_SERIE.match(entree) else entree
+    for c in chapitres:                     # la page de la série ne répète pas son titre à chaque lien
+        c["serie"], c["page"] = next((x["serie"] for x in d["sorties"] + d["historique"] if x.get("page") == lien), c["serie"]), lien
+    connus = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]}
+    deja_suivie = any(x.get("page") == lien or suivie(x["serie"], [entree]) for x in d["sorties"] + d["historique"])
+    if not deja_suivie:
+        ajout = [dict(c, vu=maintenant, lu=0, ancien=True) for c in chapitres[:PAR_SERIE] if c["id"] not in connus]
+        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
+        d["ids"] = ([c["id"] for c in chapitres] + d["ids"])[:GARDER_IDS]
+        return []
+    nouveaux = [dict(c, vu=maintenant, lu=0) for c in chapitres if c["id"] not in connus and c["id"] not in set(d["ids"])]
+    d["sorties"] = (nouveaux + d["sorties"])[:GARDER_SORTIES]
+    d["ids"] = ([c["id"] for c in chapitres] + d["ids"])[:GARDER_IDS]
+    return nouveaux
 
 
 def notifier(s):
@@ -156,6 +217,9 @@ def cmd_verifier(args):
     premier = not d["ids"]
     deja = set(d["ids"])
     maintenant = int(time.time())
+    for s in tout:                          # liens des pages de séries, retenus pour plus tard
+        if s.get("page"):
+            d["pages"][ident(s["serie"])] = s["page"]
     nouvelles = [s for s in tout if s["id"] not in deja and suivie(s["serie"], r["series"])]
     for s in reversed(nouvelles):          # du plus ancien au plus récent
         s["vu"], s["lu"] = maintenant, 0
@@ -164,8 +228,20 @@ def cmd_verifier(args):
             notifier(s)
     d["ids"] = ([s["id"] for s in tout] + d["ids"])[:GARDER_IDS]
     d["recentes"] = tout          # la page entière : une série ajoutée ensuite y retrouve ses sorties
+    # Pages des séries suivies (toutes les 6 h ; tout de suite avec « Vérifier maintenant »)
+    forcer = "--maintenant" in args
+    for entree in r["series"]:
+        try:
+            for s in lire_page_serie(entree, d, forcer):
+                nouvelles.append(s)
+                if r["notifier"] and not premier:
+                    notifier(s)
+        except Exception:
+            pass                            # une page injoignable ne bloque pas les autres
+        if "--fichier" not in args and not os.environ.get("FOYER_CHAPITRES_PAGES") and lien_de(entree, d):
+            time.sleep(1)                   # pas de rafale de requêtes
     d["sorties"] = d["sorties"][:GARDER_SORTIES]
-    d["verifie"], d["erreur"] = maintenant, ""
+    d["verifie"], d["erreur"], d["trouvees"] = maintenant, "", len(nouvelles)
     ecrire(DONNEES, d)
     if premier:
         print(f"Premier passage : {len(nouvelles)} sorties de tes séries notées.")
@@ -216,14 +292,22 @@ def cmd_suivre(args):
     if ident(titre) not in [ident(s) for s in r["series"]]:
         r["series"].append(titre)
     ecrire(REGLAGES, r)
-    # Ses sorties récentes déjà vues sur le site entrent dans la liste tout de suite
+    # Ses derniers chapitres entrent tout de suite dans la liste (comme « anciens » :
+    # à toi de voir si tu les as lus) : depuis la page de la série si on a son lien,
+    # sinon depuis les sorties récentes de la page d'accueil.
     d = donnees()
+    try:
+        if lien_de(titre, d):
+            lire_page_serie(titre, d, forcer=True)
+            ecrire(DONNEES, d)
+            return
+    except Exception as e:
+        d["erreur"] = "page de la série : " + str(e)[:150]
     connues = {x["id"] for x in d["sorties"]}
-    ajout = [dict(x, vu=int(time.time()), lu=0) for x in d.get("recentes", [])
-             if x["id"] not in connues and suivie(x["serie"], [titre])]
-    if ajout:
-        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
-        ecrire(DONNEES, d)
+    ajout = [dict(x, vu=int(time.time()), lu=0, ancien=True) for x in d.get("recentes", [])
+             if x["id"] not in connues and suivie(x["serie"], [titre])][:PAR_SERIE]
+    d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
+    ecrire(DONNEES, d)
 
 
 def cmd_retirer(args):

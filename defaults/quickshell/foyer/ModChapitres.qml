@@ -65,8 +65,9 @@ CadreModule {
                 Layout.preferredWidth: 1
                 implicitHeight: mod.cran === 1 ? 54 : 40
                 radius: Theme.arrondiLigne
-                color: zone.containsMouse ? Theme.voile(0.10) : (modelData.lu ? Theme.voile(0.03) : Theme.voile(0.07))
-                border.width: modelData.lu ? 0 : 1
+                readonly property bool neuf: !modelData.lu && !modelData.ancien
+                color: zone.containsMouse ? Theme.voile(0.10) : (neuf ? Theme.voile(0.07) : Theme.voile(0.03))
+                border.width: neuf ? 1 : 0
                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
                 Rectangle {
                     id: lettre

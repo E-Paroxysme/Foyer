@@ -285,9 +285,14 @@ avant, elle s'applique sans lui.
 Réglages › Hub et bureaux › Sur le bureau › « Nouveaux chapitres (Scan-Manga) » :
 une carte posée sur le bureau (sous les fenêtres) et un module « chapitres » pour
 le hub. Clic sur un chapitre : il s'ouvre et passe en lu (historique gardé) ;
-molette : la liste défile ; clic droit : coin de l'écran, séries suivies (un
-morceau du titre suffit), notifications, historique. Vérification toutes les
-30 minutes (`foyer-chapitres verifier`), sans dépendance.
+molette : la liste défile ; clic droit : coin de l'écran, séries suivies,
+notifications, historique de lecture avec les liens. Une série se suit par un
+morceau de son titre si elle passe sur la page d'accueil du site, ou par le lien
+de sa page (`scan-manga.com/1234/Titre.html`) : ses 3 derniers chapitres
+s'affichent alors tout de suite, sans pastille « nouveau », pour vérifier si on
+les a lus. Page d'accueil relue toutes les 30 minutes, pages des séries toutes
+les 6 heures (tout de suite avec « Vérifier maintenant ») ; données dans
+`~/.local/state/foyer/chapitres.json`. Sans dépendance.
 
 ## Mettre à jour
 

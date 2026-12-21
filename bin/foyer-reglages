@@ -1421,8 +1421,22 @@ RACC_FIGES = {"SUPER + SUPER_L", "CTRL + SPACE", "SPACE"}
 
 
 def binds_lua():
+    """Raccourcis écrits en clair dans raccourcis.lua (ceux qu'on peut changer)."""
     lua = (FOYER_DIR / "defaults/hypr/raccourcis.lua").read_text(encoding="utf-8")
     return re.findall(r'hl\.bind\("([^"]+)"', lua)
+
+
+def binds_occupes():
+    """Toutes les combinaisons prises, y compris celles faites en boucle ou par
+    pcall : bureaux 1 à 10 (Super [+ Maj] + chiffre, en code de touche, en nom
+    AZERTY et en chiffre), terminal déroulant (Super + ²)…"""
+    lua = (FOYER_DIR / "defaults/hypr/raccourcis.lua").read_text(encoding="utf-8")
+    pris = set(re.findall(r'hl\.bind\(\s*"([^"]+)"', lua)) | set(re.findall(r'pcall\(hl\.bind,\s*"([^"]+)"', lua))
+    azerty = re.findall(r'"([a-z]+)"', (re.search(r"local azerty = \{(.*?)\}", lua, re.S) or re.search("()", "")).group(1) or "")
+    for i in range(1, 11):
+        for touche in [f"code:{9 + i}", str(i % 10)] + ([azerty[i - 1]] if len(azerty) >= i else []):
+            pris |= {f"SUPER + {touche}", f"SUPER + SHIFT + {touche}"}
+    return pris
 
 
 def cmd_raccourci(a):
@@ -1440,9 +1454,15 @@ def cmd_raccourci(a):
     except (OSError, ValueError):
         perso = {}
     effectifs = {perso.get(b, b): b for b in tous if b != origine}
+    # Celles qu'on ne change pas d'ici (bureaux, terminal déroulant…) restent prises
+    for b in binds_occupes():
+        if b not in tous:
+            effectifs.setdefault(b, b)
     if nouveau != origine and nouveau.upper() in {k.upper() for k in effectifs}:
         occupe = next(v for k, v in effectifs.items() if k.upper() == nouveau.upper())
         noms = {r.get("bind"): r["action"] for g in json.loads((FOYER_DIR / "defaults/foyer/raccourcis.json").read_text())["groupes"] for r in g["raccourcis"]}
+        if re.fullmatch(r"SUPER \+ (SHIFT \+ )?\S+", occupe) and occupe not in noms and occupe not in tous:
+            noms[occupe] = "les bureaux (Super + chiffre)" if "SHIFT" not in occupe else "envoyer vers un bureau (Super + Maj + chiffre)"
         sys.exit("Déjà pris par : " + noms.get(occupe, occupe))
     if nouveau == origine:
         perso.pop(origine, None)

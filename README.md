@@ -186,8 +186,12 @@ around the pointer, **end** presentation mode.
 
 Settings › Hub and workspaces › On the desktop › "New chapters (Scan-Manga)": a
 card on the desktop (below windows) and a "chapters" hub module. Click a chapter
-to open it (it goes to the history); scroll to browse; right click for the
-corner, followed series, notifications and history.
+to open it (it goes to the reading history, with its link); scroll to browse;
+right click for the corner, followed series, notifications and history. Follow
+a series by part of its title if it appears on the site's home page, or by the
+link to its page (`scan-manga.com/1234/Title.html`): its last 3 chapters then
+show up straight away, without the "new" dot, so you can check whether you read
+them. Home page checked every 30 minutes, series pages every 6 hours.
 
 ## Updating and going back
 

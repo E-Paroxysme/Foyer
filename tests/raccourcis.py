@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory() as h:
     p = rac("SUPER + B", "SUPER + Q")
     if p.returncode == 0 or "Fermer la fenêtre" not in p.stderr: fautes.append("conflit non détecté")
     if rac("CTRL + SPACE", "SUPER + D").returncode == 0: fautes.append("raccourci figé (dictée) changé")
+    # Combinaisons faites en boucle ou par pcall dans raccourcis.lua : bureaux, terminal déroulant
+    for pris in ("SUPER + 1", "SUPER + SHIFT + 0", "SUPER + eacute", "SUPER + code:12", "SUPER + code:49"):
+        if rac("SUPER + W", pris).returncode == 0: fautes.append(f"{pris} accepté alors qu'il est déjà pris")
     if rac("SUPER + E", "SUPER + W").returncode != 0: fautes.append("combinaison libérée non réutilisable")
     lua = Path(f"{h}/.config/hypr/raccourcis-perso.lua").read_text()
     if '["SUPER + W"] = "SUPER + G"' not in lua: fautes.append("table Lua incorrecte")
