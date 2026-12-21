@@ -68,8 +68,32 @@ with tempfile.TemporaryDirectory() as h:
         fautes.append("lire : pas dans l'historique avec son lien")
     if Path(f"{h}/.local/share/foyer/chapitres.json").exists():
         fautes.append("données écrites dans ~/.local/share/foyer (le dépôt de Foyer)")
+    # Série longue (700 chapitres) relue plusieurs fois : aucun faux « nouveau »
+    # (avant : liste des ids pleine de doublons, chapitres oubliés → rafale de notifications)
+    longue = "".join(f'<li><a href="https://www.scan-manga.com/lecture-en-ligne/Longue-Serie-Chapitre-{n}-FR_{800000 + n}.html">Chapitre {n}</a></li>'
+                     for n in range(700, 0, -1))
+    (pages / "Longue-Serie.html").write_text(f"<html><body><ul>{longue}</ul></body></html>")
+    ch("suivre", "https://www.scan-manga.com/9999/Longue-Serie.html")
+    Path(f"{h}/notify-send").unlink(missing_ok=True)
+    for _ in range(6):
+        ch("verifier", "--maintenant")
+    d = donnees()
+    if Path(f"{h}/notify-send").exists() or d["trouvees"] != 0:
+        fautes.append("série longue relue : fausses notifications")
+    if len(d["ids"]) != len(set(d["ids"])):
+        fautes.append("doublons dans la liste des chapitres vus")
+    if sum(1 for x in d["sorties"] if "Longue" in x["url"]) != 3:
+        fautes.append("série longue : 3 anciens attendus")
+    # Série qu'aucune source ne peut trouver : signalée
+    ch("suivre", "one piece")
+    if "one piece" not in donnees()["introuvables"]:
+        fautes.append("série introuvable non signalée")
+    ch("retirer", "one piece")
+    if donnees()["introuvables"]:
+        fautes.append("série retirée encore signalée introuvable")
     ch("position", "haut-gauche")
     ch("retirer", "girlfriend")
+    ch("retirer", "https://www.scan-manga.com/9999/Longue-Serie.html")
     r = json.loads(Path(f"{h}/.config/foyer/chapitres.json").read_text())
     if r["series"] != ["baby feet"] or r["position"] != "haut-gauche":
         fautes.append("réglages : " + repr(r))

@@ -74,8 +74,9 @@ def donnees():
         DONNEES.parent.mkdir(parents=True, exist_ok=True)
         ANCIENNES.replace(DONNEES)
     d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": "", "trouvees": 0,
-         "pages": {}, "pages_vues": {}}
+         "pages": {}, "pages_vues": {}, "connus_series": {}, "introuvables": []}
     d.update(lire(DONNEES, {}))
+    d["ids"] = list(dict.fromkeys(d["ids"]))     # anciennes versions : doublons
     return d
 
 
@@ -165,8 +166,10 @@ def telecharger(url=SITE):
 
 def lire_page_serie(entree, d, forcer=False):
     """Chapitres d'une série depuis sa page (du plus récent au plus ancien).
-    Première lecture : les PAR_SERIE derniers entrent comme « anciens » (pas
-    comptés comme nouveaux, pour vérifier si on les a lus) ; ensuite, ceux qui
+    Les chapitres de chaque page sont retenus à part, en entier (« connus_series ») :
+    une série de 1 000 chapitres ne pousse rien hors de la liste de la page d'accueil.
+    Première lecture d'une page : les PAR_SERIE derniers entrent comme « anciens »
+    (pas comptés comme nouveaux, pour vérifier si on les a lus) ; ensuite, ceux qui
     manquent entrent comme nouveaux. Renvoie la liste des nouveaux."""
     lien = lien_de(entree, d)
     if not lien:
@@ -176,19 +179,24 @@ def lire_page_serie(entree, d, forcer=False):
         return []
     chapitres = sorties(telecharger(lien))
     d["pages_vues"][lien] = maintenant
-    titre = titre_de(entree) if RE_SERIE.match(entree) else entree
-    for c in chapitres:                     # la page de la série ne répète pas son titre à chaque lien
-        c["serie"], c["page"] = next((x["serie"] for x in d["sorties"] + d["historique"] if x.get("page") == lien), c["serie"]), lien
-    connus = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]}
-    deja_suivie = any(x.get("page") == lien or suivie(x["serie"], [entree]) for x in d["sorties"] + d["historique"])
-    if not deja_suivie:
-        ajout = [dict(c, vu=maintenant, lu=0, ancien=True) for c in chapitres[:PAR_SERIE] if c["id"] not in connus]
-        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
-        d["ids"] = ([c["id"] for c in chapitres] + d["ids"])[:GARDER_IDS]
+    if not chapitres:                       # page vide ou changée : on ne touche à rien
         return []
-    nouveaux = [dict(c, vu=maintenant, lu=0) for c in chapitres if c["id"] not in connus and c["id"] not in set(d["ids"])]
+    nom = next((x["serie"] for x in d["sorties"] + d["historique"] if x.get("page") == lien), None)
+    for c in chapitres:                     # la page de la série ne répète pas son titre à chaque lien
+        c["serie"], c["page"] = nom or c["serie"], lien
+    deja = set(d["connus_series"].get(lien, []))
+    affiches = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]} | set(d["ids"])
+    nouveaux = [c for c in chapitres if c["id"] not in deja and c["id"] not in affiches]
+    d["connus_series"][lien] = [c["id"] for c in chapitres]
+    # Première lecture, ou presque tout « nouveau » d'un coup (site qui a changé
+    # ses numéros…) : pas de rafale, seulement les derniers, comme anciens.
+    if not deja or len(nouveaux) > 10:
+        listes = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]}
+        ajout = [dict(c, vu=maintenant, lu=0, ancien=True) for c in chapitres[:PAR_SERIE] if c["id"] not in listes]
+        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
+        return []
+    nouveaux = [dict(c, vu=maintenant, lu=0) for c in nouveaux]
     d["sorties"] = (nouveaux + d["sorties"])[:GARDER_SORTIES]
-    d["ids"] = ([c["id"] for c in chapitres] + d["ids"])[:GARDER_IDS]
     return nouveaux
 
 
@@ -226,7 +234,9 @@ def cmd_verifier(args):
         d["sorties"].insert(0, s)
         if r["notifier"] and not premier:
             notifier(s)
-    d["ids"] = ([s["id"] for s in tout] + d["ids"])[:GARDER_IDS]
+    # Ids vus sur la page d'accueil, sans doublons (sinon les vrais chapitres connus
+    # sortent de la liste et reviennent plus tard comme « nouveaux »)
+    d["ids"] = list(dict.fromkeys([s["id"] for s in tout] + d["ids"]))[:GARDER_IDS]
     d["recentes"] = tout          # la page entière : une série ajoutée ensuite y retrouve ses sorties
     # Pages des séries suivies (toutes les 6 h ; tout de suite avec « Vérifier maintenant »)
     forcer = "--maintenant" in args
@@ -240,6 +250,9 @@ def cmd_verifier(args):
             pass                            # une page injoignable ne bloque pas les autres
         if "--fichier" not in args and not os.environ.get("FOYER_CHAPITRES_PAGES") and lien_de(entree, d):
             time.sleep(1)                   # pas de rafale de requêtes
+    # Séries sans lien de page et jamais vues sur l'accueil : rien ne peut les trouver
+    vues = d["sorties"] + d["historique"] + tout
+    d["introuvables"] = [e for e in r["series"] if not lien_de(e, d) and not any(suivie(x["serie"], [e]) for x in vues)]
     d["sorties"] = d["sorties"][:GARDER_SORTIES]
     d["verifie"], d["erreur"], d["trouvees"] = maintenant, "", len(nouvelles)
     ecrire(DONNEES, d)
@@ -299,6 +312,7 @@ def cmd_suivre(args):
     try:
         if lien_de(titre, d):
             lire_page_serie(titre, d, forcer=True)
+            d["introuvables"] = [e for e in d["introuvables"] if ident(e) != ident(titre)]
             ecrire(DONNEES, d)
             return
     except Exception as e:
@@ -307,6 +321,9 @@ def cmd_suivre(args):
     ajout = [dict(x, vu=int(time.time()), lu=0, ancien=True) for x in d.get("recentes", [])
              if x["id"] not in connues and suivie(x["serie"], [titre])][:PAR_SERIE]
     d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
+    vue = ajout or any(suivie(x["serie"], [titre]) for x in d["sorties"] + d["historique"])
+    if not vue and titre not in d["introuvables"]:
+        d["introuvables"].append(titre)       # ni lien ni sortie récente : à signaler
     ecrire(DONNEES, d)
 
 
@@ -317,6 +334,7 @@ def cmd_retirer(args):
     ecrire(REGLAGES, r)
     d = donnees()
     d["sorties"] = [s for s in d["sorties"] if suivie(s["serie"], r["series"]) or s.get("lu")]
+    d["introuvables"] = [e for e in d["introuvables"] if ident(e) != titre]
     ecrire(DONNEES, d)
 
 

@@ -15,6 +15,8 @@ QtObject {
     property string erreur: ""
     property int verifie: 0          // heure (s) du dernier passage
     property int trouvees: 0         // nouveaux chapitres trouvés à ce passage
+    property var introuvables: []    // séries suivies que rien ne peut trouver (ni lien, ni accueil)
+    function introuvable(e) { return introuvables.indexOf(e) >= 0; }
     property bool enCours: false     // « Vérifier maintenant » en attente de réponse
     // « Anciens » : derniers chapitres d'une série qu'on vient de suivre, montrés
     // pour vérifier si on les a lus, mais pas comptés comme nouveaux.
@@ -28,6 +30,8 @@ QtObject {
     }
     // « Rien de neuf · vérifié à 10:50 », « 2 nouveaux · vérifié à 10:50 », « Vérification… »
     readonly property string etat: enCours ? Langue.t("Vérification…")
+        : introuvables.length > 0 && sorties.length === 0
+          ? introuvables.length + (introuvables.length > 1 ? Langue.t(" séries introuvables · clic droit") : Langue.t(" série introuvable · clic droit"))
         : verifie === 0 ? Langue.t("Pas encore vérifié")
         : trouvees > 0 ? trouvees + (trouvees > 1 ? Langue.t(" nouveaux") : Langue.t(" nouveau")) + Langue.t(" · vérifié à ") + heure
         : nouveaux === 0 ? Langue.t("Rien de neuf") + Langue.t(" · vérifié à ") + heure
@@ -73,6 +77,7 @@ QtObject {
                     donnees.enCours = false;
                 donnees.verifie = d.verifie || 0;
                 donnees.trouvees = d.trouvees || 0;
+                donnees.introuvables = d.introuvables || [];
             } catch (e) {}
         }
     }

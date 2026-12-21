@@ -32,6 +32,8 @@
  " nouveaux chapitres": " new chapters",
  " px": " px",
  " sur ": " of ",
+ " série introuvable · clic droit": " series not found · right click",
+ " séries introuvables · clic droit": " series not found · right click",
  " « Directe » n'est possible qu'avec un disque chiffré.": " “Direct” requires an encrypted disk.",
  " · ACTUEL": " · CURRENT",
  " · RESSENTI ": " · FEELS LIKE ",
@@ -1061,6 +1063,7 @@
  "▶  ÉCOUTER": "▶  LISTEN",
  "◀ RETOUR": "◀ BACK",
  "● EN DIRECT": "● LIVE",
+ "⚠ Introuvable : la série n'est pas passée sur la page d'accueil. Retire-la et colle le lien de sa page.": "⚠ Not found: the series hasn't appeared on the home page. Remove it and paste the link to its page.",
  "⚠ démarré dessus : l'image normale n'a pas démarré": "⚠ booted from it: the normal image did not boot",
  "❚❚  PAUSE": "❚❚  PAUSE"
 }

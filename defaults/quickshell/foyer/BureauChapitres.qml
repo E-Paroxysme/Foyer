@@ -356,10 +356,20 @@ PanelWindow {
                         model: carte.donnees.reglages.series
                         delegate: Pilule {
                             required property string modelData
-                            libelle: carte.donnees.titreSerie(modelData) + "  ✕"
+                            // ⚠ : ni lien de sa page, ni passage sur l'accueil → rien ne la trouve
+                            libelle: (carte.donnees.introuvable(modelData) ? "⚠ " : "") + carte.donnees.titreSerie(modelData) + "  ✕"
                             onClic: carte.donnees.action(["retirer", modelData])
                         }
                     }
+                }
+                Text {
+                    visible: carte.donnees.introuvables.length > 0
+                    Layout.fillWidth: true
+                    text: Langue.t("⚠ Introuvable : la série n'est pas passée sur la page d'accueil. Retire-la et colle le lien de sa page.")
+                    wrapMode: Text.WordWrap
+                    color: Theme.accent
+                    font.family: Theme.police
+                    font.pixelSize: 11
                 }
                 RowLayout {
                     Layout.fillWidth: true
