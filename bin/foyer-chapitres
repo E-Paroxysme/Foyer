@@ -44,6 +44,9 @@ COINS = ("haut-gauche", "haut-droite", "bas-gauche", "bas-droite")
 GARDER_SORTIES, GARDER_HISTORIQUE, GARDER_IDS = 60, 500, 600
 
 RE_CHAPITRE = re.compile(r"/lecture-en-ligne/(?P<slug>.+?)-(?P<genre>Chapitre|Volume|One-shot)s?-?(?P<num>[\d.]*)[^/]*?_(?P<id>\d+)\.html$", re.I)
+# Séries publiées officiellement (One Piece…) : la page de la série renvoie vers
+# le lecteur de l'éditeur (Manga Plus, Izneo…), reconnu au texte du lien
+RE_EXTERNE = re.compile(r"^(?:Chapitre|Épisode)s?\s+(?:\w+\s+)?\d[\d.]*$", re.I)
 RE_SERIE = re.compile(r"^(?:https?://www\.scan-manga\.com)?/\d+(?:-\d+)?/[^/]+\.html$")
 
 
@@ -74,8 +77,13 @@ def donnees():
         DONNEES.parent.mkdir(parents=True, exist_ok=True)
         ANCIENNES.replace(DONNEES)
     d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": "", "trouvees": 0,
-         "pages": {}, "pages_vues": {}, "connus_series": {}, "introuvables": []}
+         "pages": {}, "pages_vues": {}, "connus_series": {}, "introuvables": [], "version": 0}
     d.update(lire(DONNEES, {}))
+    if d["version"] < 2:
+        # Les chapitres chez l'éditeur ne comptaient pas : pages de séries relues comme
+        # la première fois (3 derniers en « anciens »), donc sans fausse nouveauté
+        d["connus_series"], d["pages_vues"], d["version"] = {}, {}, 2
+        d["sorties"] = [s for s in d["sorties"] if s.get("lu") or not (s.get("ancien") and s.get("page"))]
     d["ids"] = list(dict.fromkeys(d["ids"]))     # anciennes versions : doublons
     return d
 
@@ -84,6 +92,12 @@ def titre_de(entree):
     """Une entrée de la liste des séries : un titre, ou le lien de sa page."""
     m = RE_SERIE.match(entree)
     return entree if not m else entree.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html").replace("-", " ")
+
+
+def numero(lien):
+    """Numéro de la série dans le lien de sa page : la suite peut changer (/391-93201/)."""
+    m = re.search(r"/(\d+)(?:-\d+)?/[^/]+\.html$", lien or "")
+    return m[1] if m else lien
 
 
 def lien_de(entree, d):
@@ -129,7 +143,10 @@ class Liens(HTMLParser):
             self._href = None
 
 
-def sorties(page):
+def sorties(page, lien_serie=""):
+    """Chapitres d'une page. Avec lien_serie (page d'une série), les chapitres
+    lisibles chez l'éditeur comptent aussi ; leur identifiant est « série-chapitre »,
+    car le lien change (Manga Plus, puis Izneo…) pour un même chapitre."""
     p = Liens()
     p.feed(page)
     res, vus, serie, lien = [], set(), "", ""
@@ -140,6 +157,12 @@ def sorties(page):
             serie, lien = texte, href
             continue
         m = RE_CHAPITRE.search(href)
+        if not m and lien_serie and RE_EXTERNE.match(texte) and re.match(r"https?://", href) and not href.startswith(SITE):
+            cle = f"{numero(lien_serie)}-{ident(texte.replace('.', 'p'))}"
+            if cle not in vus:
+                vus.add(cle)
+                res.append({"id": cle, "serie": titre_de(lien_serie), "chapitre": texte, "url": href, "page": lien_serie})
+            continue
         if not m or m["id"] in vus:
             continue
         vus.add(m["id"])
@@ -174,20 +197,24 @@ def lire_page_serie(entree, d, forcer=False):
     lien = lien_de(entree, d)
     if not lien:
         return []
-    maintenant = int(time.time())
-    if not forcer and maintenant - d["pages_vues"].get(lien, 0) < PAGE_SERIE_TOUS_LES:
+    maintenant, num = int(time.time()), numero(lien)
+    if not forcer and maintenant - d["pages_vues"].get(num, 0) < PAGE_SERIE_TOUS_LES:
         return []
-    chapitres = sorties(telecharger(lien))
-    d["pages_vues"][lien] = maintenant
+    chapitres = sorties(telecharger(lien), lien)
+    d["pages_vues"][num] = maintenant
     if not chapitres:                       # page vide ou changée : on ne touche à rien
         return []
-    nom = next((x["serie"] for x in d["sorties"] + d["historique"] if x.get("page") == lien), None)
+    gardes = d["sorties"] + d["historique"]
+    nom = next((x["serie"] for x in gardes if x.get("page") and numero(x["page"]) == num), None)
     for c in chapitres:                     # la page de la série ne répète pas son titre à chaque lien
         c["serie"], c["page"] = nom or c["serie"], lien
-    deja = set(d["connus_series"].get(lien, []))
+    adresses = {c["id"]: c["url"] for c in chapitres}
+    for x in gardes:                        # chapitre déplacé (Manga Plus → Izneo) : lien à jour
+        x["url"] = adresses.get(x["id"], x["url"])
+    deja = set(d["connus_series"].get(num, []))
     affiches = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]} | set(d["ids"])
     nouveaux = [c for c in chapitres if c["id"] not in deja and c["id"] not in affiches]
-    d["connus_series"][lien] = [c["id"] for c in chapitres]
+    d["connus_series"][num] = [c["id"] for c in chapitres]
     # Première lecture, ou presque tout « nouveau » d'un coup (site qui a changé
     # ses numéros…) : pas de rafale, seulement les derniers, comme anciens.
     if not deja or len(nouveaux) > 10:

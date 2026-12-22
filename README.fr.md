@@ -291,7 +291,9 @@ morceau de son titre si elle passe sur la page d'accueil du site, ou par le lien
 de sa page (`scan-manga.com/1234/Titre.html`) : ses 3 derniers chapitres
 s'affichent alors tout de suite, sans pastille « nouveau », pour vérifier si on
 les a lus. Page d'accueil relue toutes les 30 minutes, pages des séries toutes
-les 6 heures (tout de suite avec « Vérifier maintenant ») ; données dans
+les 6 heures (tout de suite avec « Vérifier maintenant »). Les séries publiées
+officiellement (One Piece…) comptent aussi : le clic ouvre le lecteur de l'éditeur
+(Manga Plus, Izneo…). Données dans
 `~/.local/state/foyer/chapitres.json`. Sans dépendance.
 
 ## Mettre à jour

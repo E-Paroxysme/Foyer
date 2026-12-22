@@ -84,6 +84,37 @@ with tempfile.TemporaryDirectory() as h:
         fautes.append("doublons dans la liste des chapitres vus")
     if sum(1 for x in d["sorties"] if "Longue" in x["url"]) != 3:
         fautes.append("série longue : 3 anciens attendus")
+    # Série lisible chez l'éditeur (One Piece) : liens externes, achats ignorés
+    def page_op(nums, site="mangaplus.shueisha.co.jp/viewer"):
+        ext = "".join(f'<li><a href="https://{site}/{n}">Chapitre {n}</a> : titre <a href="https://{site}/{n}">Lire en ligne</a></li>' for n in nums)
+        (pages / "One-Piece.html").write_text(f"""<ul>{ext}<li><a href="https://www.scan-manga.com/lecture-en-ligne/One-Piece-Chapitre-Extra-4-FR_259768.html">Chapitre Extra 4</a></li>
+            <a href="https://www.amazon.fr/x">Acheter ce Tome</a></ul>""")
+    op = "https://www.scan-manga.com/391-93201/One-Piece.html"
+    page_op(range(1202, 1180, -1))
+    ch("suivre", op)
+    lus = [x for x in donnees()["sorties"] if x["serie"] == "One Piece"]
+    if [x["chapitre"] for x in lus] != ["Chapitre 1202", "Chapitre 1201", "Chapitre 1200"]:
+        fautes.append("chapitres chez l'éditeur : " + repr([x["chapitre"] for x in lus]))
+    page_op(range(1203, 1180, -1), "www.izneo.com/fr")       # un nouveau, et tous les liens changent
+    Path(f"{h}/notify-send").unlink(missing_ok=True)
+    ch("verifier", "--maintenant")
+    d = donnees()
+    lus = [x for x in d["sorties"] if x["serie"] == "One Piece"]
+    if d["trouvees"] != 1 or [x["chapitre"] for x in lus if not x.get("ancien")] != ["Chapitre 1203"]:
+        fautes.append("liens d'éditeur changés : un seul nouveau (1203) attendu")
+    if not all("izneo" in x["url"] for x in lus):
+        fautes.append("lien d'un chapitre déplacé non mis à jour")
+    # Données d'avant (seuls les extras connus) : pas de fausse nouveauté après la mise à jour
+    d["version"], d["connus_series"] = 0, {op: ["259768"]}
+    d["sorties"] = [x for x in d["sorties"] if x["serie"] != "One Piece"]
+    d["sorties"].append({"id": "259768", "serie": "One Piece", "chapitre": "Chapitre Extra 4", "url": "https://x/", "page": op, "vu": 1, "lu": 0, "ancien": True})
+    Path(f"{h}/.local/state/foyer/chapitres.json").write_text(json.dumps(d))
+    ch("verifier")
+    d = donnees()
+    lus = [x for x in d["sorties"] if x["serie"] == "One Piece"]
+    if d["trouvees"] != 0 or [x["chapitre"] for x in lus] != ["Chapitre 1203", "Chapitre 1202", "Chapitre 1201"] or not all(x.get("ancien") for x in lus):
+        fautes.append("mise à jour des données : " + repr([(x["chapitre"], x.get("ancien")) for x in lus]))
+    ch("retirer", op)
     # Série qu'aucune source ne peut trouver : signalée
     ch("suivre", "one piece")
     if "one piece" not in donnees()["introuvables"]:
