@@ -258,6 +258,7 @@ Rectangle {
             NumberAnimation { duration: 200 }
         }
         readonly property var n: pastille.notifCourante
+        readonly property string code: pastille.codeDe(n)
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -301,8 +302,17 @@ Rectangle {
         }
         Flow {
             Layout.fillWidth: true
-            visible: pastille.actionsDe(colonneDepliee.n).length > 0
+            visible: colonneDepliee.code !== "" || pastille.actionsDe(colonneDepliee.n).length > 0
             spacing: 6
+            Pilule {
+                visible: colonneDepliee.code !== ""
+                libelle: Langue.t("Copier ") + colonneDepliee.code
+                actif: true
+                onClic: {
+                    pastille.copier(colonneDepliee.code);
+                    pastille.notifSuivante();
+                }
+            }
             Repeater {
                 model: pastille.actionsDe(colonneDepliee.n)
                 delegate: Pilule {

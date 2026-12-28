@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "Codes.js" as Codes
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
@@ -166,14 +167,9 @@ PanelWindow {
         }
     }
 
-    // Code de vérification (4 à 8 chiffres près de « code », « OTP »…) et lien
+    // Code de vérification (Codes.js) et lien contenus dans une notification
     function codeDe(n) {
-        if (!n)
-            return "";
-        const t = (n.summary || "") + " " + (n.body || "");
-        const m = t.match(/(?:code|otp|pin|v[ée]rification|verification|confirmation|connexion)[^0-9]{0,40}(\d{3}[ -]?\d{3}|\d{4,8})/i)
-            || t.match(/(?:^|\s)(\d{6})(?:\s|$|[.,])/);
-        return m ? m[1].replace(/[ -]/g, "") : "";
+        return n ? Codes.trouver((n.summary || "") + "\n" + (n.body || "")) : "";
     }
     function lienDe(n) {
         if (!n)
