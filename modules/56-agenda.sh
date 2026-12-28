@@ -17,6 +17,14 @@ else
   avertir "Session utilisateur indisponible : minuteries de l'agenda activées à la prochaine mise à jour."
 fi
 
+# Fichiers reçus du téléphone (KDE Connect ne prévient que sous Plasma)
+info "Téléphone : notification des fichiers reçus"
+deposer "$FOYER_DIR/defaults/systemd/foyer-telephone.service" "$FOYER_CONFIG/systemd/user/foyer-telephone.service"
+if systemctl --user daemon-reload 2>/dev/null; then
+  systemctl --user enable foyer-telephone.service >/dev/null 2>&1 || avertir "Notification des fichiers reçus non activée."
+  systemctl --user restart foyer-telephone.service >/dev/null 2>&1 || true
+fi
+
 # Nouveaux chapitres (bin/foyer-chapitres) : le minuteur n'est actif que si
 # l'élément l'est (Réglages › Hub et bureaux, ou clic droit sur la carte).
 info "Nouveaux chapitres : minuteur"

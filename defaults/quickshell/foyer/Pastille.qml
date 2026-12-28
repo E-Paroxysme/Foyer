@@ -49,7 +49,11 @@ PanelWindow {
     property var projecteur: null       // Projecteur.qml : écran noir, image figée, loupe
     readonly property string etatProjecteur: projecteur ? projecteur.etat : ""
     property var notifCourante: null
-    property int nonLues: 0
+    // Non lues : arrivées depuis la dernière ouverture de l'historique ET encore là.
+    // Une notification retirée par son appli (lue sur le téléphone, page fermée) ou
+    // déjà ouverte d'un clic ne compte plus : sinon « 1 » menait à une liste vide.
+    property var nonVues: ({})
+    readonly property int nonLues: (notifications || []).filter(n => n && nonVues[n.id]).length
     property int niveauLum: 0
     property var arrivees: ({})
     property bool serveurPret: false
@@ -133,7 +137,7 @@ PanelWindow {
                 a[n.id] = new Date();
                 pastille.arrivees = a;
                 if (!pastille.historique)
-                    pastille.nonLues++;
+                    pastille.nonVues = Object.assign({}, pastille.nonVues, { [n.id]: true });
                 if (regle !== "discretes" && (!pastille.silence || Number(n.urgency) === 2)) {
                     pastille.montrerNotif(n);
                     Sons.jouer(Number(n.urgency) === 2 ? "alerte" : "notification");
@@ -538,7 +542,7 @@ PanelWindow {
     function basculerHistorique() {
         historique = !historique;
         if (historique) {
-            nonLues = 0;
+            nonVues = {};
             mode = "";
         }
     }

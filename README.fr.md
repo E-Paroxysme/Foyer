@@ -201,7 +201,8 @@ le même raccourci) pour reprendre.
 Dans le hub : « rester éveillé », « mise à jour », « enregistrer »… Les mises à
 jour disponibles sont signalées par une notification (vérification toutes les 3 h).
 Réglages › Système : stockage (« Libérer de la place »), sauvegarde sur USB
-(Déjà Dup) et liaison avec le téléphone (KDE Connect, réseaux locaux seulement).
+(Déjà Dup) et liaison avec le téléphone (KDE Connect, réseaux locaux seulement ; une
+notification annonce chaque fichier reçu, avec « Ouvrir »).
 Toutes les applications : clic droit pour désinstaller.
 
 **Logithèque** (bouton « Logithèque » du hub, touche LOGICIELS en Atelier, ou

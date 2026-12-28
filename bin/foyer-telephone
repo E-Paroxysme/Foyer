@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Prévient quand le téléphone envoie un fichier (KDE Connect).
+# KDE Connect ne montre les fichiers reçus qu'à travers Plasma : ailleurs, ils
+# arrivent dans Téléchargements sans rien dire. Ce script écoute son signal
+# « shareReceived » (D-Bus) et envoie une notification : aperçu de l'image,
+# « Ouvrir », « Afficher le dossier ». Plusieurs fichiers à la suite : une seule.
+# Les textes et les liens reçus ont déjà leur propre notification.
+# Essai : foyer-telephone essai <fichier> [fichier…]
+import ast
+import mimetypes
+import queue
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
+
+REGROUPER = 1.5        # secondes sans nouveau fichier avant de prévenir
+SIGNAL = "org.kde.kdeconnect.device.share.shareReceived "
+
+
+def fichier_recu(ligne):
+    """Chemin du fichier annoncé par une ligne de « gdbus monitor », sinon None."""
+    if SIGNAL not in ligne:
+        return None
+    try:
+        url = ast.literal_eval(ligne.split(SIGNAL, 1)[1].strip())[0]
+    except (ValueError, SyntaxError, IndexError):
+        return None
+    if not isinstance(url, str) or not url.startswith("file://"):
+        return None                        # lien ou texte : déjà annoncé par KDE Connect
+    return Path(unquote(urlsplit(url).path))
+
+
+def message(fichiers):
+    """Titre, texte, icône et boutons de la notification."""
+    dossier = fichiers[-1].parent
+    if len(fichiers) > 1:
+        noms = ", ".join(f.name for f in fichiers[:3]) + ("…" if len(fichiers) > 3 else "")
+        return f"{len(fichiers)} fichiers reçus", noms, "folder-download", \
+            {"default": "Afficher le dossier", "dossier": "Afficher le dossier"}
+    f = fichiers[0]
+    image = (mimetypes.guess_type(f.name)[0] or "").startswith("image/")
+    return ("Image reçue" if image else "Fichier reçu"), f"{f.name}, dans {dossier.name}", \
+        (str(f) if image else "folder-download"), \
+        {"default": "Ouvrir", "ouvrir": "Ouvrir", "dossier": "Afficher le dossier"}
+
+
+def lancer(cmd):
+    return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def montrer(f):
+    """Ouvre le dossier avec le fichier sélectionné (à défaut, le dossier)."""
+    uri = "file://" + quote(str(f))
+    if not lancer(["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1",
+                   "--object-path", "/org/freedesktop/FileManager1",
+                   "--method", "org.freedesktop.FileManager1.ShowItems", f'["{uri}"]', ""]):
+        lancer(["xdg-open", str(f.parent)])
+
+
+def prevenir(fichiers):
+    titre, texte, icone, boutons = message(fichiers)
+    cmd = ["notify-send", "-a", "Téléphone", "-i", icone]
+    for cle, nom in boutons.items():
+        cmd += ["-A", f"{cle}={nom}"]
+    # Attend le clic (ou la fermeture de la notification)
+    r = subprocess.run(cmd + ["--", titre, texte], stdout=subprocess.PIPE, text=True).stdout.strip()
+    if r == "dossier" or (r == "default" and len(fichiers) > 1):
+        montrer(fichiers[-1])
+    elif r in ("default", "ouvrir"):
+        lancer(["xdg-open", str(fichiers[0])])
+
+
+def regrouper(arrivees):
+    lot = [arrivees.get()]
+    while True:
+        try:
+            lot.append(arrivees.get(timeout=REGROUPER))
+        except queue.Empty:
+            return lot
+
+
+def annoncer(arrivees):
+    while True:
+        threading.Thread(target=prevenir, args=(regrouper(arrivees),), daemon=True).start()
+
+
+def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "essai":
+        prevenir([Path(a).resolve() for a in sys.argv[2:]])
+        return
+    arrivees = queue.Queue()
+    threading.Thread(target=annoncer, args=(arrivees,), daemon=True).start()
+    p = subprocess.Popen(["gdbus", "monitor", "--session", "--dest", "org.kde.kdeconnect"],
+                         stdout=subprocess.PIPE, text=True, errors="replace")
+    for ligne in p.stdout:
+        f = fichier_recu(ligne)
+        if f:
+            arrivees.put(f)
+    # L'écoute s'est arrêtée : échec, pour que systemd la relance
+    sys.exit(p.wait() or 1)
+
+
+if __name__ == "__main__":
+    main()

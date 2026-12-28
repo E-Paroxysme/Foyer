@@ -334,6 +334,29 @@ class Memoire(unittest.TestCase):
         self.assertTrue("=" in args[i - 1] and "=" in args[i + 1])
 
 
+class Telephone(unittest.TestCase):
+    """foyer-telephone : fichiers reçus par KDE Connect."""
+    def setUp(self):
+        self.g = charger("foyer-telephone")
+
+    def test_signal(self):
+        debut = "/modules/kdeconnect/devices/ab12/share: org.kde.kdeconnect.device.share.shareReceived "
+        lire = self.g["fichier_recu"]
+        self.assertEqual(str(lire(debut + "('file:///home/e/T%C3%A9l/a b%23.jpg',)\n")), "/home/e/Tél/a b#.jpg")
+        self.assertEqual(str(lire(debut + """("file:///home/e/l'été.jpg",)\n""")), "/home/e/l'été.jpg")
+        # Lien, texte ouvert dans l'éditeur, autre signal : rien à annoncer
+        self.assertIsNone(lire(debut + "('https://exemple.fr/',)"))
+        self.assertIsNone(lire(debut + "('/tmp/kdeconnect-abc.txt',)"))
+        self.assertIsNone(lire("/modules/kdeconnect: org.kde.kdeconnect.daemon.deviceListChanged ()"))
+
+    def test_message(self):
+        un = self.g["message"]([Path("/h/Téléchargements/a.jpg")])
+        self.assertEqual((un[0], un[2]), ("Image reçue", "/h/Téléchargements/a.jpg"))
+        self.assertEqual(self.g["message"]([Path("/h/T/a.pdf")])[0], "Fichier reçu")
+        self.assertEqual(self.g["message"]([Path(f"/h/T/{i}.jpg") for i in range(5)])[:2],
+                         ("5 fichiers reçus", "0.jpg, 1.jpg, 2.jpg…"))
+
+
 class FlatpakX11(unittest.TestCase):
     """Appli Flatpak sans prise Wayland : forcée en X11 (sinon Electron quitte)."""
     def essai(self, permissions):
