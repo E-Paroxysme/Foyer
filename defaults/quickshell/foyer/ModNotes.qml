@@ -24,7 +24,9 @@ CadreModule {
     FileView {
         id: fichier
         path: Quickshell.env("HOME") + "/.config/foyer/notes.txt"
+        watchChanges: true                  // le bibelot « Carnet » écrit au même endroit
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             if (!zone.activeFocus)
                 zone.text = text();

@@ -182,16 +182,22 @@ around the pointer, **end** presentation mode.
   own templates in `~/.config/foyer/modeles/` (or an ambience's `modeles/`) with a
   `cibles.json` mapping each template to a file under `~/.config`.
 
+### Desktop trinkets ("bibelots")
+
+Small objects on the wallpaper, below your windows: batteries (PC, phone through
+KDE Connect, mouse…), day calendar, notepad, chapters, clock. Right-click one, or
+Settings › Hub and workspaces › "Arrange the desktop": a phone-like grid to drag and
+resize them, without overlaps. The grid adapts to the screen. Anyone can add their
+own: one command is enough, Foyer draws it. Guide (French):
+[docs/BIBELOTS.md](docs/BIBELOTS.md).
+
 ### New chapters
 
-Settings › Hub and workspaces › On the desktop › "New chapters (Scan-Manga)": a
-card on the desktop (below windows) and a "chapters" hub module. Click a chapter
-to open it (it goes to the reading history, with its link); scroll to browse;
-right click for the corner, followed series, notifications and history. Follow
-a series by part of its title if it appears on the site's home page, or by the
-link to its page (`scan-manga.com/1234/Title.html`): its last 3 chapters then
-show up straight away, without the "new" dot, so you can check whether you read
-them. Home page checked every 30 minutes, series pages every 6 hours.
+Right-click the "Chapters" trinket for the table of series: last read (editable),
+latest released, how many are left. Add a series by title if it shows up on the
+Scan-Manga home page, otherwise by the link to its page. A series can have several
+sources (another site listing its chapters, an RSS feed): each chapter is announced
+once, by whichever has it first.
 
 ## Updating and going back
 

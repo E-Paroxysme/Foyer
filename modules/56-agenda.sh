@@ -27,10 +27,12 @@ fi
 
 # Nouveaux chapitres (bin/foyer-chapitres) : le minuteur n'est actif que si
 # l'élément l'est (Réglages › Hub et bureaux, ou clic droit sur la carte).
-info "Nouveaux chapitres : minuteur"
+info "Nouveaux chapitres et bibelots"
+"$FOYER_DIR/bin/foyer-bibelots" recharger || avertir "Bibelots perso non relus."
 for u in foyer-chapitres.service foyer-chapitres.timer; do
   deposer "$FOYER_DIR/defaults/systemd/$u" "$FOYER_CONFIG/systemd/user/$u"
 done
+"$FOYER_DIR/bin/foyer-chapitres" migrer || avertir "Données des chapitres non mises à jour."
 if [[ "$(jq -r '.actif // false' "$FOYER_CONFIG/foyer/chapitres.json" 2>/dev/null)" == "true" ]]; then
   systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now foyer-chapitres.timer >/dev/null 2>&1 \
     || avertir "Minuteur des nouveaux chapitres non activé."

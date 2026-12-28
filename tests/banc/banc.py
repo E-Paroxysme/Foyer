@@ -54,6 +54,42 @@ for f in ('tuiles.json', 'disposition.json'):
 if os.environ.get('DISPOSITION'):
     shutil.copy(os.environ['DISPOSITION'], f'{H}/.config/foyer/disposition.json')
 
+# BIBELOTS=1 : bibelots posés, séries suivies, notes et bibelots perso d'exemple
+# (BIBELOTS=vide : rien sur le bureau)
+bib = os.environ.get('BIBELOTS', 'vide')
+os.makedirs(f'{H}/.local/state/foyer', exist_ok=True)
+for f in (f'{H}/.local/state/foyer/bibelots.json', f'{H}/.local/state/foyer/chapitres.json', f'{H}/.config/foyer/chapitres.json', f'{H}/.config/foyer/notes.txt'):
+    if os.path.exists(f):
+        os.remove(f)
+json.dump({'grille': None, 'places': []}, open(f'{H}/.config/foyer/bibelots.json', 'w'))
+if bib != 'vide':
+    SM, U2 = 'https://www.scan-manga.com/1/Serie.html', 'https://autre.example/manga/k'
+    def chap(cle, serie, n, **k):
+        return dict({'id': f'{cle}-{n}', 'cle': cle, 'serie': serie, 'num': n, 'chapitre': f'Chapitre {n}', 'url': 'https://x.example/', 'source': SM, 'site': 'Scan-Manga', 'vu': 1, 'lu': 0}, **k)
+    def etat(nom, lu, nums, src=SM, site='Scan-Manga'):
+        return {'nom': nom, 'lu': lu, 'max': nums[0] if nums else None, 'liste': [{'num': n, 'chapitre': f'Chapitre {n}', 'url': 'https://x/', 'source': src, 'site': site} for n in nums], 'sources': {}}
+    e = {'kingdom': etat('Kingdom', 898, [899, 898], U2, 'autre.example'), 'onepiece': etat('One Piece', 1202, [1202, 1201], site='Manga Plus'),
+         'infinitemage': etat('Infinite Mage', 197, [199, 198, 197]), 'murimlogin': etat('Murim Login', None, [240])}
+    e['kingdom']['sources'] = {SM: {'vu': 1, 'erreur': '', 'dernier': 898}, U2: {'vu': 1, 'erreur': '', 'dernier': 899}}
+    json.dump({'actif': True, 'notifier': True, 'series': [{'nom': 'Infinite Mage', 'sources': [SM]}, {'nom': 'Kingdom', 'sources': [SM, U2]}, {'nom': 'One Piece', 'sources': [SM]},
+               {'nom': 'Murim Login', 'sources': []}, {'nom': "Swordmaster's Youngest Son", 'sources': []}]}, open(f'{H}/.config/foyer/chapitres.json', 'w'))
+    json.dump({'version': 3, 'series': e, 'verifie': 1798480000, 'trouvees': 1, 'erreur': '', 'introuvables': ['swordmastersyoungestson'],
+               'sorties': [chap('kingdom', 'Kingdom', 899), chap('infinitemage', 'Infinite Mage', 199, ancien=True), chap('infinitemage', 'Infinite Mage', 198, ancien=True), chap('onepiece', 'One Piece', 1202, lu=9)],
+               'historique': [chap('kingdom', 'Kingdom', n, lu=1798400000 - 604800 * i) for i, n in enumerate((898, 897, 896))]}, open(f'{H}/.local/state/foyer/chapitres.json', 'w'))
+    open(f'{H}/.config/foyer/notes.txt', 'w').write('Photocopies TP\n✓ Rendre les clés\nPain\n')
+    os.makedirs(os.path.join(B, 'conf', 'bibelots', 'compteur'), exist_ok=True)
+    sys.path.insert(0, f'{R}/tests')
+    q = open(f'{R}/bin/foyer-bibelots').read().split("QML = \'\'\'")[1].split("\'\'\'")[0].replace('@NOM@', 'Compteur')
+    open(os.path.join(B, 'conf', 'bibelots', 'compteur', 'Bibelot.qml'), 'w').write(q)
+    p = lambda i, nom, aff, cmd, **k: dict({'id': i, 'nom': nom, 'description': '', 'taille': [4, 3], 'mini': [3, 2], 'maxi': [12, 10], 'code': True, 'autorise': True, 'source': '', 'affichage': aff, 'texte': '', 'commande': cmd, 'clic': '', 'toutes': 60, 'dossier': '/tmp'}, **k)
+    json.dump({'bibelots': [p('vacances', 'Vacances', 'valeur', 'echo 187; echo jours'), p('disque', 'Disque', 'jauge', 'echo 71; echo disque', taille=[5, 3]),
+                            p('compteur', 'Compteur', 'valeur', '', source=os.path.join(B, 'conf', 'bibelots', 'compteur', 'Bibelot.qml'), taille=[4, 4]),
+                            p('partage', 'Partagé', 'valeur', '', autorise=False)]}, open(f'{H}/.local/state/foyer/bibelots.json', 'w'))
+    if bib != 'aucun':
+        json.dump({'grille': [37, 20], 'places': [dict(zip(('id', 'x', 'y', 'l', 'h'), t)) for t in (
+            ('piles', 0, 0, 6, 5), ('ephemeride', 7, 0, 7, 4), ('carnet', 15, 0, 6, 5), ('chapitres', 22, 0, 7, 7), ('horloge', 30, 0, 6, 3),
+            ('vacances', 0, 6, 4, 3), ('disque', 5, 6, 5, 3), ('compteur', 11, 6, 4, 4), ('partage', 16, 6, 4, 3))]}, open(f'{H}/.config/foyer/bibelots.json', 'w'))
+
 # AMBIANCE=defaults/ambiances/<id> : ses éléments QML chargés comme sur le bureau
 # (copiés à côté des types de Foyer, liste dans l'état de l'ambiance active).
 os.makedirs(f'{H}/.local/state/foyer/ambiance', exist_ok=True)
@@ -92,6 +128,8 @@ def fenetre(nom):
     if nom == 'racine':
         return racine
     o = racine.property(nom)
+    if o is None:           # fenêtre chargée par fichier : son type (RangerBureau…)
+        o = next((w for w in QGuiApplication.topLevelWindows() if w.isVisible() and w.metaObject().className().startswith(nom + '_')), None)
     return o
 
 def trouver(fen, nom):
@@ -197,6 +235,45 @@ for sc in scenarios:
             f = fenetre(fen or 'hub')
             QTest.keyClick(f, getattr(Qt.Key, 'Key_' + cle), m)
         plus_tard(t, appuyer); t += 250
+    elif sc == 'bureau':
+        # Tous les bibelots posés, à leur place, dans une seule image : cap-bureau.png
+        def bureau():
+            from PySide6.QtGui import QImage, QPainter, QColor
+            ec = [int(x) for x in os.environ.get('ECRAN', '1366x768').split('x')]
+            img = QImage(ec[0], ec[1], QImage.Format_ARGB32)
+            img.fill(QColor(os.environ.get('FOND', '#dccabf')))
+            pt = QPainter(img)
+            n = 0
+            for w in QGuiApplication.topLevelWindows():
+                if w.isVisible() and w.contentItem().childItems() and 'VueBibelot' in w.contentItem().childItems()[0].metaObject().className():
+                    v = w.contentItem().childItems()[0]
+                    pt.drawImage(w.property('margeGauche'), w.property('margeHaut'), w.grabWindow().copy(0, 0, int(v.width()) + 1, int(v.height()) + 1))
+                    n += 1
+            pt.end()
+            img.save(os.path.join(B, 'cap-bureau.png'))
+            print('BIBELOTS', n)
+        plus_tard(t, bureau); t += 400
+    elif sc.startswith('bprop:'):
+        # bprop:ranger=true — propriété du singleton Bureau
+        def bprop(sc=sc[6:]):
+            nom, val = sc.split('=', 1)
+            racine.property('bureau').setProperty(nom, json.loads(val))
+        plus_tard(t, bprop); t += 600
+    elif sc.startswith('souris:'):
+        # souris:Fenetre/x1,y1[/x2,y2] : clic, ou glisser d'un point à l'autre
+        def souris(sc=sc[7:]):
+            from PySide6.QtTest import QTest
+            from PySide6.QtCore import Qt, QPoint
+            nom, *pts = sc.split('/')
+            f = fenetre(nom)
+            pts = [QPoint(*map(int, p.split(','))) for p in pts]
+            QTest.mousePress(f, Qt.LeftButton, Qt.NoModifier, pts[0])
+            a, b = pts[0], pts[-1]
+            for i in range(1, 11) if len(pts) > 1 else []:
+                QTest.mouseMove(f, QPoint(a.x() + (b.x() - a.x()) * i // 10, a.y() + (b.y() - a.y()) * i // 10), 10)
+            if not sc.endswith('/tenu'):
+                QTest.mouseRelease(f, Qt.LeftButton, Qt.NoModifier, b)
+        plus_tard(t, souris); t += 900
     elif sc == 'fenetres':
         # Capture de toutes les fenêtres visibles (éléments d'ambiance…) : cap-fenetre-N.png
         def toutes():

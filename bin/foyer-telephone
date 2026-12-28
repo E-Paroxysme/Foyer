@@ -6,9 +6,12 @@
 # « Ouvrir », « Afficher le dossier ». Plusieurs fichiers à la suite : une seule.
 # Les textes et les liens reçus ont déjà leur propre notification.
 # Essai : foyer-telephone essai <fichier> [fichier…]
+# Aussi : foyer-telephone batterie   JSON des téléphones associés et joignables
 import ast
+import json
 import mimetypes
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -72,6 +75,37 @@ def prevenir(fichiers):
         lancer(["xdg-open", str(fichiers[0])])
 
 
+def appel(chemin, methode, *args, dest="org.kde.kdeconnect"):
+    try:
+        p = subprocess.run(["gdbus", "call", "--session", "--timeout", "3", "--dest", dest, "--object-path", chemin,
+                            "--method", methode, *args], capture_output=True, text=True, timeout=5)
+        return p.stdout if p.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def propriete(texte, nom):
+    """Une valeur dans la réponse de GetAll : ({'charge': <82>, 'isCharging': <false>},)"""
+    m = re.search(rf"'{nom}': <(?:'((?:[^'\\\\]|\\\\.)*)'|\"([^\"]*)\"|(?:\w+ )?([\w-]+))>", texte)
+    return next((g for g in m.groups() if g is not None), None) if m else None
+
+
+def batteries():
+    # KDE Connect pas lancé : ne pas le démarrer juste pour ça
+    if "true" not in appel("/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner", "org.kde.kdeconnect", dest="org.freedesktop.DBus"):
+        return []
+    res = []
+    for i in re.findall(r"'([\w-]+)'", appel("/modules/kdeconnect", "org.kde.kdeconnect.daemon.devices", "true", "true")):
+        base = f"/modules/kdeconnect/devices/{i}"
+        b = appel(base + "/battery", "org.freedesktop.DBus.Properties.GetAll", "org.kde.kdeconnect.device.battery")
+        charge = propriete(b, "charge")
+        if charge and charge.isdigit():
+            a = appel(base, "org.freedesktop.DBus.Properties.GetAll", "org.kde.kdeconnect.device")
+            res.append({"nom": propriete(a, "name") or "", "genre": propriete(a, "type") or "phone",
+                        "charge": int(charge), "enCharge": propriete(b, "isCharging") == "true"})
+    return res
+
+
 def regrouper(arrivees):
     lot = [arrivees.get()]
     while True:
@@ -89,6 +123,9 @@ def annoncer(arrivees):
 def main():
     if len(sys.argv) > 2 and sys.argv[1] == "essai":
         prevenir([Path(a).resolve() for a in sys.argv[2:]])
+        return
+    if sys.argv[1:] == ["batterie"]:
+        print(json.dumps(batteries(), ensure_ascii=False))
         return
     arrivees = queue.Queue()
     threading.Thread(target=annoncer, args=(arrivees,), daemon=True).start()

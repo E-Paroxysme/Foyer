@@ -19,6 +19,8 @@ bloc = s[s.index("var CATALOGUE"):s.index("};", s.index("var CATALOGUE"))]
 cles.update(m.group(2) for m in re.finditer(r'(nom|aide):\s*"([^"]+)"', bloc))
 for m in re.finditer(r'variantes:\s*\[([^\]]+)\]', bloc):
     cles.update(re.findall(r'"([^"]+)"', m.group(1)))
+s = (R / "defaults/quickshell/foyer/Bibelots.js").read_text()
+cles.update(re.findall(r'nom: "([^"]+)"', s))
 manque = sorted(c for c in cles if c not in en)
 if manque:
     print("Textes sans traduction anglaise (defaults/langues/en.json) :")

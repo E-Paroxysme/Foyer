@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Nouveaux chapitres (bin/foyer-chapitres), sans réseau (pages d'exemple aux
-liens réels de Scan-Manga) : séries suivies par mots du titre ou par lien,
-derniers chapitres d'une série qu'on commence à suivre (« anciens », pas
-comptés comme nouveaux), page de série relue, lecture → historique, données
-hors du dépôt de Foyer, réglages."""
+"""Nouveaux chapitres (bin/foyer-chapitres), sans réseau : pages d'exemple aux
+liens réels. Séries par titre ou par lien, dernier lu à la main, plusieurs
+sources comparées par numéro, flux RSS, site quelconque, reprise des anciennes
+données, aucune fausse nouveauté."""
 import json
 import os
 import shutil
@@ -13,7 +12,15 @@ import tempfile
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
+SM = "https://www.scan-manga.com"
 fautes = []
+
+
+def verif(cond, msg):
+    if not cond:
+        fautes.append(msg)
+
+
 with tempfile.TemporaryDirectory() as h:
     pages = Path(h) / "pages"
     pages.mkdir()
@@ -25,110 +32,137 @@ with tempfile.TemporaryDirectory() as h:
         os.chmod(f"{h}/bin/{f}", 0o755)
     env = dict(os.environ, HOME=h, XDG_CONFIG_HOME=f"{h}/.config", XDG_DATA_HOME=f"{h}/.local/share",
                XDG_STATE_HOME=f"{h}/.local/state", PATH=f"{h}/bin:" + os.environ["PATH"], FOYER_CHAPITRES_PAGES=str(pages))
+    ETAT, CONF = Path(f"{h}/.local/state/foyer/chapitres.json"), Path(f"{h}/.config/foyer/chapitres.json")
 
-    def ch(*a):
+    def ch(*a, echoue=False):
         p = subprocess.run([sys.executable, str(R / "bin/foyer-chapitres"), *a], env=env, capture_output=True, text=True)
-        if p.returncode != 0:
-            fautes.append(f"foyer-chapitres {' '.join(a)} : {p.stderr.strip()}")
+        verif((p.returncode != 0) == echoue, f"foyer-chapitres {' '.join(a)} : code {p.returncode} {p.stderr.strip()[-300:]}")
         return p
 
-    def donnees():
-        return json.loads(Path(f"{h}/.local/state/foyer/chapitres.json").read_text())
+    def d():
+        return json.loads(ETAT.read_text())
 
+    def sorties(cle):
+        return [(x["num"], bool(x.get("ancien")), bool(x["lu"])) for x in d()["sorties"] if x["cle"] == cle]
+
+    def notifs():
+        import time
+        time.sleep(0.4)
+        f = Path(f"{h}/notify-send")
+        n = len(f.read_text().splitlines()) if f.exists() else 0
+        f.unlink(missing_ok=True)
+        return n
+
+    def page_sm(slug, nums, site=None):
+        """Page de série de Scan-Manga ; site : chapitres chez l'éditeur."""
+        l = "".join(f'<li><a href="{f"https://{site}/{n}" if site else f"{SM}/lecture-en-ligne/{slug}-Chapitre-{n}-FR_{900000 + n}.html"}">Chapitre {n}</a> <a href="#">Lire en ligne</a></li>' for n in nums)
+        (pages / f"{slug}.html").write_text(f'<ul>{l}<li><a href="{SM}/lecture-en-ligne/{slug}-Chapitre-Extra-4-FR_259768.html">Chapitre Extra 4</a></li><a href="https://www.amazon.fr/x">Acheter ce Tome</a></ul>')
+
+    # Sans série : l'accueil est lu, rien n'est gardé
     ch("verifier")
-    d = donnees()
-    if d["sorties"] or len(d.get("recentes", [])) != 3:
-        fautes.append("premier passage : rien à garder sans série, 3 sorties lues sur l'accueil")
-    if not d["pages"].get("girlfriendmanual", "").endswith("/17303/Girlfriend-Manual.html"):
-        fautes.append("lien de la page d'une série non retenu depuis l'accueil")
-    # Suivre une série dont on connaît la page : ses 3 derniers chapitres, en « anciens »
-    ch("suivre", "girlfriend")
-    s = donnees()["sorties"]
-    if [x["chapitre"] for x in s] != ["Chapitre 24", "Chapitre 23", "Chapitre 22"] or not all(x.get("ancien") for x in s):
-        fautes.append("suivre : 3 derniers chapitres « anciens » attendus " + repr([(x["chapitre"], x.get("ancien")) for x in s]))
-    # Suivre par mots du titre, sans page connue : depuis les sorties récentes
+    verif(not d()["sorties"] and len(d()["recentes"]) == 3, "premier passage sans série")
+    # Suivre une série dont l'accueil a donné la page : 3 derniers, pas annoncés
+    ch("suivre", "girlfriend manual")
+    G = "girlfriendmanual"
+    verif(sorties(G) == [(24, True, False), (23, True, False), (22, True, False)], f"suivre : {sorties(G)}")
+    # Par mots du titre, sans page : depuis l'accueil ; « Chapitres 58 à 61 » = 61
     ch("suivre", "baby feet")
-    s = donnees()["sorties"]
-    if not any(x["serie"] == "Everything Is Under the Baby's Feet" and x["chapitre"] == "Chapitres 58 à 61" for x in s):
-        fautes.append("suivre par mots : sortie récente non retrouvée")
-    # Nouveau chapitre sur la page de la série → nouveau (pas ancien) + notification
-    (pages / "Girlfriend-Manual.html").write_text((pages / "Girlfriend-Manual.html").read_text().replace(
-        "<ul>", '<ul><li><a href="https://www.scan-manga.com/lecture-en-ligne/Girlfriend-Manual-Chapitre-25-FR_597000.html">Chapitre 25</a></li>'))
+    verif([x[0] for x in sorties("babyfeet")][:1] == [61], f"mots du titre : {sorties('babyfeet')}")
+
+    # Dernier lu à la main
+    ch("lu", G, "23")
+    verif(sorties(G) == [(24, True, False), (23, True, True), (22, True, True)], f"lu 23 : {sorties(G)}")
+    ch("lu", G, "21")
+    verif(not any(x[2] for x in sorties(G)), "revenir en arrière : 22 à 24 de nouveau à lire")
+    # Le suivant à lire est le 22, pas le dernier
+    ch("suivant", G)
+    verif(d()["series"][G]["lu"] == 22 and "596084" in Path(f"{h}/xdg-open").read_text(), "suivant : chapitre 22 attendu")
+    verif(d()["historique"][0]["num"] == 22, "suivant : absent de l'historique")
+    # Rouvrir un ancien chapitre ne fait pas reculer
+    ch("lire", f"{G}-22")
+    ch("lu", G, "24")
+    ch("lire", f"{G}-22")
+    verif(d()["series"][G]["lu"] == 24, "rouvrir le 22 a fait reculer le dernier lu")
+
+    # Nouveau chapitre : une notification, une seule fois
+    p = pages / "Girlfriend-Manual.html"
+    p.write_text(p.read_text().replace("<ul>", f'<ul><li><a href="{SM}/lecture-en-ligne/Girlfriend-Manual-Chapitre-25-FR_597000.html">Chapitre 25</a></li>', 1))
+    notifs()
     ch("verifier", "--maintenant")
-    d = donnees()
-    neuf = [x for x in d["sorties"] if x["chapitre"] == "Chapitre 25"]
-    if not neuf or neuf[0].get("ancien") or d["trouvees"] != 1:
-        fautes.append("page de série relue : chapitre 25 attendu comme nouveau")
-    if not Path(f"{h}/notify-send").exists():
-        fautes.append("pas de notification pour le chapitre 25")
-    # Lire → historique, avec son lien
-    ch("lire", neuf[0]["id"] if neuf else "?")
-    d = donnees()
-    if not d["historique"] or d["historique"][0]["url"].split("_")[-1] != "597000.html":
-        fautes.append("lire : pas dans l'historique avec son lien")
-    if Path(f"{h}/.local/share/foyer/chapitres.json").exists():
-        fautes.append("données écrites dans ~/.local/share/foyer (le dépôt de Foyer)")
-    # Série longue (700 chapitres) relue plusieurs fois : aucun faux « nouveau »
-    # (avant : liste des ids pleine de doublons, chapitres oubliés → rafale de notifications)
-    longue = "".join(f'<li><a href="https://www.scan-manga.com/lecture-en-ligne/Longue-Serie-Chapitre-{n}-FR_{800000 + n}.html">Chapitre {n}</a></li>'
-                     for n in range(700, 0, -1))
-    (pages / "Longue-Serie.html").write_text(f"<html><body><ul>{longue}</ul></body></html>")
-    ch("suivre", "https://www.scan-manga.com/9999/Longue-Serie.html")
-    Path(f"{h}/notify-send").unlink(missing_ok=True)
-    for _ in range(6):
+    verif(d()["trouvees"] == 1 and notifs() == 1 and sorties(G)[0] == (25, False, False), f"chapitre 25 : {sorties(G)}")
+
+    # Deuxième source, site quelconque, avec un encadré d'autres séries
+    def autre(nums):
+        l = "".join(f'<a href="/manga/gm/chapter-{n}/">Chapter {n}</a>' for n in nums)
+        (pages / "gm").write_text(f'<h1>Girlfriend Manual</h1>{l}<a href="/manga/zz/chapter-900/">Chapter 900</a><a href="https://pub.example/chapter-999">Chapter 999</a>')
+    U = "https://autre.example/manga/gm"
+    autre(range(24, 0, -1))
+    ch("source", G, U)
+    verif(d()["trouvees"] == 1 and d()["series"][G]["max"] == 25, f"source ajoutée : {d()['series'][G]['max']}")
+    autre(range(26, 0, -1))                       # le 26 sort d'abord là
+    notifs()
+    ch("verifier", "--maintenant")
+    x = d()["sorties"][0]
+    verif(d()["trouvees"] == 1 and x["num"] == 26 and x["url"] == "https://autre.example/manga/gm/chapter-26/", f"26 sur l'autre site : {x}")
+    p.write_text(p.read_text().replace("<ul>", f'<ul><li><a href="{SM}/lecture-en-ligne/Girlfriend-Manual-Chapitre-26-FR_597100.html">Chapitre 26</a></li>', 1))
+    ch("verifier", "--maintenant")                # puis sur Scan-Manga : déjà annoncé
+    verif(d()["trouvees"] == 0 and notifs() == 1 and d()["sorties"][0]["url"] == x["url"], "26 annoncé deux fois")
+    # Une source en panne ne bloque pas l'autre, et se voit
+    (pages / "gm").unlink()
+    ch("verifier", "--maintenant")
+    verif(d()["series"][G]["sources"][U]["erreur"] and d()["series"][G]["sources"][U]["dernier"] == 26, "panne d'une source non signalée")
+    ch("sans-source", G, U)
+
+    # Flux RSS de tout un site : seulement la série
+    (pages / "flux.xml").write_text('<?xml version="1.0"?><rss><channel><title>Mon site</title>'
+                                    + "".join(f"<item><title>{t}</title><link>https://rss.example/{i}</link></item>" for i, t in enumerate(
+                                        ["Kingdom Chapitre 899", "Autre Chapitre 5000", "Kingdom - Chapitre 898.5"])) + "</channel></rss>")
+    ch("suivre", "Kingdom")
+    verif("kingdom" in d()["introuvables"], "série introuvable non signalée")
+    ch("source", "kingdom", "https://rss.example/flux.xml")
+    verif([x[0] for x in sorties("kingdom")] == [899, 898.5] and "kingdom" not in d()["introuvables"], f"flux : {sorties('kingdom')}")
+    # Page illisible : refusée, avec la raison
+    (pages / "vide").write_text("<html><script>charge()</script></html>")
+    verif("Aucun chapitre" in ch("source", "kingdom", "https://x.example/vide", echoue=True).stderr, "page sans liste acceptée")
+    ch("source", "kingdom", "file:///etc/passwd", echoue=True)
+
+    # Chapitres chez l'éditeur (One Piece) ; leurs liens changent : pas de fausse nouveauté
+    OP = f"{SM}/391-93201/One-Piece.html"
+    page_sm("One-Piece", range(1202, 1180, -1), "mangaplus.shueisha.co.jp/viewer")
+    ch("suivre", OP)
+    verif([x[0] for x in sorties("onepiece")] == [1202, 1201, 1200], f"One Piece : {sorties('onepiece')}")
+    page_sm("One-Piece", range(1203, 1180, -1), "www.izneo.com/fr")
+    ch("verifier", "--maintenant")
+    verif(d()["trouvees"] == 1 and all("izneo" in x["url"] for x in d()["sorties"] if x["cle"] == "onepiece"), "liens d'éditeur changés")
+
+    # Série de 700 chapitres relue : rien de neuf
+    page_sm("Longue-Serie", range(700, 0, -1))
+    ch("suivre", f"{SM}/9999/Longue-Serie.html")
+    notifs()
+    for _ in range(4):
         ch("verifier", "--maintenant")
-    d = donnees()
-    if Path(f"{h}/notify-send").exists() or d["trouvees"] != 0:
-        fautes.append("série longue relue : fausses notifications")
-    if len(d["ids"]) != len(set(d["ids"])):
-        fautes.append("doublons dans la liste des chapitres vus")
-    if sum(1 for x in d["sorties"] if "Longue" in x["url"]) != 3:
-        fautes.append("série longue : 3 anciens attendus")
-    # Série lisible chez l'éditeur (One Piece) : liens externes, achats ignorés
-    def page_op(nums, site="mangaplus.shueisha.co.jp/viewer"):
-        ext = "".join(f'<li><a href="https://{site}/{n}">Chapitre {n}</a> : titre <a href="https://{site}/{n}">Lire en ligne</a></li>' for n in nums)
-        (pages / "One-Piece.html").write_text(f"""<ul>{ext}<li><a href="https://www.scan-manga.com/lecture-en-ligne/One-Piece-Chapitre-Extra-4-FR_259768.html">Chapitre Extra 4</a></li>
-            <a href="https://www.amazon.fr/x">Acheter ce Tome</a></ul>""")
-    op = "https://www.scan-manga.com/391-93201/One-Piece.html"
-    page_op(range(1202, 1180, -1))
-    ch("suivre", op)
-    lus = [x for x in donnees()["sorties"] if x["serie"] == "One Piece"]
-    if [x["chapitre"] for x in lus] != ["Chapitre 1202", "Chapitre 1201", "Chapitre 1200"]:
-        fautes.append("chapitres chez l'éditeur : " + repr([x["chapitre"] for x in lus]))
-    page_op(range(1203, 1180, -1), "www.izneo.com/fr")       # un nouveau, et tous les liens changent
-    Path(f"{h}/notify-send").unlink(missing_ok=True)
-    ch("verifier", "--maintenant")
-    d = donnees()
-    lus = [x for x in d["sorties"] if x["serie"] == "One Piece"]
-    if d["trouvees"] != 1 or [x["chapitre"] for x in lus if not x.get("ancien")] != ["Chapitre 1203"]:
-        fautes.append("liens d'éditeur changés : un seul nouveau (1203) attendu")
-    if not all("izneo" in x["url"] for x in lus):
-        fautes.append("lien d'un chapitre déplacé non mis à jour")
-    # Données d'avant (seuls les extras connus) : pas de fausse nouveauté après la mise à jour
-    d["version"], d["connus_series"] = 0, {op: ["259768"]}
-    d["sorties"] = [x for x in d["sorties"] if x["serie"] != "One Piece"]
-    d["sorties"].append({"id": "259768", "serie": "One Piece", "chapitre": "Chapitre Extra 4", "url": "https://x/", "page": op, "vu": 1, "lu": 0, "ancien": True})
-    Path(f"{h}/.local/state/foyer/chapitres.json").write_text(json.dumps(d))
+    verif(notifs() == 0 and len(sorties("longueserie")) == 3, "série longue : fausses notifications")
+    ch("retirer", "longueserie")
+    verif("longueserie" not in d()["series"], "série retirée encore là")
+    ch("tout-lu")
+    verif(all(x["lu"] for x in d()["sorties"]), "tout-lu")
+
+    # Anciennes données (séries en texte, identifiants du site) : reprises
+    CONF.write_text(json.dumps({"actif": True, "carte": True, "position": "haut-gauche", "series": [f"{SM}/1/Infinite-Mage.html", "kingdom"]}))
+    vieux = lambda i, s, c, lu: {"id": str(i), "serie": s, "chapitre": c, "url": f"{SM}/{i}", "vu": 1, "lu": lu}
+    ETAT.write_text(json.dumps({"version": 2, "ids": ["1"], "verifie": 5, "sorties": [vieux(1, "Infinite Mage", "Chapitre 199", 9), vieux(2, "Kingdom", "Chapitre 899", 0)],
+                                "historique": [vieux(3, "Infinite Mage", "Chapitre 65", 8), vieux(1, "Infinite Mage", "Chapitre 199", 9), vieux(4, "Kingdom", "Chapitre 898", 7)]}))
+    page_sm("Infinite-Mage", range(200, 0, -1))
+    notifs()
+    ch("migrer")
+    verif(d()["series"]["infinitemage"]["lu"] == 199 and d()["series"]["kingdom"]["lu"] == 898, "dernier lu non repris de l'historique")
     ch("verifier")
-    d = donnees()
-    lus = [x for x in d["sorties"] if x["serie"] == "One Piece"]
-    if d["trouvees"] != 0 or [x["chapitre"] for x in lus] != ["Chapitre 1203", "Chapitre 1202", "Chapitre 1201"] or not all(x.get("ancien") for x in lus):
-        fautes.append("mise à jour des données : " + repr([(x["chapitre"], x.get("ancien")) for x in lus]))
-    ch("retirer", op)
-    # Série qu'aucune source ne peut trouver : signalée
-    ch("suivre", "one piece")
-    if "one piece" not in donnees()["introuvables"]:
-        fautes.append("série introuvable non signalée")
-    ch("retirer", "one piece")
-    if donnees()["introuvables"]:
-        fautes.append("série retirée encore signalée introuvable")
-    ch("position", "haut-gauche")
-    ch("retirer", "girlfriend")
-    ch("retirer", "https://www.scan-manga.com/9999/Longue-Serie.html")
-    r = json.loads(Path(f"{h}/.config/foyer/chapitres.json").read_text())
-    if r["series"] != ["baby feet"] or r["position"] != "haut-gauche":
-        fautes.append("réglages : " + repr(r))
+    verif(d()["trouvees"] == 1 and notifs() == 1, f"après reprise : seul le 200 est nouveau ({d()['trouvees']})")
+    c = json.loads(CONF.read_text())
+    verif(c["series"][0] == {"nom": "Infinite Mage", "sources": [f"{SM}/1/Infinite-Mage.html"]} and c["position"] == "haut-gauche", f"réglages : {c}")
+    verif(not Path(f"{h}/.local/share/foyer/chapitres.json").exists(), "données écrites dans le dépôt de Foyer")
+
 if fautes:
     print("Chapitres :\n" + "\n".join("  " + f for f in fautes))
     sys.exit(1)
-print("Chapitres : accueil et pages de séries, anciens et nouveaux, historique, réglages.")
+print("Chapitres : numéros, dernier lu, plusieurs sources, flux, éditeur, reprise des données.")

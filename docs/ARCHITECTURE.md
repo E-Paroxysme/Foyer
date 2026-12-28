@@ -56,7 +56,7 @@ avec `modules/commun.sh` (affichage, `pacman_installer`, `ecrire_systeme`,
 | 45-theme | thème (couleurs → Hyprland, GTK, terminal, Quickshell…) |
 | 50-bureau | Hyprland, hub, pastille, verrouillage, Nautilus |
 | 55-barres | compile hyprbars pour la version d'Hyprland installée |
-| 56-agenda | khal / vdirsyncer, minuteries ; minuteur des nouveaux chapitres ; `foyer-telephone` (fichiers reçus) |
+| 56-agenda | khal / vdirsyncer, minuteries ; minuteur des nouveaux chapitres ; bibelots perso (`foyer-bibelots`, voir BIBELOTS.md) ; `foyer-telephone` (fichiers reçus) |
 | 60-services | services système, extinction rapide |
 | 65-sante | fwupd, smartd, earlyoom + `foyer-memoire` |
 | 70-instantanes | snapper, snap-pac, grub-btrfs |

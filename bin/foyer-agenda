@@ -170,6 +170,23 @@ def cmd_mois(args):
     print(json.dumps({"agendas": agendas, "evenements": evts}, ensure_ascii=False))
 
 
+def cmd_prochain(_args):
+    """Prochain rendez-vous (14 jours) et nombre de demain : bibelot Éphéméride."""
+    masques = set(lire_conf().get("masques", []))
+    if not KHAL.exists():
+        regenerer()
+    maintenant = dt.datetime.now()
+    jour, demain = maintenant.date().isoformat(), (maintenant.date() + dt.timedelta(days=1)).isoformat()
+    evts = [e for e in map(evenement, khal_json(jour, "14d")) if e["agenda"] not in masques]
+    # Pas encore commencé ; un événement d'une journée entière ne passe qu'à défaut
+    suite = sorted((e for e in evts if e["debut"] and f"{e['date']} {e['debut']}" >= maintenant.strftime("%Y-%m-%d %H:%M")),
+                   key=lambda e: (e["date"], e["debut"]))
+    entiers = sorted((e for e in evts if e["journee"] and e["dateFin"] >= jour), key=lambda e: e["date"])
+    p = suite[0] if suite and (not entiers or suite[0]["date"] <= max(jour, entiers[0]["date"])) else (entiers or suite or [None])[0]
+    print(json.dumps({"prochain": {k: p[k] for k in ("titre", "date", "debut", "journee")} if p else None,
+                      "demain": sum(1 for e in evts if e["date"] <= demain <= (e["dateFin"] or e["date"]))}, ensure_ascii=False))
+
+
 def echap(t):
     return t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
@@ -388,6 +405,7 @@ def main():
     p = argparse.ArgumentParser(prog="foyer agenda")
     sp = p.add_subparsers(dest="commande", required=True)
     m = sp.add_parser("mois"); m.add_argument("mois"); m.set_defaults(f=cmd_mois)
+    sp.add_parser("prochain").set_defaults(f=cmd_prochain)
     a = sp.add_parser("ajouter")
     a.add_argument("--date", required=True); a.add_argument("--debut", default=""); a.add_argument("--fin", default="")
     a.add_argument("--titre", required=True); a.add_argument("--lien", default=""); a.add_argument("--note", default="")

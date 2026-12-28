@@ -15,16 +15,19 @@ CadreModule {
     titre: cran === 0 ? "" : Langue.t("CHAPITRES")
     detail: donnees.nouveaux > 0 && cran > 0 ? donnees.nouveaux + (donnees.nouveaux > 1 ? Langue.t(" NOUVEAUX") : Langue.t(" NOUVEAU")) : ""
     marge: cran === 0 ? 10 : 14
+    cliquable: actif                        // titre : le tableau des séries
+    onOuvrir: Bureau.panneauChapitres = true
 
     // Pas encore activé, ou pas de série : dire quoi faire
     Text {
         visible: !mod.actif || mod.donnees.reglages.series.length === 0
         Layout.fillWidth: true
-        text: !mod.actif ? Langue.t("À activer dans Réglages › Hub et bureaux.") : Langue.t("Clic droit sur la carte du bureau pour choisir tes séries.")
+        text: !mod.actif ? Langue.t("À activer dans Réglages › Hub et bureaux.") : Langue.t("Clique ici pour choisir tes séries.")
         color: mod.pale
         font.family: Theme.police
         font.pixelSize: 12
         wrapMode: Text.WordWrap
+        MouseArea { anchors.fill: parent; enabled: mod.actif; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: Bureau.panneauChapitres = true }
     }
     // Petit : une ligne
     RowLayout {
@@ -35,7 +38,7 @@ CadreModule {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: mod.donnees.nouveaux > 0 ? mod.donnees.nouveaux + (mod.donnees.nouveaux > 1 ? Langue.t(" nouveaux chapitres") : Langue.t(" nouveau chapitre")) + " · " + mod.liste[0].serie
+            text: mod.donnees.nouveaux > 0 ? mod.donnees.nouveaux + (mod.donnees.nouveaux > 1 ? Langue.t(" nouveaux chapitres") : Langue.t(" nouveau chapitre")) + " · " + (mod.liste[0] || { serie: "" }).serie
                                            : Langue.t("Pas de nouveau chapitre")
             color: mod.encre
             font.family: Theme.police

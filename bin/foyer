@@ -78,7 +78,8 @@ empreinte_module() {
       vie-privee) uname -r; cat "$FOYER_DIR/defaults/systeme/reseaux-confiance" ;;
       theme|bureau) contenu_dossiers "$FOYER_DIR/defaults" "$FOYER_DIR/bin"; stat -c '%Y' "$FOYER_CONFIG/foyer/fond.jpg" ;;
       barres) pkg-config --modversion hyprland; cat "$FOYER_DIR/modules/45-theme.sh" ;;
-      agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" ;;
+      agenda) contenu_dossiers "$FOYER_DIR/defaults/systemd" "$FOYER_DIR/bin/foyer-agenda" "$FOYER_DIR/bin/foyer-chapitres" \
+                "$FOYER_DIR/bin/foyer-bibelots" "$FOYER_DIR/bin/foyer-telephone" ;;
       services) contenu_dossiers "$FOYER_DIR/defaults/systemd" ;;
       connexion) contenu_dossiers "$FOYER_DIR/defaults/greeter" "$FOYER_DIR/defaults/plymouth" "$FOYER_DIR/defaults/polices" \
                    "$FOYER_DIR/defaults/quickshell/foyer/Allumage.qml" "$FOYER_DIR/defaults/quickshell/foyer/logo-demarrage.png" \

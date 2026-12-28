@@ -349,6 +349,12 @@ class Telephone(unittest.TestCase):
         self.assertIsNone(lire(debut + "('/tmp/kdeconnect-abc.txt',)"))
         self.assertIsNone(lire("/modules/kdeconnect: org.kde.kdeconnect.daemon.deviceListChanged ()"))
 
+    def test_batterie(self):
+        p = self.g["propriete"]
+        t = "({'charge': <82>, 'isCharging': <false>, 'name': <\"L'appareil\">, 'type': <'phone'>, 'n': <int32 4>},)"
+        self.assertEqual([p(t, k) for k in ("charge", "isCharging", "name", "type", "n", "absent")],
+                         ["82", "false", "L'appareil", "phone", "4", None])
+
     def test_message(self):
         un = self.g["message"]([Path("/h/Téléchargements/a.jpg")])
         self.assertEqual((un[0], un[2]), ("Image reçue", "/h/Téléchargements/a.jpg"))

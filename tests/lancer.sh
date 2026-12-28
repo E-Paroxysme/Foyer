@@ -40,7 +40,7 @@ etape "Empreintes des modules (foyer update ne doit rien sauter à tort)"
 verifier "empreintes.py" python3 tests/empreintes.py
 
 etape "Disposition du hub (Disposition.js)"
-if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; verifier "codes.test.js" node tests/codes.test.js; else echo "(node absent : sauté)"; fi
+if command -v node >/dev/null; then verifier "disposition.test.js" node tests/disposition.test.js; verifier "codes.test.js" node tests/codes.test.js; verifier "bibelots.test.js" node tests/bibelots.test.js; else echo "(node absent : sauté)"; fi
 
 etape "Menu de démarrage (GRUB)"
 verifier "grub_scripts.sh" bash tests/grub_scripts.sh
@@ -53,6 +53,7 @@ verifier "palette.py" python3 tests/palette.py
 verifier "ambiances.py" python3 tests/ambiances.py
 verifier "modeles.py" python3 tests/modeles.py
 verifier "chapitres.py" python3 tests/chapitres.py
+verifier "bibelots.py" python3 tests/bibelots.py
 
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py
@@ -70,6 +71,9 @@ if [[ "${1:-}" != rapide ]]; then
   verifier "ambiance à éléments, carrousel" env AMBIANCE=defaults/ambiances/barre-du-haut python3 tests/banc/banc.py ocean appel:racine.basculerFonds attente:500 vue:reglages 'vprop:vueReglages.page="fond"' fenetres
   verifier "toutes les rubriques des Réglages" python3 tests/banc/banc.py braise vue:reglages 'vprop:vueReglages.page="accueil"' attente:150 'vprop:vueReglages.page="compte"' attente:150 'vprop:vueReglages.page="wifi"' attente:150 'vprop:vueReglages.page="bluetooth"' attente:150 'vprop:vueReglages.page="ecrans"' attente:150 'vprop:vueReglages.page="son"' attente:150 'vprop:vueReglages.page="entrees"' attente:150 'vprop:vueReglages.page="imprimantes"' attente:150 'vprop:vueReglages.page="telephone"' attente:150 'vprop:vueReglages.page="fond"' attente:150 'vprop:vueReglages.page="theme"' attente:150 'vprop:vueReglages.page="hub"' attente:150 'vprop:vueReglages.page="notifications"' attente:150 'vprop:vueReglages.page="confidentialite"' attente:150 'vprop:vueReglages.page="agendas"' attente:150 'vprop:vueReglages.page="applications"' attente:150 'vprop:vueReglages.page="energie"' attente:150 'vprop:vueReglages.page="stockage"' attente:150 'vprop:vueReglages.page="langue"' attente:150 'vprop:vueReglages.page="maj"' attente:150 'vprop:vueReglages.page="accessibilite"' attente:150 'vprop:vueReglages.page="systeme"' attente:150
   verifier "notifications non lues" bash tests/non_lues.sh
+  verifier "bibelots Atelier, tableau des séries" env BIBELOTS=1 python3 tests/banc/banc.py atelier attente:900 bureau bprop:panneauChapitres=true attente:500 cap:PanneauChapitres=series
+  verifier "bibelots Braise, petit écran, anglais" env BIBELOTS=1 LANGUE=en ECRAN=1280x720 python3 tests/banc/banc.py braise attente:900 bureau bprop:panneauChapitres=true attente:500
+  verifier "ranger le bureau (souris)" python3 tests/bureau.py
   verifier "écran de connexion" python3 tests/banc/greeter.py
   etape "Modules du hub réduits (rien ne sort du cadre)"
   verifier "audit du hub" python3 tests/audit_hub.py atelier braise

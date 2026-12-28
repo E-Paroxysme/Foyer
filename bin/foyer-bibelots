@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Bibelots perso : crée, partage et recharge ceux que chacun
+# ajoute à son bureau (guide : docs/BIBELOTS.md).
+#
+#   foyer-bibelots nouveau <nom> [valeur|afficheur|liste|jauge|qml]
+#   foyer-bibelots recharger              relit les dossiers (l'interface suit)
+#   foyer-bibelots liste                  JSON du catalogue perso
+#   foyer-bibelots installer <git|dossier>
+#   foyer-bibelots autoriser <id>         autorise le code d'un bibelot installé
+#   foyer-bibelots supprimer <id>
+#
+# Un bibelot est un dossier de ~/.config/foyer/bibelots/ avec bibelot.json :
+#   nom, description, taille [largeur, hauteur] en cases, mini, maxi
+#   affichage : valeur | afficheur | liste | jauge   (Foyer dessine, selon le thème)
+#   commande  : ce qu'il affiche (1re ligne en grand) ; ou texte : fixe
+#   toutes    : relancer la commande toutes les N secondes (5 au moins)
+#   clic      : adresse web ou commande lancée au clic
+# ou, pour tout dessiner soi-même, un fichier Bibelot.qml.
+#
+# Sécurité, comme les ambiances : une commande ou un .qml est du code. Le tien
+# s'exécute ; celui d'un bibelot installé attend « autoriser ».
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+PERSO = CONFIG / "foyer/bibelots"
+CATALOGUE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/bibelots.json"
+COPIES = CONFIG / "quickshell/foyer/bibelots"     # à côté des types de Foyer (Theme, SocleBibelot…)
+FOYER_A_LUI = {"piles", "ephemeride", "carnet", "chapitres", "horloge"}
+AFFICHAGES = ("valeur", "afficheur", "liste", "jauge")
+
+MODELES = {
+    "valeur": {"taille": [4, 3], "commande": "echo $(( ($(date -d 2027-07-03 +%s) - $(date +%s)) / 86400 + 1 )); echo jours avant les vacances", "toutes": 3600},
+    "afficheur": {"taille": [6, 3], "commande": "uptime -p | sed 's/up //'; echo allumé depuis", "toutes": 60},
+    "liste": {"taille": [6, 5], "commande": "ls -t \"$(xdg-user-dir DOWNLOAD)\" | head -5", "toutes": 60, "clic": "xdg-open \"$(xdg-user-dir DOWNLOAD)\""},
+    "jauge": {"taille": [5, 3], "commande": "df --output=pcent / | tail -1 | tr -d ' %'; echo du disque utilisé", "toutes": 300},
+}
+QML = '''// Bibelot perso « @NOM@ ». Après une modification : foyer-bibelots recharger
+// Types utiles de Foyer : SocleBibelot (la coque), Theme (couleurs, polices),
+// Bargraphe, Vumetre, Touche, Icone, Commande. Guide : docs/BIBELOTS.md
+import QtQuick
+import "../.."
+
+SocleBibelot {
+    id: moi
+    titre: "@NOM@"
+    allume: compteur > 0
+    property int compteur: 0
+
+    Text {
+        anchors.centerIn: parent
+        text: moi.compteur
+        color: Theme.encreModule
+        font.family: Theme.police
+        font.pixelSize: Math.min(64, parent.height * 0.6)
+        font.weight: Font.DemiBold
+    }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: moi.compteur++
+    }
+}
+'''
+
+
+def lire(f):
+    try:
+        d = json.loads(Path(f).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def ecrire(f, d):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(f)
+
+
+def ident(nom):
+    s = re.sub(r"[^a-z0-9]+", "-", nom.lower().translate(str.maketrans("àâäéèêëîïôöùûüç", "aaaeeeeiioouuuc"))).strip("-") or "bibelot"
+    return s + "-perso" if s in FOYER_A_LUI else s
+
+
+def dossiers():
+    return [d for d in sorted(PERSO.iterdir()) if not d.name.startswith(".") and (d / "bibelot.json").is_file()] if PERSO.is_dir() else []
+
+
+def a_du_code(d, b):
+    return bool(b.get("commande") or b.get("clic")) or any(d.glob("*.qml"))
+
+
+def copier(d):
+    """Copie les fichiers à côté des types de Foyer. Le nom du dossier dépend du
+    contenu : modifié, le bibelot est rechargé (un même chemin resterait en cache)."""
+    fichiers = sorted(f for f in d.iterdir() if f.is_file() and not f.is_symlink() and not f.name.startswith("."))
+    h = hashlib.sha256()
+    for f in fichiers:
+        h.update(f.name.encode() + b"\0" + f.read_bytes())
+    cible = COPIES / f"{d.name}-{h.hexdigest()[:10]}"
+    if not cible.is_dir():
+        tmp = COPIES / f".{cible.name}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True)
+        for f in fichiers:
+            shutil.copyfile(f, tmp / f.name)
+        tmp.rename(cible)
+    return cible
+
+
+def catalogue():
+    res, copies = [], set()
+    for d in dossiers():
+        b = lire(d / "bibelot.json")
+        installe = (d / ".origine").exists()
+        permis = not installe or (d / ".autorise").exists()
+        e = {"id": d.name, "nom": str(b.get("nom") or d.name), "description": str(b.get("description") or ""),
+             "taille": b.get("taille"), "mini": b.get("mini"), "maxi": b.get("maxi"), "clavier": b.get("clavier") is True,
+             "installe": installe, "code": a_du_code(d, b), "autorise": permis, "dossier": str(d), "source": "",
+             "affichage": b.get("affichage") if b.get("affichage") in AFFICHAGES else "valeur",
+             "texte": str(b.get("texte") or ""), "commande": "", "clic": "", "toutes": 60}
+        if permis:
+            e["commande"], e["clic"] = str(b.get("commande") or ""), str(b.get("clic") or "")
+            try:
+                e["toutes"] = max(5, int(b.get("toutes") or 60))
+            except (TypeError, ValueError):
+                pass
+            if (d / "Bibelot.qml").is_file():
+                c = copier(d)
+                copies.add(c.name)
+                e["source"] = str(c / "Bibelot.qml")
+        if not lire(d / "bibelot.json"):
+            e["erreur"] = "bibelot.json illisible (virgule ou guillemet oublié ?)"
+        res.append(e)
+    return res, copies
+
+
+def cmd_recharger(_args=None):
+    res, copies = catalogue()
+    # Anciennes copies : on garde la plus récente de chaque, encore affichée le
+    # temps que l'interface passe à la nouvelle
+    if COPIES.is_dir():
+        vieilles = {}
+        for c in COPIES.iterdir():
+            if c.name not in copies:
+                vieilles.setdefault(c.name.rsplit("-", 1)[0], []).append(c)
+        actuels = {n.rsplit("-", 1)[0] for n in copies}
+        for nom, l in vieilles.items():
+            l.sort(key=lambda p: p.stat().st_mtime)
+            for c in l[:-1] if nom in actuels else l:
+                shutil.rmtree(c, ignore_errors=True)
+    if lire(CATALOGUE).get("bibelots") != res:
+        ecrire(CATALOGUE, {"bibelots": res})
+
+
+def cmd_liste(_args):
+    print(json.dumps(catalogue()[0], ensure_ascii=False))
+
+
+def cmd_nouveau(args):
+    genre = args[-1] if len(args) > 1 and args[-1] in AFFICHAGES + ("qml",) else ""
+    nom = " ".join(args[:-1] if genre else args).strip()
+    if not nom:
+        sys.exit("nouveau <nom> [valeur|afficheur|liste|jauge|qml]")
+    genre = genre or "valeur"
+    d = PERSO / ident(nom)
+    if d.exists():
+        sys.exit(f"Il existe déjà : {d}")
+    d.mkdir(parents=True)
+    b = {"nom": nom, "description": "", "mini": [3, 2], "maxi": [12, 10]}
+    if genre == "qml":
+        b["taille"] = [4, 4]
+        propre = re.sub(r'["\\\n]', "", nom)
+        (d / "Bibelot.qml").write_text(QML.replace("@NOM@", propre), encoding="utf-8")
+    else:
+        b.update(affichage=genre, **MODELES[genre])
+    ecrire(d / "bibelot.json", b)
+    cmd_recharger()
+    print(d)
+
+
+def cmd_installer(args):
+    if not args:
+        sys.exit("installer <adresse git|dossier>")
+    source, tmp = args[0], PERSO / ".installation"
+    shutil.rmtree(tmp, ignore_errors=True)
+    PERSO.mkdir(parents=True, exist_ok=True)
+    if Path(source).is_dir():
+        shutil.copytree(source, tmp, ignore=shutil.ignore_patterns(".*"), symlinks=True)
+    elif not re.match(r"(https://|git@)", source) or subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--", source, str(tmp)], stderr=subprocess.DEVNULL, timeout=120).returncode:
+        sys.exit("Téléchargement impossible : " + source)
+    b = lire(tmp / "bibelot.json")
+    if not b.get("nom"):
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit("Ce n'est pas un bibelot (bibelot.json sans nom).")
+    for cache in tmp.glob(".*"):                 # .git, et surtout pas un .autorise fourni
+        shutil.rmtree(cache) if cache.is_dir() and not cache.is_symlink() else cache.unlink()
+    d = PERSO / ident(str(b["nom"]))
+    if d.exists() and not (d / ".origine").exists():
+        shutil.rmtree(tmp)
+        sys.exit(f"Tu as déjà un bibelot de ce nom : {d}")
+    shutil.rmtree(d, ignore_errors=True)
+    (tmp / ".origine").write_text(source + "\n")
+    tmp.rename(d)
+    cmd_recharger()
+    print(json.dumps({"id": d.name, "code": a_du_code(d, b)}))
+
+
+def dossier(args):
+    d = next((x for x in dossiers() if args and x.name == args[0]), None)
+    if not d:
+        sys.exit("Bibelot inconnu.")
+    return d
+
+
+def cmd_autoriser(args):
+    (dossier(args) / ".autorise").write_text("")
+    cmd_recharger()
+
+
+def cmd_supprimer(args):
+    shutil.rmtree(dossier(args))
+    cmd_recharger()
+
+
+def main():
+    cmds = {"nouveau": cmd_nouveau, "recharger": cmd_recharger, "liste": cmd_liste, "installer": cmd_installer,
+            "autoriser": cmd_autoriser, "supprimer": cmd_supprimer}
+    if len(sys.argv) < 2 or sys.argv[1] not in cmds:
+        sys.exit("Usage : foyer-bibelots " + "|".join(cmds))
+    cmds[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

@@ -101,22 +101,17 @@ ColumnLayout {
             }
         }
     }
-    // Sur le bureau : nouveaux chapitres (bin/foyer-chapitres)
-    ChapitresDonnees { id: chapitresR }
+    CarteBibelots { Layout.fillWidth: true; reglages: parent.reglages }
+    // Nouveaux chapitres (bin/foyer-chapitres)
     Carte {
         Layout.fillWidth: true
-        Etiquette { texte: Langue.t("Sur le bureau") }
+        Etiquette { texte: Langue.t("Nouveaux chapitres") }
         LigneInter {
-            titre: Langue.t("Nouveaux chapitres (Scan-Manga)")
-            aide: Langue.t("Une carte sur le bureau et un module du hub ; clic droit sur la carte pour choisir tes séries")
-            actif: chapitresR.reglages.actif === true
-            onBascule: v => chapitresR.action(["activer", v ? "oui" : "non"])
+            titre: Langue.t("Chercher les nouveaux chapitres")
+            aide: Langue.t("Toutes les 30 minutes, pour le bibelot, le module du hub et les notifications")
+            actif: Bureau.chapitres.reglages.actif === true
+            onBascule: v => Bureau.chapitres.action(["activer", v ? "oui" : "non"])
         }
-        LigneInter {
-            visible: chapitresR.reglages.actif === true
-            titre: Langue.t("Carte sur le bureau")
-            actif: chapitresR.reglages.carte !== false
-            onBascule: v => chapitresR.action(["carte", v ? "oui" : "non"])
-        }
+        Bouton { texte: Langue.t("Mes séries"); onClic: { reglages.fermer(); Bureau.panneauChapitres = true; } }
     }
 }

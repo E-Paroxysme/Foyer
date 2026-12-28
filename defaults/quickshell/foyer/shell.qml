@@ -18,6 +18,7 @@ ShellRoot {
     property var securite: null
     property var apercu: null
     property var projecteur: null
+    readonly property var bureau: Bureau   // bibelots posés (singleton)
     property var fonds: null        // carrousel des fonds : créé au premier appel
 
     function creer(fichier, siEchec) {
@@ -58,6 +59,7 @@ ShellRoot {
         creer("Securite.qml", objet => racine.securite = objet);
         creer("Demarrage.qml", objet => {});
         creer("Apercu.qml", objet => racine.apercu = objet);
+        creer("FenetresBureau.qml", () => {});
         creer("Projecteur.qml", objet => {
             racine.projecteur = objet;
             if (racine.pastille && objet)
@@ -133,11 +135,32 @@ ShellRoot {
         }
     }
 
-    // --- Nouveaux chapitres posés sur le bureau (bin/foyer-chapitres) ------------
-    ChapitresDonnees { id: chapitres }
-    LazyLoader {
-        active: chapitres.reglages.actif === true && chapitres.reglages.carte !== false
-        BureauChapitres { donnees: chapitres }
+    // --- Bibelots : posés sur le bureau, et de quoi les ranger (Bureau.qml) ------
+    // Chargés par fichier : une erreur dans l'un n'empêche pas le hub de démarrer.
+    property var ouvertes: ({})
+    function montrer(fichier, voulu) {
+        const deja = ouvertes[fichier];
+        if (!voulu) {
+            ouvertes[fichier] = null;
+            if (deja)
+                deja.destroy();
+        } else if (!deja)
+            creer(fichier, objet => {
+                ouvertes[fichier] = objet;
+                if (!objet)                     // fichier en erreur : le bureau revient
+                    Bureau.ranger = Bureau.panneauChapitres = false;
+            });
+    }
+    Connections {
+        target: Bureau
+        function onRangerChanged() { racine.montrer("RangerBureau.qml", Bureau.ranger); if (Bureau.ranger && racine.hub) racine.hub.ouvert = false; }
+        function onPanneauChapitresChanged() { racine.montrer("PanneauChapitres.qml", Bureau.panneauChapitres); if (Bureau.panneauChapitres && racine.hub) racine.hub.ouvert = false; }
+        function onOuvrirVue(nom) {
+            if (!racine.hub) return;
+            racine.hub.ouvert = true;
+            if (nom === "calendrier" && racine.hub.ouvrirCalendrier) racine.hub.ouvrirCalendrier();
+            else if (racine.hub.ouvrirVue) racine.hub.ouvrirVue(nom);
+        }
     }
 
     // --- Éléments de l'ambiance active (foyer-ambiance) ---------------------------
@@ -159,13 +182,12 @@ ShellRoot {
         }
         onLoadFailed: racine.elementsAmbiance = []
     }
-    Instantiator {
-        model: racine.elementsAmbiance
-        delegate: LazyLoader {
-            required property string modelData
-            active: true
-            source: "file://" + modelData
-        }
+    property var objetsAmbiance: []
+    onElementsAmbianceChanged: {
+        objetsAmbiance.forEach(o => o.destroy());
+        const l = objetsAmbiance = [];
+        for (const f of Array.from(elementsAmbiance))
+            creer(Bureau.adresse(f), objet => { if (objet) l.push(objet); });
     }
 
     // --- Raccourcis directs ------------------------------------------------------
@@ -312,6 +334,10 @@ ShellRoot {
         // Super + Ctrl + Espace : carrousel des fonds d'écran
         function fonds(): void {
             racine.basculerFonds();
+        }
+        // qs -c foyer ipc call systeme rangerBureau
+        function rangerBureau(): void {
+            Bureau.ranger = !Bureau.ranger;
         }
         function fenetres(): void {
             if (racine.hub)

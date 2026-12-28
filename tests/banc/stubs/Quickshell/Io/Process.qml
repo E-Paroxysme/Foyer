@@ -11,7 +11,12 @@ QtObject {
   signal exited(int exitCode, int exitStatus)
   signal started()
   // Réponses toutes prêtes pour quelques commandes (nom du programme + arguments)
+  readonly property string jour: Qt.formatDate(new Date(), "yyyy-MM-dd")
   readonly property var reponses: ({
+    "foyer-agenda prochain": JSON.stringify({ prochain: { titre: "Conseil de classe", date: jour, debut: "23:58", journee: false }, demain: 2 }),
+    "foyer-telephone batterie": JSON.stringify([{ nom: "Pixel", genre: "phone", charge: 46, enCharge: false }]),
+    "sh -c echo 187; echo jours": "187\njours avant les vacances",
+    "sh -c echo 71; echo disque": "71\ndu disque utilisé",
     "foyer-ambiance liste": JSON.stringify([
       { id: "braise", nom: "Braise", description: "Le bureau Foyer d'origine", apercu: "", accent: "#e8875a", panneau: "#1c1714", code: false, autorisee: true, active: false },
       { id: "atelier", nom: "Atelier", description: "Rétro clair", apercu: "", accent: "#ff5a1f", panneau: "#eeece7", code: false, autorisee: true, active: false },

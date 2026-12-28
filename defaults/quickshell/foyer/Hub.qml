@@ -77,7 +77,6 @@ PanelWindow {
     // Plus d'air en mode édition, pour les étiquettes des cadres
     readonly property int ecartModules: edition ? 30 : 18
     // Nouveaux chapitres (bin/foyer-chapitres) : module « chapitres »
-    ChapitresDonnees { id: chapitres }
     property var modules: ({})               // cle → ModuleHub (inscrits au démarrage)
     property var geo: ({ places: {}, rangees: [], hauteur: 0 })
     property bool placementPrevu: false
@@ -679,7 +678,7 @@ PanelWindow {
             ["notifications", Langue.t("Notifications"), Langue.t("notifications ne pas deranger alertes")],
             ["fond", Langue.t("Fond d'écran et ambiance"), Langue.t("fond ecran fond d'ecran image wallpaper ambiance ambiances barre couleurs du fond carrousel")],
             ["theme", Langue.t("Apparence"), Langue.t("apparence theme couleur couleurs accent transparence arrondi animations econome")],
-            ["hub", Langue.t("Hub et bureaux"), Langue.t("hub disposition en-tete egaliseur bureaux tuiles flottantes fenetres")],
+            ["hub", Langue.t("Hub et bureaux"), Langue.t("hub disposition en-tete egaliseur bureaux tuiles flottantes fenetres bibelots widgets ranger bureau grille chapitres")],
             ["accessibilite", Langue.t("Accessibilité"), Langue.t("accessibilite taille texte police grand animations contraste")],
             ["confidentialite", Langue.t("Confidentialité"), Langue.t("confidentialite vie privee fichiers recents corbeille presse-papier")],
             ["applications", Langue.t("Applications"), Langue.t("applications par defaut navigateur courriel pdf ouvrir avec demarrage automatique applis web whatsapp")],
@@ -1461,7 +1460,7 @@ PanelWindow {
                         ModChapitres {
                             cran: modChapitres.cran
                             hauteurFond: modChapitres.hauteurCase - modChapitres.retrait
-                            donnees: chapitres
+                            donnees: Bureau.chapitres
                         }
                     }
                     ModuleHub {

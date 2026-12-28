@@ -281,21 +281,30 @@ thèmes d'Omarchy, le code d'une ambiance installée (éléments, `hyprland.lua`
 s'exécute qu'après `foyer ambiance autoriser <id>` (ou le bouton Autoriser) ;
 avant, elle s'applique sans lui.
 
+### Bibelots du bureau
+
+De petits objets posés sur le fond d'écran, sous les fenêtres : **piles** (PC,
+téléphone par KDE Connect, souris…), **éphéméride** (prochain rendez-vous),
+**carnet** (les notes du hub), **chapitres**, **horloge**. Clic droit sur l'un
+d'eux, ou Réglages › Hub et bureaux › « Ranger le bureau » : une grille, comme sur
+un téléphone. On glisse, on tire un bord pour changer la taille, deux bibelots ne
+se chevauchent jamais. La grille s'adapte à l'écran, le rangement suit.
+
+Chacun peut créer les siens (Réglages › Hub et bureaux › Créer un bibelot) : une
+commande suffit, Foyer dessine. Guide : [docs/BIBELOTS.md](docs/BIBELOTS.md).
+
 ### Nouveaux chapitres
 
-Réglages › Hub et bureaux › Sur le bureau › « Nouveaux chapitres (Scan-Manga) » :
-une carte posée sur le bureau (sous les fenêtres) et un module « chapitres » pour
-le hub. Clic sur un chapitre : il s'ouvre et passe en lu (historique gardé) ;
-molette : la liste défile ; clic droit : coin de l'écran, séries suivies,
-notifications, historique de lecture avec les liens. Une série se suit par un
-morceau de son titre si elle passe sur la page d'accueil du site, ou par le lien
-de sa page (`scan-manga.com/1234/Titre.html`) : ses 3 derniers chapitres
-s'affichent alors tout de suite, sans pastille « nouveau », pour vérifier si on
-les a lus. Page d'accueil relue toutes les 30 minutes, pages des séries toutes
-les 6 heures (tout de suite avec « Vérifier maintenant »). Les séries publiées
-officiellement (One Piece…) comptent aussi : le clic ouvre le lecteur de l'éditeur
-(Manga Plus, Izneo…). Données dans
-`~/.local/state/foyer/chapitres.json`. Sans dépendance.
+Clic droit sur le bibelot « Chapitres » (ou le titre du module du hub) : le tableau
+des séries, avec le dernier chapitre lu (modifiable à la main), le dernier sorti et
+le nombre à lire. « 2 à lire » ouvre le premier des deux.
+
+Une série s'ajoute par son titre si elle passe sur la page d'accueil de Scan-Manga,
+sinon par le lien de sa page. Elle peut avoir plusieurs sources : page d'un autre
+site qui liste ses chapitres, flux RSS… Un chapitre n'est annoncé qu'une fois, par
+la première qui le sort. Une source est testée avant d'être acceptée ; une page qui
+charge sa liste après coup ou refuse les robots ne marche pas. Page d'accueil lue
+toutes les 30 minutes, sources toutes les 2 heures.
 
 ## Mettre à jour
 

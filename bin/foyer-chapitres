@@ -1,53 +1,65 @@
 #!/usr/bin/env python3
-# Géré par Foyer. Nouveaux chapitres (Scan-Manga) : carte posée sur le bureau,
-# module du hub, notifications. Sans dépendance : Python seul.
+# Géré par Foyer. Nouveaux chapitres de tes séries : bibelot du bureau, module du
+# hub, notifications. Sans dépendance : Python seul.
 #
-#   foyer-chapitres verifier            lit « Dernières sorties » (minuteur : 30 min)
-#   foyer-chapitres lire <id>           ouvre le chapitre et le marque lu (historique)
-#   foyer-chapitres tout-lu             marque tout comme lu
-#   foyer-chapitres suivre <titre|lien>  ajoute une série (titre, ou lien de sa page sur le site)
-#   foyer-chapitres retirer <titre>     retire une série suivie
-#   foyer-chapitres position <coin>     haut-gauche | haut-droite | bas-gauche | bas-droite
-#   foyer-chapitres carte oui|non       la carte sur le bureau
-#   foyer-chapitres notifier oui|non    les notifications
-#   foyer-chapitres activer oui|non     tout (minuteur compris)
-#   foyer-chapitres liste               ce que le site montre (pour vérifier)
+#   foyer-chapitres verifier [--maintenant]   cherche les sorties (minuteur : 30 min)
+#   foyer-chapitres suivre <titre|lien>       ajoute une série
+#   foyer-chapitres retirer <série>           ne la suit plus
+#   foyer-chapitres source <série> <lien>     lui ajoute une source (testée avant)
+#   foyer-chapitres sans-source <série> <lien>
+#   foyer-chapitres lu <série> <numéro|->     dernier chapitre lu, à la main
+#   foyer-chapitres suivant <série>           ouvre le prochain chapitre à lire
+#   foyer-chapitres lire <id>                 ouvre un chapitre et le marque lu
+#   foyer-chapitres tout-lu                   tout est lu
+#   foyer-chapitres notifier|activer oui|non
+#   foyer-chapitres sonder <lien>             ce que Foyer lit à cette adresse
 #
-# Réglages : ~/.config/foyer/chapitres.json ; données (sorties, lus, historique) :
-# ~/.local/state/foyer/chapitres.json, lues telles quelles par l'interface.
-# Sources : la page d'accueil (« Dernières sorties », toutes les 30 min) et la
-# page de chaque série suivie dont on connaît le lien (toutes les 6 h) : elle
-# liste tous ses chapitres, du plus récent au plus ancien.
+# Une série = un nom et des sources. Tout se compare par NUMÉRO de chapitre : le
+# 899 n'est annoncé qu'une fois, par la première source qui le sort.
+#   - page d'accueil de Scan-Manga (30 min), reconnue par les mots du titre ;
+#   - page d'une série sur Scan-Manga, liens vers l'éditeur compris (Manga Plus…) ;
+#   - flux RSS ou Atom ;
+#   - toute page qui liste des liens « Chapitre 12 », « Chapter 12 », /chapter-12.
+# Une page qui charge sa liste après coup (JavaScript) ou refuse les robots est
+# illisible : « source » le dit au lieu de l'ajouter.
 #
-# Le site est lu par ses liens, pas par sa mise en page : chapitres
-# /lecture-en-ligne/<Série>-Chapitre-<N>-FR_<numéro>.html, séries /<numéro>/<Série>.html.
+# Réglages : ~/.config/foyer/chapitres.json { actif, notifier, series: [{nom, sources}] }
+# Données  : ~/.local/state/foyer/chapitres.json, relues telles quelles par l'interface.
+import contextlib
+import fcntl
+import html
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.request
+import xml.etree.ElementTree as ET
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 SITE = "https://www.scan-manga.com/"
 HOME = Path.home()
 REGLAGES = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "foyer/chapitres.json"
-# Données dans ~/.local/state (pas dans ~/.local/share/foyer, qui est le dépôt git de Foyer)
 DONNEES = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/chapitres.json"
 ANCIENNES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "foyer/chapitres.json"
-PAGE_SERIE_TOUS_LES = 6 * 3600     # page d'une série relue au plus toutes les 6 h
+SOURCE_TOUS_LES = 2 * 3600         # une page de série ou un flux : au plus toutes les 2 h
 PAR_SERIE = 3                      # derniers chapitres montrés quand on commence à suivre
 MINUTEUR = "foyer-chapitres.timer"
-COINS = ("haut-gauche", "haut-droite", "bas-gauche", "bas-droite")
-GARDER_SORTIES, GARDER_HISTORIQUE, GARDER_IDS = 60, 500, 600
+GARDER_SORTIES, GARDER_HISTORIQUE, GARDER_LISTE = 60, 500, 200
+TAILLE_MAX = 8 * 1024 * 1024
+VERSION = 3
 
+NB = r"\d{1,5}(?:[.,]\d{1,2})?"
 RE_CHAPITRE = re.compile(r"/lecture-en-ligne/(?P<slug>.+?)-(?P<genre>Chapitre|Volume|One-shot)s?-?(?P<num>[\d.]*)[^/]*?_(?P<id>\d+)\.html$", re.I)
-# Séries publiées officiellement (One Piece…) : la page de la série renvoie vers
-# le lecteur de l'éditeur (Manga Plus, Izneo…), reconnu au texte du lien
-RE_EXTERNE = re.compile(r"^(?:Chapitre|Épisode)s?\s+(?:\w+\s+)?\d[\d.]*$", re.I)
 RE_SERIE = re.compile(r"^(?:https?://www\.scan-manga\.com)?/\d+(?:-\d+)?/[^/]+\.html$")
+# « Chapitre 12 », « Chapitres 58 à 61 » (le plus grand), « Ch. 12.5 », « Episode 3 »
+RE_NUM = re.compile(rf"\b(?:chapitres?|chapters?|chap|ch|[ée]pisodes?|ep)\b[.:#°\s-]*({NB}(?:\s*(?:,|et|à|-|–|and|to|&)\s*{NB})*)", re.I)
+RE_NUM_URL = re.compile(r"(?:^|[/_-])(?:chapitre|chapter|chap|ch|episode|ep)[-_/]?(\d{1,5}(?:[.-]\d{1,2})?)(?=$|[/_.?-])", re.I)
 
 
 # --- Fichiers -------------------------------------------------------------------
@@ -66,63 +78,120 @@ def ecrire(f, d):
     tmp.replace(f)
 
 
-def reglages():
-    r = {"actif": False, "carte": True, "notifier": True, "position": "bas-droite", "series": []}
-    r.update(lire(REGLAGES, {}))
-    return r
-
-
-def donnees():
-    if not DONNEES.exists() and ANCIENNES.exists():          # ancien emplacement
-        DONNEES.parent.mkdir(parents=True, exist_ok=True)
-        ANCIENNES.replace(DONNEES)
-    d = {"ids": [], "sorties": [], "historique": [], "verifie": 0, "erreur": "", "trouvees": 0,
-         "pages": {}, "pages_vues": {}, "connus_series": {}, "introuvables": [], "version": 0}
-    d.update(lire(DONNEES, {}))
-    if d["version"] < 2:
-        # Les chapitres chez l'éditeur ne comptaient pas : pages de séries relues comme
-        # la première fois (3 derniers en « anciens »), donc sans fausse nouveauté
-        d["connus_series"], d["pages_vues"], d["version"] = {}, {}, 2
-        d["sorties"] = [s for s in d["sorties"] if s.get("lu") or not (s.get("ancien") and s.get("page"))]
-    d["ids"] = list(dict.fromkeys(d["ids"]))     # anciennes versions : doublons
-    return d
-
-
-def titre_de(entree):
-    """Une entrée de la liste des séries : un titre, ou le lien de sa page."""
-    m = RE_SERIE.match(entree)
-    return entree if not m else entree.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html").replace("-", " ")
-
-
-def numero(lien):
-    """Numéro de la série dans le lien de sa page : la suite peut changer (/391-93201/)."""
-    m = re.search(r"/(\d+)(?:-\d+)?/[^/]+\.html$", lien or "")
-    return m[1] if m else lien
-
-
-def lien_de(entree, d):
-    """Lien de la page de la série : donné, ou retenu depuis la page d'accueil."""
-    if RE_SERIE.match(entree):
-        return entree if entree.startswith("http") else SITE.rstrip("/") + entree
-    return d["pages"].get(ident(entree)) or next((u for t, u in d["pages"].items() if suivie_titre(t, entree)), None)
+@contextlib.contextmanager
+def verrou():
+    """Un seul à écrire à la fois : la vérification (longue, en arrière-plan) ne
+    doit pas effacer ce que tu viens de marquer lu. Jamais tenu pendant un
+    téléchargement."""
+    DONNEES.parent.mkdir(parents=True, exist_ok=True)
+    with open(DONNEES.with_suffix(".verrou"), "w") as v:
+        fcntl.flock(v, fcntl.LOCK_EX)
+        yield
 
 
 def ident(t):
-    return re.sub(r"[^a-z0-9]+", "", t.lower())
+    # Même calcul dans ChapitresDonnees.qml (cle)
+    return re.sub(r"[^a-z0-9]+", "", unicodedata.normalize("NFD", str(t).lower()))
 
 
-def suivie_titre(titre_id, entree):
-    mots = [ident(m) for m in titre_de(entree).split() if ident(m)]
-    return bool(mots) and all(m in titre_id for m in mots)
+def titre_de(entree):
+    """Un titre, ou celui contenu dans le lien d'une page de Scan-Manga."""
+    return entree if not RE_SERIE.match(entree) else entree.rsplit("/", 1)[-1].removesuffix(".html").replace("-", " ")
 
 
-def suivie(serie, series):
-    """Série suivie : chaque mot d'une entrée de la liste se retrouve dans son titre
-    (« baby feet » trouve « Everything Is Under the Baby's Feet ») ; sans liste : aucune."""
-    return any(suivie_titre(ident(serie), e) for e in series)
+def reglages():
+    r = {"actif": False, "notifier": True, "series": []}
+    r.update(lire(REGLAGES, {}))
+    series = {}
+    for s in r["series"]:
+        if isinstance(s, str):                 # avant : un simple titre ou lien
+            s = {"nom": titre_de(s), "sources": [absolu(s)] if RE_SERIE.match(s) else []}
+        c = series.setdefault(ident(s["nom"]), {"nom": s["nom"], "sources": []})
+        c["sources"] += [u for u in s.get("sources", []) if u not in c["sources"]]
+    r["series"] = list(series.values())
+    return r
 
 
-# --- Lecture du site --------------------------------------------------------------
+def absolu(lien):
+    return lien if lien.startswith("http") else SITE.rstrip("/") + lien
+
+
+def donnees(r=None):
+    if not DONNEES.exists() and ANCIENNES.exists():          # ancien emplacement
+        DONNEES.parent.mkdir(parents=True, exist_ok=True)
+        ANCIENNES.replace(DONNEES)
+    d = {"version": 0, "series": {}, "sorties": [], "historique": [], "pages": {}, "recentes": [],
+         "verifie": 0, "erreur": "", "trouvees": 0, "introuvables": []}
+    d.update(lire(DONNEES, {"version": VERSION}))
+    if d["version"] < VERSION:
+        migrer(d, r or reglages())
+    return d
+
+
+def migrer(d, r):
+    """Avant la version 3, tout allait par identifiant du site, sans numéro :
+    chaque sortie rejoint sa série, et le dernier lu se déduit de l'historique."""
+    d["series"] = {}
+    for liste in ("sorties", "historique"):
+        gardes, vus = [], set()
+        for x in d[liste]:
+            x["cle"] = next((ident(s["nom"]) for s in r["series"] if correspond(x["serie"], s["nom"])), ident(x["serie"]))
+            x["num"] = num_texte(x["chapitre"])
+            if x["num"] is not None:
+                x["id"] = f"{x['cle']}-{x['num']:g}"
+            elif liste == "sorties":
+                continue
+            if x["id"] not in vus:
+                vus.add(x["id"])
+                gardes.append(x)
+        d[liste] = gardes
+    for s in r["series"]:
+        cle = ident(s["nom"])
+        connus = [x for x in d["sorties"] + d["historique"] if x["cle"] == cle and x["num"] is not None]
+        if connus:
+            e = d["series"].setdefault(cle, etat_neuf(s["nom"]))
+            e["max"] = max(x["num"] for x in connus)
+            e["lu"] = max((x["num"] for x in connus if x.get("lu")), default=None)
+            ranger(e, connus)
+            appliquer_lu(d, cle, e["lu"])
+    for k in ("ids", "connus_series", "pages_vues"):
+        d.pop(k, None)
+    d["introuvables"], d["version"] = [], VERSION
+
+
+def etat_neuf(nom):
+    # max : plus grand numéro déjà annoncé ; lu : dernier lu (None : pas renseigné)
+    return {"nom": nom, "max": None, "lu": None, "liste": [], "sources": {}}
+
+
+# --- Numéros ----------------------------------------------------------------------
+def nombre(t):
+    n = float(t.replace(",", "."))
+    return int(n) if n == int(n) else n
+
+
+def num_texte(t):
+    m = RE_NUM.search(t or "")
+    return max(nombre(x) for x in re.findall(NB, m[1])) if m else None
+
+
+def num_url(u):
+    m = RE_NUM_URL.search(urlsplit(u).path)
+    return nombre(m[1].replace("-", ".")) if m else None
+
+
+def mots(t):
+    return [ident(m) for m in t.split() if ident(m)]
+
+
+def correspond(titre, nom):
+    """Chaque mot du nom se retrouve dans le titre (« baby feet » trouve
+    « Everything Is Under the Baby's Feet »)."""
+    t, m = ident(titre), mots(nom)
+    return bool(m) and (ident(nom) == t or all(x in t for x in m))
+
+
+# --- Lecture des sites --------------------------------------------------------------
 class Liens(HTMLParser):
     """Tous les liens de la page, dans l'ordre, avec leur texte."""
     def __init__(self):
@@ -143,226 +212,460 @@ class Liens(HTMLParser):
             self._href = None
 
 
-def sorties(page, lien_serie=""):
-    """Chapitres d'une page. Avec lien_serie (page d'une série), les chapitres
-    lisibles chez l'éditeur comptent aussi ; leur identifiant est « série-chapitre »,
-    car le lien change (Manga Plus, puis Izneo…) pour un même chapitre."""
+def liens(page):
     p = Liens()
     p.feed(page)
-    res, vus, serie, lien = [], set(), "", ""
-    for href, texte in p.liens:
-        if not href:
-            continue
-        if RE_SERIE.match(href) and texte:
-            serie, lien = texte, href
-            continue
-        m = RE_CHAPITRE.search(href)
-        if not m and lien_serie and RE_EXTERNE.match(texte) and re.match(r"https?://", href) and not href.startswith(SITE):
-            cle = f"{numero(lien_serie)}-{ident(texte.replace('.', 'p'))}"
-            if cle not in vus:
-                vus.add(cle)
-                res.append({"id": cle, "serie": titre_de(lien_serie), "chapitre": texte, "url": href, "page": lien_serie})
-            continue
-        if not m or m["id"] in vus:
-            continue
-        vus.add(m["id"])
-        slug = m["slug"].replace("-", " ")
-        titre = serie if serie and ident(serie) == ident(slug) else slug
-        libelle = texte if texte and texte.lower() != "lire" else f"{m['genre'].capitalize()} {m['num']}".strip()
-        res.append({"id": m["id"], "serie": titre, "chapitre": libelle,
-                    "url": href if href.startswith("http") else SITE.rstrip("/") + href,
-                    "page": (lien if lien.startswith("http") else SITE.rstrip("/") + lien) if titre == serie and lien else ""})
-    return res
+    return [(h, t) for h, t in p.liens if h]
 
 
 def telecharger(url=SITE):
+    if not re.match(r"https?://", url):
+        raise ValueError("l'adresse doit commencer par http")
     essai = os.environ.get("FOYER_CHAPITRES_PAGES")       # tests : pages enregistrées
     if essai:
         nom = "accueil.html" if url == SITE else url.rstrip("/").rsplit("/", 1)[-1]
         return (Path(essai) / nom).read_text(encoding="utf-8")
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-        "Accept-Language": "fr-FR,fr;q=0.9"})
+        "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+        return r.read(TAILLE_MAX).decode("utf-8", "replace")
 
 
-def lire_page_serie(entree, d, forcer=False):
-    """Chapitres d'une série depuis sa page (du plus récent au plus ancien).
-    Les chapitres de chaque page sont retenus à part, en entier (« connus_series ») :
-    une série de 1 000 chapitres ne pousse rien hors de la liste de la page d'accueil.
-    Première lecture d'une page : les PAR_SERIE derniers entrent comme « anciens »
-    (pas comptés comme nouveaux, pour vérifier si on les a lus) ; ensuite, ceux qui
-    manquent entrent comme nouveaux. Renvoie la liste des nouveaux."""
-    lien = lien_de(entree, d)
-    if not lien:
+def chapitre(num, texte, url):
+    return {"num": num, "chapitre": texte if texte and len(texte) < 40 and num_texte(texte) is not None else f"Chapitre {num:g}", "url": url}
+
+
+def lire_accueil(page):
+    """« Dernières sorties » de Scan-Manga : [{serie, page, num, chapitre, url}]."""
+    res, vus, serie, lien = [], set(), "", ""
+    for href, texte in liens(page):
+        if RE_SERIE.match(href) and texte:
+            serie, lien = texte, absolu(href)
+            continue
+        m = RE_CHAPITRE.search(href)
+        if not m or m["id"] in vus:
+            continue
+        vus.add(m["id"])
+        slug = m["slug"].replace("-", " ")
+        sien = bool(serie) and ident(serie) == ident(slug)
+        num, sur = num_texte(texte), True
+        if num is None and m["genre"].lower() == "chapitre" and m["num"]:
+            num, sur = nombre(m["num"].strip(".")), False      # 43.5 s'écrit « 435 » dans le lien
+        if num is not None:
+            res.append(dict(chapitre(num, texte, absolu(href)), serie=serie if sien else slug, page=lien if sien else "", sur=sur))
+    return res
+
+
+def lire_flux(page, nom):
+    """Flux RSS ou Atom ; un flux de tout le site est filtré sur le nom de la série."""
+    if re.search(r"<!(DOCTYPE|ENTITY)", page[:2000], re.I):
+        page = re.sub(r"<!DOCTYPE[^>\[]*(\[.*?\])?>", "", page, count=1, flags=re.S)
+    racine = ET.fromstring(page.encode())
+    res, titre = [], ""
+    for e in racine.iter():
+        e.tag = e.tag.rsplit("}", 1)[-1] if isinstance(e.tag, str) else ""
+    for e in racine.iter("title"):
+        titre = e.text or ""
+        break
+    for it in list(racine.iter("item")) + list(racine.iter("entry")):
+        t = " ".join((it.findtext("title") or "").split())
+        l = next((x.get("href") or x.text or "" for x in it.iter("link") if x.get("rel") in (None, "alternate")), "").strip()
+        num = num_texte(t) if num_texte(t) is not None else num_url(l)
+        if num is not None and re.match(r"https?://", l):
+            res.append(dict(chapitre(num, "", l), titre=t))
+    siens = [x for x in res if nom and correspond(x["titre"], nom)]
+    if not siens and nom and not correspond(titre, nom):
+        siens = []
+    elif not siens:
+        siens = res
+    return [{k: x[k] for k in ("num", "chapitre", "url")} for x in siens]
+
+
+def lire_liste(page, base):
+    """Une page qui liste des chapitres. Les liens vers d'autres séries (encadrés
+    « populaires »…) sont écartés : on garde la famille d'adresses la plus fournie."""
+    familles, tous = Counter(), []
+    for href, texte in liens(page):
+        u = urljoin(base, html.unescape(href)).split("#")[0]
+        if not re.match(r"https?://", u):
+            continue
+        m = RE_CHAPITRE.search(u)
+        num = num_texte(texte)
+        if num is None:
+            if m:
+                continue                       # extras, volumes : pas de numéro à suivre
+            num = num_url(u)
+        if num is None:
+            continue
+        externe = urlsplit(u).netloc != urlsplit(base).netloc
+        famille = "externe" if externe else re.split(r"\d", RE_NUM_URL.sub("/", u) if num_url(u) is not None else u, maxsplit=1)[0]
+        if m:
+            famille = m["slug"].lower()
+        familles[famille] += 1
+        tous.append((famille, chapitre(num, texte, u)))
+    if not tous:
         return []
-    maintenant, num = int(time.time()), numero(lien)
-    if not forcer and maintenant - d["pages_vues"].get(num, 0) < PAGE_SERIE_TOUS_LES:
+    interne = next((f for f, _n in familles.most_common() if f != "externe"), None)
+    garde = {interne} if interne else set()
+    # Chapitres lisibles chez l'éditeur (One Piece sur Scan-Manga…), sinon les liens
+    # externes d'un autre site sont de la publicité
+    if RE_SERIE.match(base) or interne is None:
+        garde.add("externe")
+    vus, res = set(), []
+    for f, c in tous:
+        if f in garde and c["num"] not in vus:
+            vus.add(c["num"])
+            res.append(c)
+    return res
+
+
+def lire_source(url, nom):
+    """Chapitres d'une source, du plus grand numéro au plus petit."""
+    page = telecharger(url)
+    if re.match(r"\s*(<\?xml|<rss|<feed)", page.lstrip("\ufeff"), re.I) and not re.search(r"<html", page[:500], re.I):
+        res = lire_flux(page.lstrip("\ufeff"), nom)
+    else:
+        res = lire_liste(page, url)
+    return sorted(res, key=lambda c: -c["num"])
+
+
+def nom_page(url):
+    if RE_SERIE.match(url):
+        return titre_de(url)
+    page = telecharger(url)
+    for motif in (r"<h1[^>]*>(.*?)</h1>", r"<title[^>]*>(.*?)</title>"):
+        m = re.search(motif, page, re.S | re.I)
+        t = " ".join(html.unescape(re.sub(r"<[^>]+>|<!\[CDATA\[|\]\]>", " ", m[1])).split()) if m else ""
+        if t:
+            return re.split(r"\s+[|»–—-]\s+", t)[0][:80]
+    return urlsplit(url).path.strip("/").rsplit("/", 1)[-1].replace("-", " ")
+
+
+def nom_site(url):
+    h = urlsplit(url).netloc.removeprefix("www.")
+    return {"scan-manga.com": "Scan-Manga", "mangaplus.shueisha.co.jp": "Manga Plus", "izneo.com": "Izneo"}.get(h, h)
+
+
+# --- Suivi ------------------------------------------------------------------------
+def ranger(e, chapitres, source=""):
+    """Ajoute des chapitres à la liste d'une série. Le premier site à sortir un
+    numéro garde le lien ; s'il change d'adresse chez lui, elle est mise à jour."""
+    par_num = {c["num"]: c for c in e["liste"]}
+    for c in chapitres:
+        s = source or c.get("source", "")
+        deja = par_num.get(c["num"])
+        if deja is None or not deja.get("source"):
+            par_num[c["num"]] = {"num": c["num"], "chapitre": c["chapitre"], "url": c["url"], "source": s, "site": nom_site(c["url"])}
+        elif deja["source"] == s:
+            deja["url"], deja["site"] = c["url"], nom_site(c["url"])
+    e["liste"] = sorted(par_num.values(), key=lambda c: -c["num"])[:GARDER_LISTE]
+
+
+def noter(d, cle, nom, chapitres, source, discret=False):
+    """Range ce qu'une source a donné ; renvoie les chapitres vraiment nouveaux
+    (numéro plus grand que tout ce qui a été annoncé, quelle que soit la source)."""
+    e = d["series"].setdefault(cle, etat_neuf(nom))
+    if e["max"] is not None:                   # « 435 » lu dans un lien pour 43.5
+        chapitres = [dict(c, num=c["num"] / 10, chapitre=f"Chapitre {c['num'] / 10:g}")
+                     if c.get("sur") is False and c["num"] > e["max"] + 50 else c for c in chapitres]
+    if not chapitres:
         return []
-    chapitres = sorties(telecharger(lien), lien)
-    d["pages_vues"][num] = maintenant
-    if not chapitres:                       # page vide ou changée : on ne touche à rien
-        return []
-    gardes = d["sorties"] + d["historique"]
-    nom = next((x["serie"] for x in gardes if x.get("page") and numero(x["page"]) == num), None)
-    for c in chapitres:                     # la page de la série ne répète pas son titre à chaque lien
-        c["serie"], c["page"] = nom or c["serie"], lien
-    adresses = {c["id"]: c["url"] for c in chapitres}
-    for x in gardes:                        # chapitre déplacé (Manga Plus → Izneo) : lien à jour
+    ranger(e, chapitres, source)
+    maintenant, avant = int(time.time()), e["max"]
+    e["max"] = max([c["num"] for c in chapitres] + ([avant] if avant is not None else []))
+    adresses = {f"{cle}-{c['num']:g}": c["url"] for c in e["liste"]}
+    for x in d["sorties"] + d["historique"]:
         x["url"] = adresses.get(x["id"], x["url"])
-    deja = set(d["connus_series"].get(num, []))
-    affiches = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]} | set(d["ids"])
-    nouveaux = [c for c in chapitres if c["id"] not in deja and c["id"] not in affiches]
-    d["connus_series"][num] = [c["id"] for c in chapitres]
-    # Première lecture, ou presque tout « nouveau » d'un coup (site qui a changé
-    # ses numéros…) : pas de rafale, seulement les derniers, comme anciens.
-    if not deja or len(nouveaux) > 10:
-        listes = {x["id"] for x in d["sorties"]} | {x["id"] for x in d["historique"]}
-        ajout = [dict(c, vu=maintenant, lu=0, ancien=True) for c in chapitres[:PAR_SERIE] if c["id"] not in listes]
-        d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
-        return []
-    nouveaux = [dict(c, vu=maintenant, lu=0) for c in nouveaux]
-    d["sorties"] = (nouveaux + d["sorties"])[:GARDER_SORTIES]
-    return nouveaux
+    neufs = [c for c in e["liste"] if avant is not None and c["num"] > avant]
+    # Première lecture, source ajoutée, ou flot soudain (site réorganisé) : les
+    # derniers sont montrés sans être annoncés, à toi de dire si tu les as lus.
+    annoncer = avant is not None and not discret and len(neufs) <= 10
+    ajout = neufs if annoncer else (e["liste"][:PAR_SERIE] if avant is None else neufs[:PAR_SERIE])
+    presents = {x["id"] for x in d["sorties"]}
+    entrees = []
+    for c in ajout:
+        i = f"{cle}-{c['num']:g}"
+        if i not in presents:
+            lu = e["lu"] is not None and c["num"] <= e["lu"]
+            entrees.append(dict(c, id=i, cle=cle, serie=e["nom"], vu=maintenant, lu=maintenant if lu else 0, ancien=not annoncer))
+    d["sorties"] = (entrees + d["sorties"])[:GARDER_SORTIES]
+    return [x for x in entrees if not x["lu"]] if annoncer else []
 
 
-def notifier(s):
+def appliquer_lu(d, cle, n):
+    """Dernier lu = n : les chapitres jusqu'à n sont lus, les suivants ne le sont pas."""
+    d["series"][cle]["lu"] = n
+    for x in d["sorties"]:
+        if x["cle"] == cle:
+            if n is not None and x["num"] <= n:
+                x["lu"] = x.get("lu") or int(time.time())
+            elif x.get("lu"):
+                x["lu"], x["ancien"] = 0, True
+
+
+def sources_de(s, d):
+    """Ses sources, plus sa page sur Scan-Manga retenue depuis l'accueil."""
+    res = list(s["sources"])
+    if not any(RE_SERIE.match(u) for u in res):
+        titres = [t for t in d["pages"] if correspond(t, s["nom"])]
+        if titres:
+            exact = [t for t in titres if t == ident(s["nom"])]
+            res.append(d["pages"][(exact or sorted(titres, key=len))[0]])
+    return res
+
+
+def de_l_accueil(accueil, s, d):
+    """Sorties de l'accueil qui concernent la série. Plusieurs titres possibles
+    (« Solo Leveling », « Solo Leveling: Ragnarok ») : l'exact, sinon le plus court."""
+    siens = [x for x in accueil if correspond(x["serie"], s["nom"])]
+    pages = {ident(titre_de(u)) for u in sources_de(s, d) if RE_SERIE.match(u)}
+    titres = {ident(x["serie"]) for x in siens}
+    bon = next(iter(titres & pages), None) or (ident(s["nom"]) if ident(s["nom"]) in titres else None) \
+        or (min(titres, key=len) if titres and not pages else None)
+    return [x for x in siens if ident(x["serie"]) == bon]
+
+
+def trouver(r, cle):
+    cle = ident(cle)
+    s = next((x for x in r["series"] if ident(x["nom"]) == cle), None)
+    if not s:
+        sys.exit("Série non suivie.")
+    return cle, s
+
+
+def notifier(x):
     # Clic sur « Lire » : le chapitre s'ouvre et passe en lu (en arrière-plan,
     # pour ne pas bloquer en attendant le clic).
-    outil = str(Path(__file__).resolve())
     subprocess.Popen(["sh", "-c", 'r=$(notify-send -a "Chapitres" -i emblem-documents -A lire=Lire "$1" "$2"); '
-                      '[ "$r" = lire ] && "$3" lire "$4"', "_", s["serie"], s["chapitre"], outil, s["id"]],
+                      '[ "$r" = lire ] && "$3" lire "$4"', "_", x["serie"], x["chapitre"], str(Path(__file__).resolve()), x["id"]],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def ouvrir(url):
+    if re.match(r"https?://", url):
+        subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 # --- Commandes ----------------------------------------------------------------------
 def cmd_verifier(args):
-    r, d = reglages(), donnees()
-    try:
-        page = Path(args[args.index("--fichier") + 1]).read_text() if "--fichier" in args else telecharger()
-        tout = sorties(page)
-        if not tout:
-            raise ValueError("aucune sortie trouvée (page changée ou protection anti-robots)")
-    except Exception as e:          # site injoignable ou bloqué : on réessaiera au prochain passage
-        d["erreur"] = str(e)[:200]
-        d["verifie"] = int(time.time())
-        ecrire(DONNEES, d)
-        sys.exit("Scan-Manga : " + d["erreur"])
-    premier = not d["ids"]
-    deja = set(d["ids"])
-    maintenant = int(time.time())
-    for s in tout:                          # liens des pages de séries, retenus pour plus tard
-        if s.get("page"):
-            d["pages"][ident(s["serie"])] = s["page"]
-    nouvelles = [s for s in tout if s["id"] not in deja and suivie(s["serie"], r["series"])]
-    for s in reversed(nouvelles):          # du plus ancien au plus récent
-        s["vu"], s["lu"] = maintenant, 0
-        d["sorties"].insert(0, s)
-        if r["notifier"] and not premier:
-            notifier(s)
-    # Ids vus sur la page d'accueil, sans doublons (sinon les vrais chapitres connus
-    # sortent de la liste et reviennent plus tard comme « nouveaux »)
-    d["ids"] = list(dict.fromkeys([s["id"] for s in tout] + d["ids"]))[:GARDER_IDS]
-    d["recentes"] = tout          # la page entière : une série ajoutée ensuite y retrouve ses sorties
-    # Pages des séries suivies (toutes les 6 h ; tout de suite avec « Vérifier maintenant »)
-    forcer = "--maintenant" in args
-    for entree in r["series"]:
-        try:
-            for s in lire_page_serie(entree, d, forcer):
-                nouvelles.append(s)
-                if r["notifier"] and not premier:
-                    notifier(s)
-        except Exception:
-            pass                            # une page injoignable ne bloque pas les autres
-        if "--fichier" not in args and not os.environ.get("FOYER_CHAPITRES_PAGES") and lien_de(entree, d):
-            time.sleep(1)                   # pas de rafale de requêtes
-    # Séries sans lien de page et jamais vues sur l'accueil : rien ne peut les trouver
-    vues = d["sorties"] + d["historique"] + tout
-    d["introuvables"] = [e for e in r["series"] if not lien_de(e, d) and not any(suivie(x["serie"], [e]) for x in vues)]
-    d["sorties"] = d["sorties"][:GARDER_SORTIES]
-    d["verifie"], d["erreur"], d["trouvees"] = maintenant, "", len(nouvelles)
-    ecrire(DONNEES, d)
-    if premier:
-        print(f"Premier passage : {len(nouvelles)} sorties de tes séries notées.")
-
-
-def cmd_lire(args):
-    if not args:
-        sys.exit("lire <id>")
-    d = donnees()
-    for s in d["sorties"]:
-        if s["id"] == args[0]:
-            subprocess.Popen(["xdg-open", s["url"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            if not s.get("lu"):
-                s["lu"] = int(time.time())
-                d["historique"] = ([dict(s)] + [h for h in d["historique"] if h["id"] != s["id"]])[:GARDER_HISTORIQUE]
+    with verrou():
+        r = reglages()
+        d = donnees(r)
+        if r["series"] != lire(REGLAGES, {}).get("series", []):
+            ecrire(REGLAGES, r)                # ancien format des séries
             ecrire(DONNEES, d)
-            return
-    for h in d["historique"]:          # relire depuis l'historique
-        if h["id"] == args[0]:
-            subprocess.Popen(["xdg-open", h["url"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            return
-    sys.exit("Chapitre inconnu : " + args[0])
-
-
-def cmd_tout_lu(_args):
-    d = donnees()
-    maintenant = int(time.time())
-    for s in d["sorties"]:
-        if not s.get("lu"):
-            s["lu"] = maintenant
-            d["historique"].insert(0, dict(s))
-    d["historique"] = d["historique"][:GARDER_HISTORIQUE]
-    ecrire(DONNEES, d)
-
-
-def changer(cle, valeur):
-    r = reglages()
-    r[cle] = valeur
-    ecrire(REGLAGES, r)
-    return r
+    # 1. Téléchargements, sans rien tenir
+    accueil, erreur, maintenant = [], "", int(time.time())
+    try:
+        accueil = lire_accueil(telecharger())
+        if not accueil:
+            raise ValueError("aucune sortie trouvée (page changée ou protection anti-robots)")
+    except Exception as e:                      # réessayé au prochain passage
+        erreur = "Scan-Manga : " + str(e)[:160]
+    for x in accueil:
+        if x["page"]:
+            d["pages"][ident(x["serie"])] = x["page"]
+    lues = []                                   # (clé, source, chapitres ou None, erreur)
+    for s in r["series"]:
+        cle = ident(s["nom"])
+        vues = d["series"].get(cle, {}).get("sources", {})
+        for u in sources_de(s, d):
+            if "--maintenant" not in args and maintenant - vues.get(u, {}).get("vu", 0) < SOURCE_TOUS_LES:
+                continue
+            try:
+                c = lire_source(u, s["nom"])
+                lues.append((cle, u, c or None, "" if c else "aucun chapitre lisible"))
+            except Exception as e:              # une source en panne ne bloque pas les autres
+                lues.append((cle, u, None, str(e)[:120]))
+            if not os.environ.get("FOYER_CHAPITRES_PAGES"):
+                time.sleep(1)                   # pas de rafale de requêtes
+    # 2. Rangement, d'un coup
+    neufs = []
+    with verrou():
+        pages = d["pages"]
+        r = reglages()
+        d = donnees(r)
+        d["pages"] = pages
+        for s in r["series"]:
+            cle = ident(s["nom"])
+            # Une nouvelle série connue par sa page : la page d'abord (elle a tout)
+            for c2, u, chaps, err in lues:
+                if c2 != cle:
+                    continue
+                if chaps:
+                    neufs += noter(d, cle, s["nom"], chaps, u)
+                e = d["series"].setdefault(cle, etat_neuf(s["nom"]))
+                avant = e["sources"].get(u, {})
+                e["sources"][u] = {"vu": maintenant, "erreur": err, "dernier": chaps[0]["num"] if chaps else avant.get("dernier")}
+            neufs += noter(d, cle, s["nom"], de_l_accueil(accueil, s, d), next((u for u in sources_de(s, d) if RE_SERIE.match(u)), SITE))
+        if accueil:
+            d["recentes"] = accueil             # une série ajoutée ensuite y retrouve ses sorties
+        d["introuvables"] = [ident(s["nom"]) for s in r["series"] if not d["series"].get(ident(s["nom"]), {}).get("liste")]
+        d["verifie"], d["erreur"], d["trouvees"] = maintenant, erreur, len(neufs)
+        ecrire(DONNEES, d)
+    if r["notifier"]:
+        for x in sorted(neufs, key=lambda x: x["num"]):
+            notifier(x)
+    if erreur and not any(c for _a, _b, c, _e in lues):
+        sys.exit(erreur)
 
 
 def cmd_suivre(args):
-    titre = " ".join(args).strip()
-    if not titre:
-        sys.exit("suivre <titre>")
-    r = reglages()
-    if ident(titre) not in [ident(s) for s in r["series"]]:
-        r["series"].append(titre)
-    ecrire(REGLAGES, r)
-    # Ses derniers chapitres entrent tout de suite dans la liste (comme « anciens » :
-    # à toi de voir si tu les as lus) : depuis la page de la série si on a son lien,
-    # sinon depuis les sorties récentes de la page d'accueil.
+    texte = " ".join(args).strip()
+    if not texte:
+        sys.exit("suivre <titre|lien>")
+    lien = absolu(texte) if RE_SERIE.match(texte) else texte if re.match(r"https?://", texte) else ""
+    if lien:
+        chaps = sonder(lien, "")
+        nom = nom_page(lien)
+        if not ident(nom):
+            sys.exit("Titre de la série introuvable à cette adresse.")
+    else:
+        nom, chaps = texte, None
+        if not ident(nom):
+            sys.exit("Titre vide.")
     d = donnees()
+    if not lien:                                # sa page est peut-être déjà connue
+        lien_connu = next(iter(sources_de({"nom": nom, "sources": []}, d)), "")
+        if lien_connu:
+            with contextlib.suppress(Exception):
+                chaps, lien = lire_source(lien_connu, nom), lien_connu
+    with verrou():
+        r = reglages()
+        d = donnees(r)
+        cle = ident(nom)
+        s = next((x for x in r["series"] if ident(x["nom"]) == cle), None)
+        if not s:
+            s = {"nom": nom, "sources": []}
+            r["series"].append(s)
+        if lien and lien not in s["sources"]:
+            s["sources"].append(lien)
+        ecrire(REGLAGES, r)
+        if chaps:
+            enregistrer_source(d, cle, s["nom"], chaps, lien)
+        else:
+            noter(d, cle, s["nom"], de_l_accueil(d["recentes"], s, d), SITE, discret=True)
+        absente = not d["series"].get(cle, {}).get("liste")
+        d["introuvables"] = [c for c in d["introuvables"] if c != cle] + ([cle] if absente else [])
+        ecrire(DONNEES, d)
+
+
+def enregistrer_source(d, cle, nom, chaps, lien):
+    noter(d, cle, nom, chaps, lien, discret=True)
+    d["series"][cle]["sources"][lien] = {"vu": int(time.time()), "erreur": "", "dernier": chaps[0]["num"]}
+
+
+def sonder(lien, nom):
+    """Lit une source avant de l'accepter ; s'arrête avec la raison sinon."""
     try:
-        if lien_de(titre, d):
-            lire_page_serie(titre, d, forcer=True)
-            d["introuvables"] = [e for e in d["introuvables"] if ident(e) != ident(titre)]
-            ecrire(DONNEES, d)
-            return
+        chaps = lire_source(lien, nom)
     except Exception as e:
-        d["erreur"] = "page de la série : " + str(e)[:150]
-    connues = {x["id"] for x in d["sorties"]}
-    ajout = [dict(x, vu=int(time.time()), lu=0, ancien=True) for x in d.get("recentes", [])
-             if x["id"] not in connues and suivie(x["serie"], [titre])][:PAR_SERIE]
-    d["sorties"] = (ajout + d["sorties"])[:GARDER_SORTIES]
-    vue = ajout or any(suivie(x["serie"], [titre]) for x in d["sorties"] + d["historique"])
-    if not vue and titre not in d["introuvables"]:
-        d["introuvables"].append(titre)       # ni lien ni sortie récente : à signaler
-    ecrire(DONNEES, d)
+        raison = str(e)
+        if "403" in raison or "429" in raison or "503" in raison:
+            raison = "le site refuse les robots"
+        sys.exit("Page illisible : " + raison[:120])
+    if not chaps:
+        sys.exit("Aucun chapitre lisible à cette adresse (liste chargée après coup, ou pas la page de la série).")
+    return chaps
+
+
+def cmd_source(args):
+    if len(args) < 2 or not re.match(r"https?://", args[1]):
+        sys.exit("Colle un lien qui commence par http.")
+    cle, s = trouver(reglages(), args[0])
+    chaps = sonder(args[1], s["nom"])
+    with verrou():
+        r = reglages()
+        cle, s = trouver(r, cle)
+        if args[1] not in s["sources"]:
+            s["sources"].append(args[1])
+        ecrire(REGLAGES, r)
+        d = donnees(r)
+        enregistrer_source(d, cle, s["nom"], chaps, args[1])
+        d["introuvables"] = [c for c in d["introuvables"] if c != cle]
+        ecrire(DONNEES, d)
+
+
+def cmd_sans_source(args):
+    if len(args) < 2:
+        sys.exit("sans-source <série> <lien>")
+    with verrou():
+        r = reglages()
+        cle, s = trouver(r, args[0])
+        s["sources"] = [u for u in s["sources"] if u != args[1]]
+        ecrire(REGLAGES, r)
+        d = donnees(r)
+        d["series"].get(cle, {}).get("sources", {}).pop(args[1], None)
+        ecrire(DONNEES, d)
 
 
 def cmd_retirer(args):
-    titre = ident(" ".join(args))
-    r = reglages()
-    r["series"] = [s for s in r["series"] if ident(s) != titre]
-    ecrire(REGLAGES, r)
-    d = donnees()
-    d["sorties"] = [s for s in d["sorties"] if suivie(s["serie"], r["series"]) or s.get("lu")]
-    d["introuvables"] = [e for e in d["introuvables"] if ident(e) != titre]
+    with verrou():
+        r = reglages()
+        cle, _s = trouver(r, " ".join(args))
+        r["series"] = [x for x in r["series"] if ident(x["nom"]) != cle]
+        d = donnees(r)
+        ecrire(REGLAGES, r)
+        d["series"].pop(cle, None)              # l'historique de lecture, lui, reste
+        d["sorties"] = [x for x in d["sorties"] if x["cle"] != cle]
+        d["introuvables"] = [c for c in d["introuvables"] if c != cle]
+        ecrire(DONNEES, d)
+
+
+def cmd_lu(args):
+    if len(args) < 2 or not (args[1] == "-" or re.fullmatch(NB, args[1])):
+        sys.exit("lu <série> <numéro|->")
+    with verrou():
+        r = reglages()
+        d = donnees(r)
+        cle, s = trouver(r, args[0])
+        d["series"].setdefault(cle, etat_neuf(s["nom"]))
+        appliquer_lu(d, cle, None if args[1] == "-" else nombre(args[1]))
+        ecrire(DONNEES, d)
+
+
+def lecture(d, x):
+    """Un chapitre ouvert : historique, et dernier lu si on avance."""
+    maintenant = int(time.time())
+    d["historique"] = ([dict(x, lu=maintenant)] + [h for h in d["historique"] if h["id"] != x["id"]])[:GARDER_HISTORIQUE]
+    e = d["series"].get(x["cle"])
+    if e and x.get("num") is not None and (e["lu"] is None or x["num"] > e["lu"]):
+        appliquer_lu(d, x["cle"], x["num"])
     ecrire(DONNEES, d)
+    ouvrir(x["url"])
+
+
+def cmd_lire(args):
+    with verrou():
+        d = donnees()
+        x = next((x for x in d["sorties"] + d["historique"] if args and x["id"] == args[0]), None)
+        if not x:
+            sys.exit("Chapitre inconnu.")
+        lecture(d, x)
+
+
+def cmd_suivant(args):
+    with verrou():
+        r = reglages()
+        d = donnees(r)
+        cle, _s = trouver(r, " ".join(args))
+        e = d["series"].get(cle, etat_neuf(""))
+        suite = [c for c in e["liste"] if e["lu"] is None or c["num"] > e["lu"]]
+        if not suite:
+            sys.exit("Rien de nouveau à lire.")
+        # Dernier lu inconnu : on ne va pas ouvrir le chapitre 1, mais le dernier
+        c = suite[0] if e["lu"] is None else suite[-1]
+        lecture(d, dict(c, id=f"{cle}-{c['num']:g}", cle=cle, serie=e["nom"], vu=int(time.time()), lu=0))
+
+
+def cmd_tout_lu(_args):
+    with verrou():
+        d = donnees()
+        for cle, e in d["series"].items():
+            if e["max"] is not None:
+                appliquer_lu(d, cle, e["max"])
+        ecrire(DONNEES, d)
 
 
 def oui(args):
@@ -371,10 +674,11 @@ def oui(args):
     return args[0] == "oui"
 
 
-def cmd_position(args):
-    if not args or args[0] not in COINS:
-        sys.exit("position " + "|".join(COINS))
-    changer("position", args[0])
+def changer(cle, valeur):
+    with verrou():
+        r = reglages()
+        r[cle] = valeur
+        ecrire(REGLAGES, r)
 
 
 def cmd_activer(args):
@@ -384,16 +688,28 @@ def cmd_activer(args):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def cmd_liste(_args):
-    r = reglages()
-    for s in sorties(telecharger()):
-        print(("★ " if suivie(s["serie"], r["series"]) else "  ") + f"{s['serie']} — {s['chapitre']}\n    {s['url']}")
+def cmd_migrer(_args):
+    """Anciens formats remis à jour (« foyer update »)."""
+    if REGLAGES.exists():
+        with verrou():
+            r = reglages()
+            d = donnees(r)
+            ecrire(REGLAGES, r)
+            ecrire(DONNEES, d)
+
+
+def cmd_sonder(args):
+    if not args:
+        sys.exit("sonder <lien>")
+    for c in sonder(args[0], " ".join(args[1:]))[:10]:
+        print(f"{c['num']:g}\t{c['url']}")
 
 
 def main():
-    cmds = {"verifier": cmd_verifier, "lire": cmd_lire, "tout-lu": cmd_tout_lu, "suivre": cmd_suivre,
-            "retirer": cmd_retirer, "position": cmd_position, "activer": cmd_activer, "liste": cmd_liste,
-            "carte": lambda a: changer("carte", oui(a)), "notifier": lambda a: changer("notifier", oui(a))}
+    cmds = {"verifier": cmd_verifier, "suivre": cmd_suivre, "retirer": cmd_retirer, "source": cmd_source,
+            "sans-source": cmd_sans_source, "lu": cmd_lu, "suivant": cmd_suivant, "lire": cmd_lire,
+            "tout-lu": cmd_tout_lu, "activer": cmd_activer, "notifier": lambda a: changer("notifier", oui(a)),
+            "sonder": cmd_sonder, "migrer": cmd_migrer}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit("Usage : foyer-chapitres " + " | ".join(cmds))
     cmds[sys.argv[1]](sys.argv[2:])
