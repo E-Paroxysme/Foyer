@@ -70,8 +70,19 @@ Une erreur reste dans le cadre du bibelot. Le détail : `qs -c foyer log`.
 
 ## Partager
 
-Mets le dossier dans un dépôt git. Les autres collent son lien dans Réglages ›
-Hub et bureaux › Installer.
+**Exporter :** Réglages › Hub et bureaux, bouton **Exporter** à côté du bibelot. Foyer
+met un fichier `compteur.bibelot.zip` dans Téléchargements : envoie-le comme tu veux.
+Relis d'abord ta commande : un mot de passe ou un lien privé partirait avec.
 
-**Un bibelot installé n'exécute rien tant qu'on ne l'a pas autorisé.** Une commande ou
-un fichier QML peut lire tes fichiers et aller sur Internet : lis-les avant.
+**Importer :** mets le `.zip` reçu dans Téléchargements, il apparaît tout seul dans les
+mêmes réglages avec un bouton **Importer**. Le champ accepte aussi le chemin d'un `.zip`
+ou d'un dossier, et un lien git.
+
+```bash
+~/.local/share/foyer/bin/foyer-bibelots exporter compteur
+~/.local/share/foyer/bin/foyer-bibelots installer ~/Téléchargements/compteur.bibelot.zip
+```
+
+**Un bibelot importé n'exécute rien tant qu'on ne l'a pas autorisé.** Une commande ou
+un fichier QML a les mêmes droits que toi : il peut lire tes fichiers et aller sur
+Internet. Lis-les avant. Une nouvelle version importée est à autoriser de nouveau.

@@ -5,7 +5,9 @@
 #   foyer-bibelots nouveau <nom> [valeur|afficheur|liste|jauge|qml]
 #   foyer-bibelots recharger              relit les dossiers (l'interface suit)
 #   foyer-bibelots liste                  JSON du catalogue perso
-#   foyer-bibelots installer <git|dossier>
+#   foyer-bibelots installer <.zip|dossier|git>
+#   foyer-bibelots exporter <id>          un .zip à partager, dans Téléchargements
+#   foyer-bibelots trouves                bibelots en .zip vus dans Téléchargements
 #   foyer-bibelots autoriser <id>         autorise le code d'un bibelot installé
 #   foyer-bibelots supprimer <id>
 #
@@ -26,7 +28,9 @@ import re
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
@@ -34,6 +38,8 @@ PERSO = CONFIG / "foyer/bibelots"
 CATALOGUE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/bibelots.json"
 COPIES = CONFIG / "quickshell/foyer/bibelots"     # à côté des types de Foyer (Theme, SocleBibelot…)
 FOYER_A_LUI = {"piles", "ephemeride", "carnet", "chapitres", "horloge"}
+# Un .zip vient de n'importe où : bornes à la lecture
+ZIP_OCTETS, ZIP_FICHIERS = 30 * 1024 * 1024, 300
 AFFICHAGES = ("valeur", "afficheur", "liste", "jauge")
 
 MODELES = {
@@ -95,23 +101,35 @@ def dossiers():
 
 
 def a_du_code(d, b):
-    return bool(b.get("commande") or b.get("clic")) or any(d.glob("*.qml"))
+    return bool(b.get("commande") or b.get("clic")) or any(d.rglob("*.qml"))
+
+
+def fichiers_de(d):
+    """Les fichiers du bibelot, sous-dossiers compris (images…), sans liens
+    symboliques ni fichiers cachés (.git, .origine, .autorise)."""
+    res = []
+    for f in sorted(d.rglob("*")):
+        rel = f.relative_to(d)
+        if f.is_file() and not any(x.startswith(".") for x in rel.parts) and not any((d / Path(*rel.parts[:i + 1])).is_symlink() for i in range(len(rel.parts))):
+            res.append(rel)
+    return res
 
 
 def copier(d):
     """Copie les fichiers à côté des types de Foyer. Le nom du dossier dépend du
     contenu : modifié, le bibelot est rechargé (un même chemin resterait en cache)."""
-    fichiers = sorted(f for f in d.iterdir() if f.is_file() and not f.is_symlink() and not f.name.startswith("."))
+    fichiers = fichiers_de(d)
     h = hashlib.sha256()
     for f in fichiers:
-        h.update(f.name.encode() + b"\0" + f.read_bytes())
+        h.update(str(f).encode() + b"\0" + (d / f).read_bytes())
     cible = COPIES / f"{d.name}-{h.hexdigest()[:10]}"
     if not cible.is_dir():
         tmp = COPIES / f".{cible.name}"
         shutil.rmtree(tmp, ignore_errors=True)
         tmp.mkdir(parents=True)
         for f in fichiers:
-            shutil.copyfile(f, tmp / f.name)
+            (tmp / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(d / f, tmp / f)
         tmp.rename(cible)
     return cible
 
@@ -187,31 +205,139 @@ def cmd_nouveau(args):
     print(d)
 
 
+def telechargements():
+    try:
+        m = re.search(r'^XDG_DOWNLOAD_DIR="(.+)"', (CONFIG / "user-dirs.dirs").read_text(encoding="utf-8"), re.M)
+    except OSError:
+        m = None
+    if m:
+        return Path(m[1].replace("$HOME", str(HOME)))
+    return next((d for d in (HOME / "Téléchargements", HOME / "Downloads") if d.is_dir()), HOME)
+
+
+def lire_zip(chemin):
+    """Contenu utile d'un .zip : (bibelot.json, {chemin relatif: entrée}). Le
+    bibelot peut être à la racine ou dans un dossier. Refuse ce qui sortirait du
+    dossier (« ../ »), les liens symboliques et les archives démesurées."""
+    with zipfile.ZipFile(chemin) as z:
+        infos = [e for e in z.infolist() if not e.is_dir()]
+        if len(infos) > ZIP_FICHIERS or sum(e.file_size for e in infos) > ZIP_OCTETS:
+            raise ValueError("archive trop grosse")
+        for e in infos:
+            q = PurePosixPath(e.filename.replace("\\", "/"))
+            if q.is_absolute() or ".." in q.parts or ":" in e.filename or (e.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError("archive refusée (chemin ou lien suspect)")
+        fiches = sorted((PurePosixPath(e.filename) for e in infos if PurePosixPath(e.filename).name == "bibelot.json"
+                         and "__MACOSX" not in e.filename), key=lambda q: len(q.parts))
+        if not fiches:
+            raise ValueError("pas de bibelot.json dedans")
+        base = fiches[0].parent
+        utiles = {}
+        for e in infos:
+            q = PurePosixPath(e.filename)
+            if q.is_relative_to(base) and not any(x.startswith(".") for x in q.relative_to(base).parts):
+                utiles[str(q.relative_to(base))] = e.filename
+        b = json.loads(z.read(str(fiches[0])).decode("utf-8-sig"))
+        if not isinstance(b, dict) or not b.get("nom"):
+            raise ValueError("bibelot.json sans nom")
+        return b, utiles
+
+
+def ouvrir_zip(chemin, vers):
+    _b, utiles = lire_zip(chemin)
+    reste = ZIP_OCTETS                           # la taille annoncée peut mentir
+    with zipfile.ZipFile(chemin) as z:
+        for rel, nom in utiles.items():
+            (vers / rel).parent.mkdir(parents=True, exist_ok=True)
+            with z.open(nom) as f:
+                donnees = f.read(reste + 1)
+            reste -= len(donnees)
+            if reste < 0:
+                raise ValueError("archive trop grosse")
+            (vers / rel).write_bytes(donnees)
+
+
 def cmd_installer(args):
     if not args:
-        sys.exit("installer <adresse git|dossier>")
-    source, tmp = args[0], PERSO / ".installation"
+        sys.exit("installer <.zip|dossier|adresse git>")
+    source, tmp = args[0].strip(), PERSO / ".installation"
+    if source.startswith("file://"):
+        source = unquote(source[7:])
+    local = Path(source).expanduser()
     shutil.rmtree(tmp, ignore_errors=True)
     PERSO.mkdir(parents=True, exist_ok=True)
-    if Path(source).is_dir():
-        shutil.copytree(source, tmp, ignore=shutil.ignore_patterns(".*"), symlinks=True)
-    elif not re.match(r"(https://|git@)", source) or subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--", source, str(tmp)], stderr=subprocess.DEVNULL, timeout=120).returncode:
-        sys.exit("Téléchargement impossible : " + source)
-    b = lire(tmp / "bibelot.json")
-    if not b.get("nom"):
+    try:
+        if local.is_dir():
+            shutil.copytree(local, tmp, ignore=shutil.ignore_patterns(".*"), symlinks=True)
+        elif local.is_file():
+            tmp.mkdir()
+            try:
+                ouvrir_zip(local, tmp)
+            except (ValueError, zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError) as e:
+                sys.exit("Import impossible : " + ("ce n'est pas un .zip valide" if isinstance(e, zipfile.BadZipFile) else str(e)))
+        elif not re.match(r"(https://|git@)", source):
+            sys.exit("Introuvable : " + source)
+        elif subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--", source, str(tmp)], stderr=subprocess.DEVNULL,
+                            timeout=120, env=dict(os.environ, GIT_TERMINAL_PROMPT="0")).returncode:
+            sys.exit("Téléchargement impossible : " + source)
+        b = lire(tmp / "bibelot.json")
+        if not b.get("nom"):
+            sys.exit("Ce n'est pas un bibelot (bibelot.json sans nom).")
+        for cache in tmp.glob(".*"):             # .git, et surtout pas un .autorise fourni
+            shutil.rmtree(cache) if cache.is_dir() and not cache.is_symlink() else cache.unlink()
+        d = PERSO / ident(str(b["nom"]))
+        if d.exists() and not (d / ".origine").exists():
+            sys.exit(f"Tu as déjà créé un bibelot de ce nom : {d}")
+        shutil.rmtree(d, ignore_errors=True)
+        (tmp / ".origine").write_text(source + "\n")
+        tmp.rename(d)
+    finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        sys.exit("Ce n'est pas un bibelot (bibelot.json sans nom).")
-    for cache in tmp.glob(".*"):                 # .git, et surtout pas un .autorise fourni
-        shutil.rmtree(cache) if cache.is_dir() and not cache.is_symlink() else cache.unlink()
-    d = PERSO / ident(str(b["nom"]))
-    if d.exists() and not (d / ".origine").exists():
-        shutil.rmtree(tmp)
-        sys.exit(f"Tu as déjà un bibelot de ce nom : {d}")
-    shutil.rmtree(d, ignore_errors=True)
-    (tmp / ".origine").write_text(source + "\n")
-    tmp.rename(d)
     cmd_recharger()
-    print(json.dumps({"id": d.name, "code": a_du_code(d, b)}))
+    print(json.dumps({"id": d.name, "nom": str(b["nom"]), "code": a_du_code(d, b)}, ensure_ascii=False))
+
+
+def cmd_exporter(args):
+    d = dossier(args)
+    if not lire(d / "bibelot.json").get("nom"):
+        sys.exit("bibelot.json illisible ou sans nom : corrige-le avant d'exporter.")
+    vers = telechargements()
+    vers.mkdir(parents=True, exist_ok=True)
+    cible = vers / f"{d.name}.bibelot.zip"
+    tmp = cible.with_suffix(".tmp")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in fichiers_de(d):
+            z.write(d / f, f"{d.name}/{f}")
+    tmp.replace(cible)
+    print(cible)
+    if "--montrer" in args:                      # dossier ouvert, fichier sélectionné
+        r = subprocess.run(["gdbus", "call", "--session", "--timeout", "5", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
+                            "--method", "org.freedesktop.FileManager1.ShowItems", f'["file://{quote(str(cible))}"]', ""], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if r.returncode:
+            subprocess.Popen(["xdg-open", str(vers)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def cmd_trouves(_args):
+    """Les .zip de Téléchargements qui contiennent un bibelot, du plus récent au
+    plus ancien, sauf ceux que tu as créés toi-même."""
+    res, vus = [], set()
+    try:
+        zips = sorted((f for f in telechargements().glob("*.zip") if f.is_file() and f.stat().st_size <= ZIP_OCTETS), key=lambda f: -f.stat().st_mtime)[:40]
+    except OSError:
+        zips = []
+    for f in zips:
+        try:
+            b, utiles = lire_zip(f)
+        except Exception:                        # un .zip quelconque, ou abîmé
+            continue
+        i = ident(str(b["nom"]))
+        d = PERSO / i
+        if i in vus or (d.exists() and not (d / ".origine").exists()):
+            continue
+        vus.add(i)
+        res.append({"id": i, "nom": str(b["nom"]), "fichier": str(f), "deja": d.exists(),
+                    "code": bool(b.get("commande") or b.get("clic") or any(u.endswith(".qml") for u in utiles))})
+    print(json.dumps(res, ensure_ascii=False))
 
 
 def dossier(args):
@@ -233,6 +359,7 @@ def cmd_supprimer(args):
 
 def main():
     cmds = {"nouveau": cmd_nouveau, "recharger": cmd_recharger, "liste": cmd_liste, "installer": cmd_installer,
+            "exporter": cmd_exporter, "trouves": cmd_trouves,
             "autoriser": cmd_autoriser, "supprimer": cmd_supprimer}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit("Usage : foyer-bibelots " + "|".join(cmds))

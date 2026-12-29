@@ -14,6 +14,7 @@ QtObject {
   readonly property string jour: Qt.formatDate(new Date(), "yyyy-MM-dd")
   readonly property var reponses: ({
     "foyer-agenda prochain": JSON.stringify({ prochain: { titre: "Conseil de classe", date: jour, debut: "23:58", journee: false }, demain: 2 }),
+    "foyer-bibelots trouves": JSON.stringify([{ id: "lune", nom: "Lune", fichier: "/home/e/Téléchargements/lune.bibelot.zip", deja: false, code: true }]),
     "foyer-telephone batterie": JSON.stringify([{ nom: "Pixel", genre: "phone", charge: 46, enCharge: false }]),
     "sh -c echo 187; echo jours": "187\njours avant les vacances",
     "sh -c echo 71; echo disque": "71\ndu disque utilisé",

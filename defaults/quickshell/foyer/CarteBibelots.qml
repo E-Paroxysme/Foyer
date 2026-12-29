@@ -10,6 +10,7 @@ Carte {
     required property var reglages
     property string message: ""
     property bool erreur: false
+    property string info: ""
     property string genre: "valeur"
     Commande {
         id: outil
@@ -23,10 +24,31 @@ Carte {
             suite = apres || null;
             commande = [Bureau.outil].concat(args);
             carte.erreur = false;
+            carte.message = "";
+            carte.info = "";
             lancer();
         }
     }
     Component.onCompleted: Bureau.recharger()       // fichiers modifiés depuis
+    // Bibelots en .zip reçus (Téléchargements), prêts à importer
+    property var trouves: []
+    Commande {
+        id: chercher
+        nom: "bibelots reçus"
+        commande: [Bureau.outil, "trouves"]
+        auDemarrage: true
+        silencieux: true
+        onResultat: d => carte.trouves = Array.from(d)
+    }
+    function importer(source, apres) {
+        outil.faire(["installer", source], t => {
+            let r = {};
+            try { r = JSON.parse(t); } catch (e) {}
+            carte.info = (r.nom || "") + (r.code ? Langue.t(" est importé. Lis son code (Modifier), puis autorise-le.") : Langue.t(" est importé : pose-le avec « Ranger le bureau »."));
+            if (apres) apres();
+            chercher.lancer();
+        });
+    }
     Etiquette { texte: Langue.t("Bibelots du bureau") }
     RowLayout {
         Layout.fillWidth: true
@@ -64,6 +86,7 @@ Carte {
                 }
             }
             Bouton { visible: rang.modelData.code && !rang.modelData.autorise; texte: Langue.t("Autoriser"); onClic: outil.faire(["autoriser", rang.modelData.id]) }
+            Bouton { visible: !rang.modelData.erreur; texte: Langue.t("Exporter"); onClic: outil.faire(["exporter", rang.modelData.id, "--montrer"], t => carte.info = Langue.t("Prêt à envoyer, dans Téléchargements : ") + t.split("/").pop()) }
             Bouton { texte: Langue.t("Modifier"); onClic: { Quickshell.execDetached(["xdg-open", rang.modelData.dossier]); reglages.fermer(); } }
             Bouton {
                 property bool arme: false
@@ -100,11 +123,33 @@ Carte {
         font.family: Theme.police
         font.pixelSize: 12
     }
+    Etiquette { texte: Langue.t("Importer un bibelot"); Layout.topMargin: 6 }
+    Repeater {
+        model: carte.trouves
+        delegate: RowLayout {
+            id: recu
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 10
+            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: recu.modelData.nom + "  ·  " + recu.modelData.fichier.split("/").pop(); color: Theme.texte; font.family: Theme.police; font.pixelSize: 14 }
+            Bouton { texte: recu.modelData.deja ? Langue.t("Remplacer") : Langue.t("Importer"); plein: !recu.modelData.deja; onClic: carte.importer(recu.modelData.fichier) }
+        }
+    }
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        ChampWeb { id: lien; Layout.fillWidth: true; indication: Langue.t("Installer : lien git d'un bibelot partagé"); onAccepted: installer.clic() }
-        Bouton { id: installer; texte: Langue.t("Installer"); onClic: if (lien.text.trim() !== "") outil.faire(["installer", lien.text.trim()], () => lien.text = "") }
+        ChampWeb { id: lien; Layout.fillWidth: true; indication: Langue.t("Chemin d'un .zip ou d'un dossier, ou lien git"); onAccepted: installer.clic() }
+        Bouton { id: installer; texte: Langue.t("Importer"); onClic: if (lien.text.trim() !== "") carte.importer(lien.text.trim(), () => lien.text = "") }
     }
+    Text {
+        visible: carte.trouves.length === 0
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: Langue.t("Un bibelot reçu en .zip apparaît ici tout seul s'il est dans Téléchargements.")
+        color: Theme.discret
+        font.family: Theme.police
+        font.pixelSize: 12
+    }
+    Text { visible: carte.info !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: carte.info; color: Theme.texte; font.family: Theme.police; font.pixelSize: 12 }
     Text { visible: carte.message !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: carte.message; color: Theme.alerte; font.family: Theme.police; font.pixelSize: 12 }
 }
