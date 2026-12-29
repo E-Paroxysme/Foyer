@@ -86,7 +86,7 @@ if bib != 'vide':
                             p('compteur', 'Compteur', 'valeur', '', source=os.path.join(B, 'conf', 'bibelots', 'compteur', 'Bibelot.qml'), taille=[4, 4]),
                             p('partage', 'Partagé', 'valeur', '', autorise=False)]}, open(f'{H}/.local/state/foyer/bibelots.json', 'w'))
     if bib != 'aucun':
-        json.dump({'grille': [37, 20], 'places': [dict(zip(('id', 'x', 'y', 'l', 'h'), t)) for t in (
+        json.dump({'grille': [37, 20], 'places': json.loads(os.environ['PLACES']) if os.environ.get('PLACES') else [dict(zip(('id', 'x', 'y', 'l', 'h'), t)) for t in (
             ('piles', 0, 0, 6, 5), ('ephemeride', 7, 0, 7, 4), ('carnet', 15, 0, 6, 5), ('chapitres', 22, 0, 7, 7), ('horloge', 30, 0, 6, 3),
             ('vacances', 0, 6, 4, 3), ('disque', 5, 6, 5, 3), ('compteur', 11, 6, 4, 4), ('partage', 16, 6, 4, 3))]}, open(f'{H}/.config/foyer/bibelots.json', 'w'))
 

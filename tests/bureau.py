@@ -34,7 +34,7 @@ p = banc(f"souris:{W}/250,150/506,704",       # piles : 6 cases à droite, 13 en
 if not p:
     fautes.append("Terminé n'a rien enregistré")
 else:
-    for cle, attendu in {"piles": (6, 13, 6, 5), "vacances": (0, 6, 4, 3), "horloge": (0, 0, 6, 3), "chapitres": (23, 0, 9, 7), "carnet": (15, 0, 6, 5)}.items():
+    for cle, attendu in {"piles": (6, 13, 6, 5), "vacances": (0, 6, 4, 3), "horloge": (0, 0, 6, 4), "chapitres": (23, 0, 9, 7), "carnet": (15, 0, 6, 5)}.items():
         if p.get(cle) != attendu:
             fautes.append(f"{cle} : {p.get(cle)} au lieu de {attendu}")
 if banc(f"souris:{W}/250,150/506,704", f"souris:{W}/1763,34") is not None:

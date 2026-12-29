@@ -60,7 +60,7 @@ SocleBibelot {
   `Theme.paleModule` (texte secondaire), `Theme.accent`, `Theme.alerte`,
   `Theme.police`, `Theme.retro` (vrai en Atelier). N'écris pas de couleur en dur :
   ton bibelot suivra tous les thèmes.
-- **Pièces prêtes** : `Afficheur`, `Pile`, `Bargraphe`, `Vumetre`, `Touche`, `Icone`,
+- **Pièces prêtes** : `Afficheur`, `Pile`, `Volet` (plaquette qui bascule), `Bargraphe`, `Vumetre`, `Touche`, `Icone`,
   `Commande` (lance un programme et lit sa réponse).
 - Une case fait toujours **50 px pour toi** : Foyer met à l'échelle de l'écran. Sers-toi
   de `width` et `height` pour t'adapter à la taille choisie.

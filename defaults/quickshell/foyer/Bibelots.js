@@ -9,7 +9,7 @@ var CATALOGUE = {
     ephemeride: { nom: "Éphéméride", aide: "date et prochain rendez-vous", taille: [7, 5], mini: [3, 3], maxi: [10, 6] },
     carnet:     { nom: "Carnet",     aide: "les notes du hub",            taille: [6, 5], mini: [4, 3], maxi: [14, 16], clavier: true },
     chapitres:  { nom: "Chapitres",  aide: "nouveaux chapitres",          taille: [7, 7], mini: [5, 3], maxi: [12, 16] },
-    horloge:    { nom: "Horloge",    aide: "l'heure, en grand",           taille: [6, 3], mini: [4, 2], maxi: [16, 7] }
+    horloge:    { nom: "Horloge",    aide: "l'heure, en grand",           taille: [6, 4], mini: [4, 2], maxi: [16, 7] }
 };
 var ORDRE = ["piles", "ephemeride", "carnet", "chapitres", "horloge"];
 
