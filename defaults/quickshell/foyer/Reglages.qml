@@ -357,6 +357,7 @@ Item {
                 visible: reglages.page !== "accueil"
                 glyphe: "‹"
                 rond: true
+                touche: true
                 onClic: reglages.retour()
             }
             Text {
@@ -366,7 +367,26 @@ Item {
                 font.family: Theme.police
                 font.pixelSize: 13
             }
+            // Atelier : le titre sur l'afficheur de l'appareil
+            Rectangle {
+                visible: Theme.retro
+                implicitWidth: titreAffiche.implicitWidth + 28
+                implicitHeight: 40
+                radius: 8
+                color: Theme.afficheur
+                border.width: 2
+                border.color: Theme.moduleBord
+                Text {
+                    id: titreAffiche
+                    anchors.centerIn: parent
+                    text: (reglages.titres[reglages.page] || "").toUpperCase()
+                    color: Theme.encreAfficheur
+                    font.family: Theme.policeAfficheur
+                    font.pixelSize: 28
+                }
+            }
             Text {
+                visible: !Theme.retro
                 text: reglages.titres[reglages.page] || ""
                 color: Theme.texte
                 font.family: Theme.police

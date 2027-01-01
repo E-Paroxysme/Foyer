@@ -54,6 +54,7 @@ verifier "ambiances.py" python3 tests/ambiances.py
 verifier "modeles.py" python3 tests/modeles.py
 verifier "chapitres.py" python3 tests/chapitres.py
 verifier "bibelots.py" python3 tests/bibelots.py
+verifier "applis.py" python3 tests/applis.py
 
 etape "Scripts Python (épingler, news, mémoire, disposition, mesure)"
 verifier "test_scripts.py" python3 -m unittest -q tests/test_scripts.py

@@ -70,6 +70,10 @@ Singleton {
     function voile(a) {
         return Qt.rgba(_voile.r, _voile.g, _voile.b, a);
     }
+    // Fond d'une ligne ou d'une carte de liste : voile léger, ou plaque en Atelier
+    function plaque(a) {
+        return retro ? fondModule : voile(a);
+    }
 
     // --- Couleurs ------------------------------------------------------------
     // Une couleur par RÔLE, pas par teinte. Aucun fichier QML n'écrit de couleur

@@ -22,7 +22,8 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: colonneAg.implicitHeight + 20
             radius: 16
-            color: Theme.voile(0.045)
+            color: Theme.plaque(0.045)
+            border.width: Theme.retro ? 1 : 0; border.color: Theme.moduleBord
             ColumnLayout {
                 id: colonneAg
                 anchors.left: parent.left

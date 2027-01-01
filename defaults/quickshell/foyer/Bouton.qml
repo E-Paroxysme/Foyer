@@ -16,10 +16,11 @@ Rectangle {
     implicitWidth: texte ? libelle.implicitWidth + 28 : (plein ? 44 : 36)
     implicitHeight: texte ? 32 : (plein ? 44 : 36)
     // Thème Atelier : les boutons à texte deviennent des touches en relief.
-    readonly property bool enRelief: Theme.retro && (texte !== "" || plein)
+    property bool touche: false           // un symbole en relief aussi (retour)
+    readonly property bool enRelief: Theme.retro && (texte !== "" || plein || touche)
     border.width: enRelief ? 1 : (texte && !plein ? 1 : 0)
     border.color: enRelief ? (plein ? Theme.accentFonce : Theme.toucheBord) : Theme.trait
-    radius: rond || plein ? height / 2 : (Theme.retro ? 9 : 10)
+    radius: (rond && !enRelief) || (plein && !(Theme.retro && texte)) ? height / 2 : (Theme.retro ? 9 : 10)
     opacity: actif ? 1 : 0.35
     color: plein ? Theme.accent : (enRelief ? Theme.toucheBas : (zone.containsMouse && actif ? survol : "transparent"))
     gradient: enRelief && !plein ? degradeRelief : null

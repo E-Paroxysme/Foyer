@@ -17,9 +17,9 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 82
         radius: Theme.arrondiCarte
-        color: zoneCompte.containsMouse ? Theme.carteChoisie : Theme.carte
+        color: Theme.retro ? Theme.fondModule : (zoneCompte.containsMouse ? Theme.carteChoisie : Theme.carte)
         border.width: 1
-        border.color: Theme.trait
+        border.color: Theme.retro ? (zoneCompte.containsMouse ? Theme.accent : Theme.moduleBord) : Theme.trait
         RowLayout {
             anchors.fill: parent
             anchors.margins: 14
@@ -78,13 +78,30 @@ ColumnLayout {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        implicitHeight: 112
+                        implicitHeight: Theme.retro ? 116 : 112
                         radius: Theme.arrondiCarte
-                        color: zoneTuile.containsMouse ? Theme.carteChoisie : Theme.carte
+                        color: Theme.retro ? Theme.toucheBas : (zoneTuile.containsMouse ? Theme.carteChoisie : Theme.carte)
+                        gradient: Theme.retro ? relief : null
                         border.width: 1
-                        border.color: Theme.trait
+                        border.color: Theme.retro ? (zoneTuile.containsMouse ? Theme.accent : Theme.toucheBord) : Theme.trait
                         // Pas de « y » ici : la grille place les tuiles, on décale seulement le dessin.
-                        transform: Translate { y: zoneTuile.containsMouse ? -2 : 0 }
+                        // Atelier : la touche s'enfonce au clic.
+                        transform: Translate { y: Theme.retro ? (zoneTuile.pressed ? 3 : 0) : (zoneTuile.containsMouse ? -2 : 0) }
+                        Gradient {
+                            id: relief
+                            GradientStop { position: 0; color: Theme.toucheHaut }
+                            GradientStop { position: 1; color: Theme.toucheBas }
+                        }
+                        Rectangle { visible: Theme.retro && !zoneTuile.pressed; z: -1; anchors.fill: parent; anchors.topMargin: 6; anchors.bottomMargin: -3; radius: parent.radius; color: Theme.toucheOmbre }
+                        // Voyant des rubriques qui s'allument et s'éteignent
+                        Rectangle {
+                            visible: Theme.retro && (tuile.modelData === "wifi" || tuile.modelData === "bluetooth")
+                            readonly property bool allume: tuile.modelData === "wifi" ? reglages.wifi.actif === true : reglages.bt.actif === true
+                            anchors { right: parent.right; top: parent.top; margins: 12 }
+                            width: 8; height: 8; radius: 4
+                            color: allume ? Theme.accent : Theme.ledEteinte
+                            Rectangle { visible: parent.allume; anchors.centerIn: parent; width: 16; height: 16; radius: 8; color: Theme.accent; opacity: 0.22 }
+                        }
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 12
@@ -92,9 +109,9 @@ ColumnLayout {
                             Rectangle {
                                 implicitWidth: 34
                                 implicitHeight: 34
-                                radius: 11
-                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.accentTexte }
+                                radius: Theme.retro ? 8 : 11
+                                color: Theme.retro ? Theme.toucheSombre : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                Icone { anchors.centerIn: parent; trace: reglages.icones[tuile.modelData]; taille: 20; couleur: Theme.retro ? Theme.surSombre : Theme.accentTexte }
                             }
                             Item { Layout.fillHeight: true }
                             Text {

@@ -8,8 +8,10 @@ import Quickshell.Io
 Rectangle {
     default property alias contenu: colonne.data
     implicitHeight: colonne.implicitHeight + 28
-    radius: 18
-    color: Theme.voile(0.045)
+    radius: Theme.retro ? 14 : 18
+    color: Theme.plaque(0.045)
+    border.width: Theme.retro ? 1 : 0
+    border.color: Theme.moduleBord
     ColumnLayout {
         id: colonne
         x: 14

@@ -35,7 +35,8 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 46 + (deplie ? choixApps.implicitHeight + 8 : 0)
             radius: 14
-            color: deplie ? Theme.voile(0.07) : Theme.voile(0.045)
+            color: Theme.plaque(deplie ? 0.07 : 0.045)
+            border.width: Theme.retro ? 1 : 0; border.color: Theme.moduleBord
             RowLayout {
                 x: 14; width: parent.width - 28; height: 46
                 Text { text: genre.modelData.nom; color: Theme.texte; font.family: Theme.police; font.pixelSize: 14; Layout.fillWidth: true }
@@ -88,7 +89,8 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 44
             radius: 14
-            color: Theme.voile(0.045)
+            color: Theme.plaque(0.045)
+            border.width: Theme.retro ? 1 : 0; border.color: Theme.moduleBord
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 14

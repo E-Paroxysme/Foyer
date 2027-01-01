@@ -20,9 +20,11 @@ Rectangle {
         anchors.rightMargin: 10
         spacing: 10
         Rectangle {
-            implicitWidth: 14; implicitHeight: 14; radius: 7
-            color: radio.pris ? Theme.accent : "transparent"
-            border.width: 2
+            // Atelier : un voyant
+            implicitWidth: Theme.retro ? 10 : 14; implicitHeight: implicitWidth; radius: width / 2
+            color: radio.pris ? Theme.accent : (Theme.retro ? Theme.ledEteinte : "transparent")
+            Rectangle { visible: Theme.retro && radio.pris; anchors.centerIn: parent; width: 18; height: 18; radius: 9; color: Theme.accent; opacity: 0.22 }
+            border.width: Theme.retro ? 0 : 2
             border.color: radio.pris ? Theme.accent : Qt.rgba(Theme.texte.r, Theme.texte.g, Theme.texte.b, 0.35)
         }
         Text { Layout.fillWidth: true; text: radio.texte; color: Theme.texte; font.family: Theme.police; font.pixelSize: 13; elide: Text.ElideRight }

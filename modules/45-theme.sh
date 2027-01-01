@@ -100,6 +100,13 @@ else
   printf 'gtk.schema\tprefer-dark\nnvim.fond\tdark\n' >>"$valeurs"
 fi
 
+# Thème GTK 3 « Foyer » (bin/foyer-applis), lu aussi par Firefox
+if [[ "$(jq -r '.applis.couleurs != false' "$final")" == true ]]; then
+  printf 'gtk.theme\tFoyer\n' >>"$valeurs"
+else
+  printf 'gtk.theme\t\n' >>"$valeurs"
+fi
+
 profil="$(cat "$FOYER_CONFIG/foyer/profil-graphique" 2>/dev/null || echo normal)"
 if [[ "$profil" == "eco" ]]; then
   printf 'eco.barres\t12\neco.images\t20\n' >>"$valeurs"
@@ -205,6 +212,9 @@ mkdir -p "$GENERE"
 rendre "$M/cava.conf"      "$GENERE/cava.conf"
 rendre "$M/hyprlock.conf"  "$FOYER_CONFIG/hypr/hyprlock.conf"
 rendre "$M/session.sh"     "$GENERE/session-theme.sh"
+
+info "Thème : Firefox, applications GTK et KDE"
+"$FOYER_DIR/bin/foyer-applis" appliquer "$final" || avertir "Couleurs des applications non appliquées."
 
 info "Thème : btop, Neovim, fzf et bat"
 # btop : le thème de Foyer, choisi dans btop.conf (seule cette ligne est

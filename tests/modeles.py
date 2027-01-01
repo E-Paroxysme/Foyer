@@ -8,7 +8,7 @@ from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
 # Clés ajoutées par modules/45-theme.sh (pas dans les thèmes)
-DU_MODULE = {"fenetres.decorationsTerminal", "gtk.schema", "icones.theme", "nvim.fond", "eco.barres", "eco.images",
+DU_MODULE = {"fenetres.decorationsTerminal", "gtk.schema", "gtk.theme", "icones.theme", "nvim.fond", "eco.barres", "eco.images",
              "verrou.nom", "verrou.image", "verrou.consigne", "langue.locale"}
 DERIVEES = {"terminal.r1", "terminal.r2", "terminal.r3", "terminal.b7", "couleurs.accentTexte"}   # tirées des rôles si absentes
 

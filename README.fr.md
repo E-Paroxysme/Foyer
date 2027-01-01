@@ -275,6 +275,14 @@ Le thème colore aussi le terminal (ses 16 couleurs font partie du thème, secti
 configuration), fzf et bat. Tes propres modèles, hors ambiance :
 `~/.config/foyer/modeles/` avec le même `cibles.json` (cibles dans `~/.config`).
 
+Firefox, les applications GTK (Fichiers…) et KDE (KDE Connect…) suivent aussi le
+thème, sans rien installer de plus : `bin/foyer-applis` écrit un thème GTK 3
+« Foyer », une feuille GTK 4 et les couleurs de `kdeglobals`. Il faut fermer et
+rouvrir les applications ; Firefox doit garder son thème « Système ». À couper
+dans Réglages › Apparence (`applis.couleurs`). Une application Qt sans KDE ne
+suit que le clair ou le sombre. Un `gtk.css` ou des couleurs KDE déjà à toi sont
+gardés.
+
 Exemple complet : `defaults/ambiances/barre-du-haut` (une barre en haut de
 l'écran). Partager : `foyer ambiance installer <adresse git>`. Comme pour les
 thèmes d'Omarchy, le code d'une ambiance installée (éléments, `hyprland.lua`) ne

@@ -89,7 +89,8 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 implicitHeight: 58
                 radius: 14
-                color: Theme.voile(0.045)
+                color: Theme.plaque(0.045)
+                border.width: Theme.retro ? 1 : 0; border.color: Theme.moduleBord
                 Column {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 28

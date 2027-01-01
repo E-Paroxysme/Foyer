@@ -15,8 +15,10 @@ Rectangle {
     signal clic
     implicitWidth: textePilule.implicitWidth + 24
     implicitHeight: 30
-    radius: 15
-    color: actif ? Theme.accent : Theme.bouton
+    radius: Theme.retro ? 8 : 15
+    color: actif ? Theme.accent : (Theme.retro ? Theme.toucheBas : Theme.bouton)
+    border.width: Theme.retro ? 1 : 0
+    border.color: actif ? Theme.accentFonce : Theme.toucheBord
     Text {
         id: textePilule
         anchors.centerIn: parent

@@ -125,6 +125,12 @@ ColumnLayout {
             }
         }
         LigneInter {
+            titre: Langue.t("Applications aux couleurs du thème")
+            aide: Langue.t("Firefox, Fichiers, KDE Connect… Ferme-les et rouvre-les pour voir le changement")
+            actif: Theme.v("applis.couleurs", true) !== false
+            onBascule: v => reglages.changerTheme(["applis.couleurs=" + v])
+        }
+        LigneInter {
             titre: Langue.t("Animations")
             aide: Langue.t("Pastille, calendrier, transitions")
             actif: Theme.animations

@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+# Géré par Foyer. Applications aux couleurs du thème, sans rien installer de plus.
+# Appelé par « foyer theme » (modules/45-theme.sh) ; lit le thème final.
+#
+#   foyer-applis appliquer <theme.json>   (retire tout si applis.couleurs vaut false)
+#   foyer-applis retirer
+#
+#   Firefox et GTK 3 : un thème « Foyer » dans ~/.local/share/themes, posé sur le
+#       thème d'origine de GTK. Le nom compte : Firefox remplace les couleurs de
+#       tout thème « Adwaita » par les siennes, et lit celles des autres (avec son
+#       thème « Système », celui d'origine). Ni userChrome.css, ni extension.
+#   GTK 4 (Fichiers…) : ~/.config/gtk-4.0/foyer.css, appelé par une ligne en tête
+#       de gtk.css ; le reste de ce fichier est à toi.
+#   KDE (KDE Connect…) : les couleurs de ~/.config/kdeglobals, rien d'autre dedans.
+#   Flatpak : lecture seule de ~/.config/gtk-4.0, pour que les applis GTK 4 suivent.
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+THEME = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "themes/Foyer"
+GTK4 = CONFIG / "gtk-4.0"
+KDE = CONFIG / "kdeglobals"
+IMPORT = '@import url("foyer.css"); /* Foyer : couleurs du thème */'
+PERMISSION = "xdg-config/gtk-4.0"
+
+
+# --- Couleurs -------------------------------------------------------------------
+def rvb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def hexa(c):
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(x))) for x in c)
+
+
+def melange(a, b, part):
+    """a, avec « part » de b (0 à 1)."""
+    return hexa(x * (1 - part) + y * part for x, y in zip(rvb(a), rvb(b)))
+
+
+def luminance(c):
+    l = [x / 255 / 12.92 if x / 255 <= 0.04045 else ((x / 255 + 0.055) / 1.055) ** 2.4 for x in rvb(c)]
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+
+
+def contraste(a, b):
+    x, y = sorted((luminance(a), luminance(b)), reverse=True)
+    return (x + 0.05) / (y + 0.05)
+
+
+def lisible(c, fond, ratio=4.5):
+    """c, rapproché du noir ou du blanc jusqu'à se lire sur ce fond."""
+    vers = "#000000" if luminance(fond) > 0.2 else "#ffffff"
+    for i in range(21):
+        r = melange(c, vers, i / 20)
+        if contraste(r, fond) >= ratio:
+            return r
+    return vers
+
+
+def sur(fond, *choix):
+    """Texte à poser sur une couleur : le premier choix lisible, sinon noir ou blanc."""
+    return next((c for c in choix if c and contraste(c, fond) >= 4.5), max("#000000", "#ffffff", key=lambda c: contraste(c, fond)))
+
+
+def couleurs(theme):
+    c, clair = theme["couleurs"], theme.get("mode") == "clair"
+    retro = theme.get("retro") or {}
+    r = retro if theme.get("style") == "retro" else {}
+    texte = c["texte"]
+    fond = r.get("coque") or c["panneau"]
+    res = {
+        "clair": clair, "texte": r.get("encre") or texte, "fond": fond,
+        # Zone de contenu (liste de fichiers, texte) : plus claire en clair, plus
+        # profonde en sombre
+        "vue": r.get("toucheHaut") or (melange(fond, "#ffffff", 0.6) if clair else melange(fond, "#000000", 0.22)),
+        "entete": r.get("creux") or melange(fond, texte, 0.05),
+        "cote": melange(fond, texte, 0.03) if not r else melange(fond, r.get("creux", fond), 0.55),
+        "carte": r.get("toucheHaut") or melange(fond, texte, 0.07),
+        "menu": r.get("toucheHaut") or melange(fond, texte, 0.06),
+        "bord": r.get("toucheBord") or melange(fond, texte, 0.16),
+        "bouton": r.get("toucheBas") or melange(fond, texte, 0.11),
+        "accent": c["accent"], "succes": c["succes"], "danger": c["danger"],
+        "avis": "#a86b00" if clair else c.get("accentClair", "#f6c27f"),
+    }
+    res["surAccent"] = sur(res["accent"], c.get("surAccent"), res["texte"], fond)
+    res["surDanger"] = sur(res["danger"], "#ffffff", fond)
+    res["surSucces"] = sur(res["succes"], "#ffffff", fond)
+    # Accent et états écrits en couleur sur les fonds de contenu
+    pire = min((res["fond"], res["vue"], res["entete"]), key=lambda f: contraste(res["accent"], f))
+    res["accentTexte"] = lisible(c.get("accentTexte") or c["accent"], pire)
+    for k in ("succes", "danger", "avis"):
+        res[k + "Texte"] = lisible(res[k], pire)
+    res["pale"] = lisible(melange(res["texte"], pire, 0.38), pire)
+    return res
+
+
+# --- GTK 4 et libadwaita --------------------------------------------------------
+def css_gtk4(k):
+    v = {"window-bg-color": k["fond"], "window-fg-color": k["texte"], "view-bg-color": k["vue"], "view-fg-color": k["texte"],
+         "headerbar-bg-color": k["entete"], "headerbar-fg-color": k["texte"], "headerbar-backdrop-color": k["fond"], "headerbar-border-color": k["texte"],
+         "sidebar-bg-color": k["cote"], "sidebar-fg-color": k["texte"], "sidebar-backdrop-color": k["cote"], "sidebar-border-color": k["bord"],
+         "secondary-sidebar-bg-color": k["fond"], "secondary-sidebar-fg-color": k["texte"], "secondary-sidebar-backdrop-color": k["fond"], "secondary-sidebar-border-color": k["bord"],
+         "card-bg-color": k["carte"], "card-fg-color": k["texte"], "dialog-bg-color": k["fond"], "dialog-fg-color": k["texte"],
+         "popover-bg-color": k["menu"], "popover-fg-color": k["texte"], "overview-bg-color": k["cote"], "overview-fg-color": k["texte"],
+         "thumbnail-bg-color": k["carte"], "thumbnail-fg-color": k["texte"],
+         "accent-bg-color": k["accent"], "accent-fg-color": k["surAccent"], "accent-color": k["accentTexte"],
+         "destructive-bg-color": k["danger"], "destructive-fg-color": k["surDanger"], "destructive-color": k["dangerTexte"],
+         "error-bg-color": k["danger"], "error-fg-color": k["surDanger"], "error-color": k["dangerTexte"],
+         "success-bg-color": k["succes"], "success-fg-color": k["surSucces"], "success-color": k["succesTexte"],
+         "warning-color": k["avisTexte"]}
+    # Variables (libadwaita 1.6 et après) ; couleurs nommées pour les plus anciennes (Flatpak)
+    return ("/* Géré par Foyer : refait à chaque « foyer theme ». Tes ajouts : gtk.css, à côté. */\n"
+            + "".join(f"@define-color {n.replace('-', '_')} {c};\n" for n, c in v.items())
+            + ":root {\n" + "".join(f"  --{n}: {c};\n" for n, c in v.items()) + "}\n")
+
+
+# --- GTK 3, et Firefox ------------------------------------------------------------
+def css_gtk3(k):
+    # accent_fg_color en gris pur : si le texte posé sur l'accent est teinté, même
+    # à peine, Firefox échange les deux et l'accent devient presque noir
+    # (PreferDarkerBackground, nsLookAndFeel.cpp).
+    gris = lambda h: hexa([sum(rvb(h)) / 3] * 3)
+    base = "gtk-contained.css" if k["clair"] else "gtk-contained-dark.css"
+    noms = {"theme_bg_color": k["fond"], "theme_fg_color": k["texte"], "theme_base_color": k["vue"], "theme_text_color": k["texte"],
+            "theme_selected_bg_color": k["accent"], "theme_selected_fg_color": k["surAccent"], "accent_bg_color": k["accent"], "accent_fg_color": gris(k["surAccent"]),
+            "accent_color": k["accentTexte"], "borders": k["bord"], "headerbar_bg_color": k["entete"], "headerbar_fg_color": k["texte"],
+            "window_bg_color": k["fond"], "window_fg_color": k["texte"], "view_bg_color": k["vue"], "view_fg_color": k["texte"],
+            "sidebar_bg_color": k["cote"], "sidebar_fg_color": k["texte"], "popover_bg_color": k["menu"], "popover_fg_color": k["texte"],
+            "warning_color": k["avisTexte"], "error_color": k["dangerTexte"], "success_color": k["succesTexte"]}
+    for n in ("bg", "fg", "base", "text", "selected_bg", "selected_fg"):
+        noms[f"theme_unfocused_{n}_color"] = noms[f"theme_{n}_color"]
+    k = dict(k, survol=melange(k["bouton"], k["texte"], 0.07), appui=melange(k["bouton"], k["texte"], 0.16),
+             ascenseur=melange(k["fond"], k["texte"], 0.42), ascenseurSurvol=melange(k["fond"], k["texte"], 0.6))
+    return ("/* Géré par Foyer : refait à chaque « foyer theme ». */\n"
+            f'@import url("resource:///org/gtk/libgtk/theme/Adwaita/{base}");\n'
+            + "".join(f"@define-color {n} {c};\n" for n, c in noms.items()) + re.sub(r"<(\w+)>", lambda m: k[m[1]], """
+.background, window, dialog, .dialog-vbox, assistant, notebook > stack { background-color: <fond>; color: <texte>; }
+window decoration { border-color: <bord>; }
+.view, iconview, treeview.view, textview, textview text, list, .content-view { background-color: <vue>; color: <texte>; }
+list row { background-color: transparent; color: <texte>; }
+label, checkbutton, radiobutton, expander { color: inherit; }
+.dim-label, label:disabled { color: <pale>; }
+
+/* Barres : en-tête, menus, outils. Firefox lit l'en-tête et la barre de menus. */
+headerbar, .titlebar:not(headerbar), menubar, .menubar, toolbar, .toolbar, .primary-toolbar, actionbar > revealer > box, statusbar {
+  background-color: <entete>; background-image: none; color: <texte>; border-color: <bord>; box-shadow: none; }
+headerbar:backdrop, .titlebar:not(headerbar):backdrop, menubar:backdrop, .menubar:backdrop, toolbar:backdrop { background-color: <fond>; background-image: none; color: <pale>; }
+menubar > menuitem, .menubar > menuitem { color: <texte>; }
+menubar > menuitem:backdrop, .menubar > menuitem:backdrop { color: <pale>; }
+.sidebar, placessidebar, placessidebar list, stacksidebar list { background-color: <cote>; color: <texte>; border-color: <bord>; }
+
+menu, .menu, .context-menu, popover, popover.background, tooltip.background { background-color: <menu>; color: <texte>; border-color: <bord>; }
+tooltip, tooltip label { color: <texte>; }
+menu menuitem, .menu menuitem, popover label { color: <texte>; }
+menu menuitem:disabled, .menu menuitem:disabled { color: <pale>; }
+menu menuitem:hover, .menu menuitem:hover, modelbutton.flat:hover { background-color: <accent>; color: <surAccent>; }
+menu menuitem:hover label, .menu menuitem:hover label { color: <surAccent>; }
+
+button:not(.flat):not(.titlebutton) { background-image: none; background-color: <bouton>; color: <texte>; border-color: <bord>; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+button:not(.flat):not(.titlebutton):hover { background-color: <survol>; }
+button:not(.flat):not(.titlebutton):active, button:not(.flat):not(.titlebutton):checked { background-color: <appui>; }
+button:not(.flat):not(.titlebutton):disabled { background-color: <fond>; color: <pale>; }
+button.flat, button.titlebutton { color: <texte>; text-shadow: none; -gtk-icon-shadow: none; }
+button.suggested-action:not(.flat):not(.titlebutton), button.suggested-action:not(.flat):not(.titlebutton):hover { background-image: none; background-color: <accent>; color: <surAccent>; border-color: <accent>; }
+button.destructive-action:not(.flat):not(.titlebutton), button.destructive-action:not(.flat):not(.titlebutton):hover { background-image: none; background-color: <danger>; color: <surDanger>; border-color: <danger>; }
+entry, spinbutton:not(.vertical), combobox entry { background-color: <vue>; background-image: none; color: <texte>; border-color: <bord>; }
+entry:focus, spinbutton:focus { border-color: <accent>; box-shadow: inset 0 0 0 1px <accent>; }
+entry:disabled { background-color: <fond>; color: <pale>; }
+
+*:selected, *:selected:focus, selection, textview text selection, entry selection, label selection, treeview.view:selected, treeview.view:selected:focus, iconview:selected, list row:selected, placessidebar row:selected {
+  background-color: <accent>; color: <surAccent>; }
+row:selected label, row:selected image { color: <surAccent>; }
+check:checked, radio:checked, check:indeterminate, radio:indeterminate { background-image: none; background-color: <accent>; border-color: <accent>; color: <surAccent>; }
+switch:checked, switch:checked:backdrop { background-image: none; background-color: <accent>; border-color: <accent>; color: <surAccent>; }
+progressbar progress, scale highlight, levelbar block.filled { background-image: none; background-color: <accent>; border-color: <accent>; }
+*:link, *:visited, button:link, button:visited, button:link > label, button:visited > label, button:link:hover > label { color: <accentTexte>; }
+switch > slider, switch:checked > slider { border-color: <bord>; }
+
+scrollbar, scrollbar trough { background-color: <fond>; border-color: transparent; }
+scrollbar slider { background-color: <ascenseur>; }
+scrollbar slider:hover { background-color: <ascenseurSurvol>; }
+scrollbar slider:hover:active { background-color: <accent>; }
+notebook > header { background-color: <entete>; border-color: <bord>; }
+notebook > header tab:checked { box-shadow: inset 0 -3px <accent>; }
+separator { background-color: <bord>; }
+frame > border, .frame { border-color: <bord>; }
+treeview.view header button { background-color: <entete>; color: <pale>; border-color: <bord>; }
+"""))
+
+
+# --- KDE : kdeglobals ------------------------------------------------------------------
+def sections_kde(k):
+    c = lambda h: ",".join(str(x) for x in rvb(h))
+    def groupe(fond, autre, texte=None, pale=None):
+        t = texte or k["texte"]
+        return {"BackgroundNormal": c(fond), "BackgroundAlternate": c(autre), "ForegroundNormal": c(t), "ForegroundInactive": c(pale or k["pale"]),
+                "ForegroundActive": c(texte or k["accentTexte"]), "ForegroundLink": c(texte or k["accentTexte"]), "ForegroundVisited": c(texte or k["accentTexte"]),
+                "ForegroundNegative": c(texte or k["dangerTexte"]), "ForegroundNeutral": c(texte or k["avisTexte"]), "ForegroundPositive": c(texte or k["succesTexte"]),
+                "DecorationFocus": c(k["accent"]), "DecorationHover": c(k["accent"])}
+    return {"Colors:Window": groupe(k["fond"], k["cote"]), "Colors:View": groupe(k["vue"], melange(k["vue"], k["texte"], 0.04)),
+            "Colors:Button": groupe(k["bouton"], k["fond"]), "Colors:Header": groupe(k["entete"], k["fond"]), "Colors:Header][Inactive": groupe(k["fond"], k["entete"]),
+            "Colors:Tooltip": groupe(k["menu"], k["fond"]), "Colors:Complementary": groupe(k["entete"], k["fond"]),
+            "Colors:Selection": groupe(k["accent"], k["accent"], k["surAccent"], k["surAccent"])}
+
+
+def ecrire_kde(sections):
+    """Remplace nos sections de couleurs ; tout le reste du fichier est gardé tel
+    quel. sections vide : on les retire."""
+    avant = KDE.read_text(encoding="utf-8") if KDE.exists() else ""
+    blocs, courant = [], ["", []]
+    for ligne in avant.splitlines():
+        m = re.match(r"^\[(.+)\]\s*$", ligne)
+        if m:
+            blocs.append(courant)
+            courant = [m[1], [ligne]]
+        else:
+            courant[1].append(ligne)
+    blocs.append(courant)
+    garde = "\n".join("\n".join(l) for n, l in blocs if not n.startswith("Colors:") and l).strip()
+    nous = "\n\n".join(f"[{n}]\n" + "\n".join(f"{a}={b}" for a, b in v.items()) for n, v in sections.items())
+    apres = "\n\n".join(x for x in (garde, nous) if x)
+    if apres:
+        ecrire(KDE, apres + "\n")
+    elif KDE.exists():
+        KDE.unlink()
+
+
+# --- Fichiers ------------------------------------------------------------------------------
+def ecrire(f, texte):
+    if f.exists() and f.read_text(encoding="utf-8") == texte:
+        return
+    f = f.resolve() if f.is_symlink() else f         # dotfiles : le lien reste un lien
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f"." + f.name + ".foyer")
+    tmp.write_text(texte, encoding="utf-8")
+    tmp.replace(f)
+
+
+def import_gtk4(mettre):
+    """La ligne @import en tête de gtk.css (le CSS l'exige en premier)."""
+    f = GTK4 / "gtk.css"
+    avant = f.read_text(encoding="utf-8") if f.exists() else ""
+    reste = "".join(l for l in avant.splitlines(True) if "foyer.css" not in l)
+    apres = (IMPORT + "\n" + reste) if mettre else reste
+    if apres.strip():
+        ecrire(f, apres)
+    elif f.exists() and not f.is_symlink():
+        f.unlink()
+
+
+def flatpak(mettre):
+    if not shutil.which("flatpak"):
+        return
+    fait = PERMISSION in subprocess.run(["flatpak", "override", "--user", "--show"], capture_output=True, text=True).stdout
+    if fait != mettre:
+        option = f"--filesystem={PERMISSION}:ro" if mettre else f"--nofilesystem={PERMISSION}"
+        subprocess.run(["flatpak", "override", "--user", option], capture_output=True)
+
+
+def appliquer(theme):
+    k = couleurs(theme)
+    ecrire(THEME / "gtk-3.0/gtk.css", css_gtk3(k))
+    ecrire(THEME / "index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Foyer\nComment=Couleurs du thème Foyer (refait par « foyer theme »)\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=Foyer\n")
+    ecrire(GTK4 / "foyer.css", css_gtk4(k))
+    import_gtk4(True)
+    if not KDE.exists() or sauvegarde().exists() or "[Colors:" not in KDE.read_text(encoding="utf-8"):
+        sauvegarde().parent.mkdir(parents=True, exist_ok=True)
+        sauvegarde().touch()
+        ecrire_kde(sections_kde(k))
+    flatpak(True)
+
+
+def sauvegarde():
+    """Repère : les couleurs de kdeglobals sont les nôtres. Sans lui, celles déjà
+    là viennent de toi ou de Plasma : on n'y touche pas."""
+    return Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "foyer/kde-couleurs"
+
+
+def retirer():
+    shutil.rmtree(THEME, ignore_errors=True)
+    import_gtk4(False)
+    (GTK4 / "foyer.css").unlink(missing_ok=True)
+    if sauvegarde().exists():
+        ecrire_kde({})
+        sauvegarde().unlink()
+    if (GTK4).is_dir() and not any(GTK4.iterdir()):
+        GTK4.rmdir()
+    flatpak(False)
+
+
+def main():
+    if sys.argv[1:2] == ["appliquer"] and len(sys.argv) == 3:
+        theme = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+        if (theme.get("applis") or {}).get("couleurs") is False:
+            retirer()
+        else:
+            appliquer(theme)
+    elif sys.argv[1:] == ["retirer"]:
+        retirer()
+    else:
+        sys.exit("Usage : foyer-applis appliquer <theme.json> | retirer")
+
+
+if __name__ == "__main__":
+    main()

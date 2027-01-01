@@ -39,9 +39,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 48 + (deplie ? 46 : 0)
             radius: 16
-            color: modelData.connecte || deplie ? Theme.voile(0.07) : Theme.voile(0.035)
+            color: Theme.plaque(modelData.connecte || deplie ? 0.07 : 0.035)
             border.width: 1
-            border.color: modelData.connecte ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.voile(0.06)
+            border.color: modelData.connecte ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (Theme.retro ? Theme.moduleBord : Theme.voile(0.06))
             RowLayout {
                 x: 14
                 width: parent.width - 28

@@ -58,6 +58,7 @@ CadreModule {
             }
             Curseur {
                 Layout.fillWidth: true
+                graduations: false
                 valeur: voie.muet ? 0 : voie.volume
                 opacity: voie.muet ? 0.45 : 1
                 onDeplace: v => voie.regler(v)

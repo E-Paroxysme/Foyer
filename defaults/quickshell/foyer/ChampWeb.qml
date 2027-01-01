@@ -16,8 +16,8 @@ TextField {
     leftPadding: 10
     background: Rectangle {
         radius: 10
-        color: Theme.voile(0.06)
+        color: Theme.retro ? Theme.creux : Theme.voile(0.06)
         border.width: parent.activeFocus ? 2 : 1
-        border.color: parent.activeFocus ? Theme.accent : Theme.trait
+        border.color: parent.activeFocus ? Theme.accent : (Theme.retro ? Theme.toucheBord : Theme.trait)
     }
 }

@@ -180,7 +180,11 @@ around the pointer, **end** presentation mode.
 - **Coloured apps**: the theme also drives the terminal's 16 colours (`terminal`
   section of a theme), btop, Neovim (`:colorscheme foyer`), fzf and bat. Add your
   own templates in `~/.config/foyer/modeles/` (or an ambience's `modeles/`) with a
-  `cibles.json` mapping each template to a file under `~/.config`.
+  `cibles.json` mapping each template to a file under `~/.config`. Firefox (with its
+  "System theme"), GTK and KDE apps follow the theme too, with no extra package:
+  `bin/foyer-applis` writes a GTK 3 theme, a GTK 4 stylesheet and the `kdeglobals`
+  colours. Restart the apps to see it; turn it off in Settings › Appearance. Plain
+  Qt apps only follow light/dark.
 
 ### Desktop trinkets ("bibelots")
 
